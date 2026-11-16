@@ -11,6 +11,7 @@ BYO CLI stores all your data in JSON format locally in your home directory.
   - [Commands](#commands)
   - [Settings](#settings)
   - [Workflows](#workflows)
+  - [MCP Servers](#mcp-servers)
 
 ## Storage Location
 
@@ -41,6 +42,7 @@ The `byo` folder contains the following JSON files:
 ├── settings.json      # All saved settings (non-sensitive key-value pairs)
 ├── workflows.json     # All saved multi-step workflows
 ├── secrets.json       # Encrypted secrets (encrypted at rest)
+├── mcp.json           # MCP server definitions and Secrets key references (no credentials)
 ├── shell_history.txt  # Interactive shell history (lines that look sensitive are not saved)
 └── plugins/           # Installed plugins
     ├── packages/      # Downloaded NuGet packages
@@ -205,3 +207,34 @@ For larger values (> 446 bytes):
 - `InputAsSetting`: Prompt for input and save as a setting
 - `InputAsSecret`: Prompt for input and save securely (encrypted)
 - `ExecuteCommand`: Run a saved or inline command
+
+### MCP Servers
+
+**File:** `mcp.json` (created when the SDK saves a server definition)
+
+```json
+{
+  "mcpServers": {
+    "remote": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headerSecrets": {
+        "Authorization": "Mcp:Example:Authorization"
+      }
+    },
+    "local": {
+      "type": "stdio",
+      "command": "my-mcp-server",
+      "args": ["--read-only"],
+      "env": { "LOG_LEVEL": "warning" },
+      "envSecrets": { "API_TOKEN": "Mcp:Local:Token" }
+    }
+  }
+}
+```
+
+Server names are case-insensitive. `type` accepts `stdio` (the default), `http` (Streamable HTTP), or `sse` (legacy HTTP+SSE). Stdio also accepts an optional `workingDirectory`. HTTP URLs must use HTTPS, except for loopback addresses. HTTP and stdio options cannot be mixed; unknown configuration fields are rejected.
+
+This file is **not encrypted**. `headerSecrets` and `envSecrets` contain exact keys in the encrypted `secrets.json` store, not credentials or `{{Token}}` expressions. Header secrets hold complete header values, such as `Bearer <token>`. Use a workflow `InputAsSecret` step for masked input, or `SecretsService.Update` from a secure input flow. Use `env` only for non-sensitive values; do not put authentication data in URLs or arguments. Missing or empty secrets fail the connection rather than falling back to anonymous access.
+
+Add server definitions with [`byo mcp add`](mcp.md). See [Connecting to MCP tools](building-a-plugin.md#connecting-to-mcp-tools) for the SDK API that connects to configured servers.

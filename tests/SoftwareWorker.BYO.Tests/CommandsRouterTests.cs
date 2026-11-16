@@ -12,7 +12,7 @@ public sealed class CommandsRouterTests
         var root = CommandsRouter.BuildRootCommand();
 
         var names = root.Subcommands.Select(command => command.Name).ToList();
-        Assert.All(["alias", "commands", "plugins", "run", "secrets", "settings", "workflows"], name => Assert.Contains(name, names));
+        Assert.All(["alias", "commands", "mcp", "plugins", "run", "secrets", "settings", "workflows"], name => Assert.Contains(name, names));
     }
 
     [Fact]

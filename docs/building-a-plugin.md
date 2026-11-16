@@ -216,10 +216,43 @@ These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the bu
 | `TokenService` | Resolving `{{Token}}` values from settings, secrets, built-ins, and object payloads — see [Token Replacement](token-replacement.md) |
 | `CommandService` / `WorkflowService` | Reading and running the user's saved commands and workflows |
 | `RestService` | Declarative HTTP clients defined as interfaces with attributes |
+| `McpService` | Connecting to MCP servers, discovering tools, and calling them with authentication from Secrets — see below |
 | `ResilienceService` | Retry, timeout, and circuit-breaker policies around calls you make |
 | `ExportService` | Writing `DataTable` results to a timestamped JSON file — see [ExportService](sdk-export-service.md) |
 
 Prefer `UserInterfaceService` over `Console.WriteLine` for anything a user reads: it honors the CLI's styling and behaves correctly when output is redirected.
+
+### Connecting to MCP tools
+
+`McpService` uses the official MCP C# client. Server definitions live in `~/byo/mcp.json`, alongside settings, secrets, commands and workflows, not in the plugin directory. Add definitions from the command line with [`byo mcp add`](mcp.md), or use the SDK below. See the [configuration format](export.md#mcp-servers).
+
+Store the complete authentication header value in Secrets, for example through a workflow `InputAsSecret` step with storage key `Mcp:Example:Authorization` (enter `Bearer <your-token>`), or with `SecretsService.Update` from your own secure input flow. Configure the server from your handler or edit `mcp.json`:
+
+```csharp
+using SoftwareWorker.BYO.SDK.Model;
+using SoftwareWorker.BYO.SDK.Services;
+
+McpService.Update("example", new McpServerConfiguration
+{
+    Type = McpTransportType.Http,
+    Url = "https://mcp.example.com/mcp",
+    HeaderSecrets = new() { ["Authorization"] = "Mcp:Example:Authorization" }
+});
+
+using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+await using var client = await McpService.ConnectAsync("example", cancellation.Token);
+var tools = await client.ListToolsAsync(cancellationToken: cancellation.Token);
+var result = await client.CallToolAsync("search", new Dictionary<string, object?>
+{
+    ["query"] = "example"
+}, cancellationToken: cancellation.Token);
+```
+
+`GetList`, `GetByName`, `Update` (upsert), and `Delete` manage server definitions. Names are case-insensitive. Configuration reads never decrypt credentials; connecting resolves the exact Secrets keys without token replacement, prompts, or logging their values. Missing/empty secrets, invalid configuration, connection failures, and cancellation propagate as exceptions for the handler to report. Dispose the returned client with `await using` to close the connection and stop a stdio child process.
+
+Supported transports are `http` (Streamable HTTP), `sse` (legacy HTTP+SSE), and `stdio`. HTTP requires HTTPS, except for loopback servers. `HeaderSecrets` maps header names to Secrets keys containing complete values (including `Bearer ` or `Basic ` when needed). For stdio, set `Command`, optional `Args` and `WorkingDirectory`, non-sensitive `Env`, and `EnvSecrets` mapping environment variable names to Secrets keys. Secret environment variables are passed to the child process, not installed in the parent environment. The child also inherits the current process environment. Only configure trusted commands and endpoints.
+
+Never put credentials in URLs, arguments, or `Env`; those fields are plaintext. Authentication belongs in `HeaderSecrets` or `EnvSecrets` references. A caller-owned `HttpClient` can be supplied with `ConnectAsync(name, httpClient, cancellationToken)` for custom HTTP handling; it remains owned by the caller.
 
 ## Packaging and distribution
 
