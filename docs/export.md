@@ -1,6 +1,6 @@
 # CLI Storage
 
-BYO CLI stores all your data in JSON format locally in your home directory.
+BYO CLI stores configuration and user data locally in your home directory, using JSON files and Agent Skill directories.
 
 ## Table of Contents
 
@@ -12,6 +12,7 @@ BYO CLI stores all your data in JSON format locally in your home directory.
   - [Settings](#settings)
   - [Workflows](#workflows)
   - [MCP Servers](#mcp-servers)
+  - [AI Skills](#ai-skills)
 
 ## Storage Location
 
@@ -34,7 +35,7 @@ $env:USERPROFILE\byo
 
 ## File Structure
 
-The `byo` folder contains the following JSON files:
+The `byo` folder contains the following files and directories:
 
 ```
 ~/byo/
@@ -43,6 +44,7 @@ The `byo` folder contains the following JSON files:
 ├── workflows.json     # All saved multi-step workflows
 ├── secrets.json       # Encrypted secrets (encrypted at rest)
 ├── mcp.json           # MCP server definitions and Secrets key references (no credentials)
+├── skills/            # Agent Skills, each in a directory containing SKILL.md
 ├── shell_history.txt  # Interactive shell history (lines that look sensitive are not saved)
 └── plugins/           # Installed plugins
     ├── packages/      # Downloaded NuGet packages
@@ -237,4 +239,10 @@ Server names are case-insensitive. `type` accepts `stdio` (the default), `http` 
 
 This file is **not encrypted**. `headerSecrets` and `envSecrets` contain exact keys in the encrypted `secrets.json` store, not credentials or `{{Token}}` expressions. Header secrets hold complete header values, such as `Bearer <token>`. Use a workflow `InputAsSecret` step for masked input, or `SecretsService.Update` from a secure input flow. Use `env` only for non-sensitive values; do not put authentication data in URLs or arguments. Missing or empty secrets fail the connection rather than falling back to anonymous access.
 
-Add server definitions with [`byo mcp add`](mcp.md). See [Connecting to MCP tools](building-a-plugin.md#connecting-to-mcp-tools) for the SDK API that connects to configured servers.
+Add server definitions with [`byo mcp add`](mcp.md). See [Connecting to MCP tools](mcp.md#connecting-to-mcp-tools) for the SDK API that connects to configured servers.
+
+### AI Skills
+
+**Directory:** `skills/`
+
+Each library skill lives in a folder named after its skill and has a `SKILL.md` containing YAML frontmatter (`name` and `description`) followed by Markdown instructions. Supporting files can live alongside `SKILL.md`. Use the SDK's [`SkillService`](skills.md#managing-ai-skills) to list, read, create, update, and delete skills. Its [installation APIs](skills.md#installing-into-ai-tools) copy complete bundles to Claude Code, Codex, Copilot, Antigravity, and other supported tools' user or project skill directories. Installed copies are independent of this BYO source library.

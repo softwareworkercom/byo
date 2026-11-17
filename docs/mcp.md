@@ -40,4 +40,38 @@ HTTP options cannot be combined with stdio options. Invalid definitions are reje
 
 The configuration file is **plaintext**. Never put credentials in the URL, command, arguments, or `--env`, and never pass credential values in the Secrets-reference options. Only configure trusted endpoints and executables.
 
-See the [storage format](export.md#mcp-servers) and [SDK connection example](building-a-plugin.md#connecting-to-mcp-tools).
+See the [storage format](export.md#mcp-servers) for the configuration schema.
+
+## Connecting to MCP tools
+
+`McpService` uses the official MCP C# client. Server definitions live in `~/byo/mcp.json`, alongside settings, secrets, commands and workflows, not in the plugin directory. Add definitions from the command line with `byo mcp add`, or use the SDK below.
+
+Store the complete authentication header value in Secrets, for example through a workflow `InputAsSecret` step with storage key `Mcp:Example:Authorization`, or with `SecretsService.Update` from your own secure input flow. Configure the server from your handler or edit `mcp.json`:
+
+```csharp
+using SoftwareWorker.BYO.SDK.Model;
+using SoftwareWorker.BYO.SDK.Services;
+
+McpService.Update("example", new McpServerConfiguration
+{
+    Type = McpTransportType.Http,
+    Url = "https://mcp.example.com/mcp",
+    HeaderSecrets = new() { ["Authorization"] = "Mcp:Example:Authorization" }
+});
+
+using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+await using var client = await McpService.ConnectAsync("example", cancellation.Token);
+var tools = await client.ListToolsAsync(cancellationToken: cancellation.Token);
+var result = await client.CallToolAsync("search", new Dictionary<string, object?>
+{
+    ["query"] = "example"
+}, cancellationToken: cancellation.Token);
+```
+
+`GetList`, `GetByName`, `Update` (upsert), and `Delete` manage server definitions. Names are case-insensitive. Configuration reads never decrypt credentials; connecting resolves the exact Secrets keys without token replacement, prompts, or logging their values. Missing/empty secrets, invalid configuration, connection failures, and cancellation propagate as exceptions for the handler to report. Dispose the returned client with `await using` to close the connection and stop a stdio child process.
+
+Supported transports are `http` (Streamable HTTP), `sse` (legacy HTTP+SSE), and `stdio`. HTTP requires HTTPS, except for loopback servers. `HeaderSecrets` maps header names to Secrets keys containing complete values (including the authentication scheme when needed). For stdio, set `Command`, optional `Args` and `WorkingDirectory`, non-sensitive `Env`, and `EnvSecrets` mapping environment variable names to Secrets keys. Secret environment variables are passed to the child process, not installed in the parent environment. The child also inherits the current process environment. Only configure trusted commands and endpoints.
+
+Never put credentials in URLs, arguments, or `Env`; those fields are plaintext. Authentication belongs in `HeaderSecrets` or `EnvSecrets` references. A caller-owned `HttpClient` can be supplied with `ConnectAsync(name, httpClient, cancellationToken)` for custom HTTP handling; it remains owned by the caller.
+
+See the [plugin development guide](building-a-plugin.md) for using SDK services in a handler.

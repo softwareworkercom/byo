@@ -37,6 +37,7 @@ export const docGroups: DocGroup[] = [
       { slug: 'workflows', label: 'workflows' },
       { slug: 'plugins', label: 'plugins' },
       { slug: 'alias', label: 'alias' },
+      { slug: 'skills', label: 'skills' },
     ],
   },
   {
@@ -58,6 +59,7 @@ export const docGroups: DocGroup[] = [
     label: 'SDK',
     items: [
       { slug: 'building-a-plugin', label: 'Building a plugin' },
+      { slug: 'mcp', label: 'MCP' },
       { slug: 'sdk-export-service', label: 'ExportService' },
     ],
   },
