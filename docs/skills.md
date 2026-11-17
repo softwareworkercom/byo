@@ -2,6 +2,8 @@
 
 Use `byo skills` or the SDK's `SkillService` to manage Agent Skills stored under `~/byo/skills/<name>/SKILL.md` and install them into AI tools' user or project skill directories. Each skill uses the standard YAML frontmatter fields `name` and `description`, followed by Markdown instructions; supporting files and directories are preserved when metadata or instructions are updated.
 
+To run a prompt with the current BYO library and MCP servers without installing vendor copies, use [CLI agents over ACP](agents.md): `byo agents run --agent copilot --prompt 'Use the release skill to review this project.'`. Agent target IDs come from this same catalog; tools without a known ACP launcher require an explicit adapter.
+
 ## CLI commands
 
 | Command | Purpose |

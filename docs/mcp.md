@@ -2,6 +2,8 @@
 
 Use `byo mcp add` to save a server for SDK consumers to connect to with `McpService.ConnectAsync`. Definitions are stored in `~/byo/mcp.json` alongside the other BYO files. Adding a server does not start a process, connect to the endpoint, or read authentication secrets.
 
+[CLI agents over ACP](agents.md) reuse these definitions automatically: `byo agents run --agent copilot --prompt 'Use my configured tools to review this project.'`. Secret references are resolved for the run, and unsupported agent transport capabilities fail explicitly rather than omitting servers.
+
 ## HTTP server
 
 ```powershell

@@ -134,7 +134,7 @@ A plugin is a NuGet package that adds your own command groups to `byo`. Write co
 
 ## Documentation
 
-BYO CLI is built around nine command groups:
+BYO CLI is built around ten command groups:
 
 - **[run](docs/run.md)**: Execute saved commands or workflows
 - **[commands](docs/commands.md)**: Manage saved shell commands
@@ -145,6 +145,7 @@ BYO CLI is built around nine command groups:
 - **[alias](docs/alias.md)**: Give the CLI your own name
 - **[mcp](docs/mcp.md)**: Add MCP servers with authentication references to encrypted Secrets
 - **[skills](docs/skills.md#cli-commands)**: Manage AI skill bundles and install them into supported AI tools
+- **[agents](docs/agents.md)**: Run prompts against CLI agents over ACP with BYO's configured MCP servers and skills
 
 Prefer to stay in BYO? Run **[byo](docs/shell.md)** without arguments to open an interactive shell with autocompletion, syntax highlighting and history.
 
