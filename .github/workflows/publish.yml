@@ -1,40 +1,109 @@
-name: .NET NuGet Publish
+name: Publish NuGet packages
+
+# Publishes BYO.SDK and BYO.Integrations to nuget.org with Trusted Publishing: the publish job exchanges a
+# short-lived GitHub OIDC token for a temporary nuget.org API key, so no API key is stored in the repository.
+#
+# - Every push to main publishes a prerelease, such as 0.47.0-gabc1234567.
+# - Run the workflow manually from main with "release" checked to publish the stable version in version.json,
+#   such as 0.47.0. A version that is already on nuget.org is skipped.
+#
+# Setup (once): a nuget.org Trusted Publishing policy for owner "softwareworkercom", repository "byo", workflow
+# file "publish.yml" and environment "nuget", plus a NUGET_USER secret holding the nuget.org profile name.
+# See docs/release-and-distribution.md, "Publishing the NuGet packages".
 
 on:
   push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish the stable version in version.json instead of a prerelease.'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-nuget
+  cancel-in-progress: false
 
 jobs:
-  build:
+  pack:
+    name: Build, test and pack
     runs-on: ubuntu-latest
+    env:
+      # Nerdbank.GitVersioning drops the -g<commit> suffix for a public release.
+      PUBLIC_RELEASE: ${{ inputs.release == true }}
 
     steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0 # Full history required by Nerdbank.GitVersioning
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Nerdbank.GitVersioning needs full history
 
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: 10.0.x
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
 
-    - name: Install Nerdbank.GitVersioning
-      run: dotnet tool install --global nbgv
+      - name: Restore
+        run: dotnet restore
 
-    - name: Set Version
-      run: nbgv cloud
+      - name: Build
+        run: dotnet build --no-restore --configuration Release -p:PublicRelease=$PUBLIC_RELEASE
 
-    - name: Restore dependencies
-      run: dotnet restore
+      - name: Test
+        run: dotnet test --no-build --configuration Release
 
-    - name: Build
-      run: dotnet build --no-restore --configuration Release
-    - name: Pack
-      run: dotnet pack --no-build --configuration Release --output nupkgs
+      - name: Pack
+        run: dotnet pack --no-build --configuration Release --output nupkgs -p:PublicRelease=$PUBLIC_RELEASE
 
-    - name: Push to NuGet
-      run: dotnet nuget push nupkgs/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
-      env:
-        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 1
+      - name: List packages
+        run: |
+          echo "### Packages (public release: $PUBLIC_RELEASE)" >> "$GITHUB_STEP_SUMMARY"
+          for package in nupkgs/*.nupkg; do echo "- $(basename "$package")" >> "$GITHUB_STEP_SUMMARY"; done
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nupkgs
+          path: nupkgs/*.nupkg
+          if-no-files-found: error
+
+  publish:
+    name: Publish to nuget.org
+    needs: pack
+    # Only main publishes, so a manual run on another branch builds and tests without releasing anything.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Named in the nuget.org policy, so only this job can obtain a key; protect it in the repository settings.
+    environment: nuget
+    permissions:
+      id-token: write # lets NuGet/login request the GitHub OIDC token it exchanges for a temporary API key
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nupkgs
+          path: nupkgs
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The temporary key lasts an hour and is single-use per token, so it is requested right before the push.
+      - name: NuGet login (OIDC to temporary API key)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }} # the nuget.org profile name, not an email address
+
+      - name: Push to nuget.org
+        run: >-
+          dotnet nuget push "nupkgs/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
