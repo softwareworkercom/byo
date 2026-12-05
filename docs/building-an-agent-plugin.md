@@ -93,7 +93,7 @@ byo agents list
 byo run --target agent --bookmark Support --name ticket-triager --task 'Triage the tickets opened today.'
 ```
 
-`byo agents list` shows the agent in the `Support` bookmark with `Plugin: BYO.Plugin.TriageAgents`. `--task` is what the user asks the agent to do in that run; your instructions describe how it works, and the task says what to do now. For scheduled runs, users put a default request in the agent's `Prompt` setting instead. The working directory, permission policy and other run options come from [run settings](agents.md#run-settings), which users set for your agent as for any other. The run needs the AI tool the runtime names (here Claude Code with its `claude-agent-acp` adapter) installed and signed in on the user's machine.
+`byo agents list` shows the agent in the `Support` bookmark with `Plugin: BYO.Plugin.TriageAgents`. `--task` is what the user asks the agent to do in that run; your instructions describe how it works, and the task says what to do now. For scheduled runs, users put a default request in the agent's `Prompt` setting instead. The working directory, permission policy and other run options come from [run settings](agents.md#run-settings), which users set for your agent as for any other. The run needs what the runtime's tool requires installed and signed in on the user's machine. Here that is Claude Code's ACP adapter, `npm install -g @agentclientprotocol/claude-agent-acp`, because Claude Code alone does not speak ACP; [Runtimes](agents.md#runtimes) lists what every tool needs, so tell your users which one your agents use.
 
 ## Shipping a Hub-and-Spoke package
 

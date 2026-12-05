@@ -6,9 +6,11 @@ You manage agents with `byo agents` the same way you manage saved commands and w
 
 ## Quick start
 
-Install and sign in to the AI tool or ACP adapter the agent uses first. BYO does not install AI tools, download adapters, or sign you in to providers.
+BYO does not install AI tools or sign you in to them. Before the first run, install what the agent's runtime needs from the [Runtimes](#runtimes) table and sign in to the tool. This example uses Claude Code, which BYO reaches through a separate ACP adapter, so installing Claude Code alone is not enough:
 
 ```powershell
+npm install -g @agentclientprotocol/claude-agent-acp
+byo agents model list --tool claude    # checks that the adapter starts and you are signed in
 byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
 byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --bookmark Factory --tool claude --mcpservers github
 byo run --target agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
@@ -178,30 +180,34 @@ Installed agents are trusted configuration. Their instructions and package files
 
 ## Runtimes
 
-A runtime's `Tool`, and the `Tool` run setting, name one of these IDs, which start the launcher shown:
+A runtime's `Tool`, and the `Tool` run setting, name one of these IDs. Each starts the command shown, which BYO talks to over ACP. BYO does not install any of them: install what the third column lists, make sure the command is on `PATH`, and sign in with the tool before the first run.
 
-| Tool ID | Command |
-| --- | --- |
-| `claude` | `claude-agent-acp` (the ACP adapter, not `claude`) |
-| `codex` | `codex-acp` (the ACP adapter, not `codex`) |
-| `copilot` | `copilot --acp` |
-| `gemini` | `gemini --acp` |
-| `qwen` | `qwen --acp` |
-| `opencode` | `opencode acp` |
-| `cline` | `cline --acp` |
-| `augment` | `auggie --acp` |
-| `amp` | `amp-acp` (ACP adapter) |
-| `cursor` | `cursor-agent acp` |
-| `devin` | `devin acp` |
-| `droid` | `droid exec --output-format acp-daemon` |
-| `goose` | `goose acp` |
-| `junie` | `junie --acp=true` |
-| `kilo` | `kilo acp` |
-| `kimi` | `kimi acp` |
-| `kiro` | `kiro-cli acp` |
-| `mistral-vibe` | `vibe-acp` |
+Most tools speak ACP from their own CLI. Claude Code, Codex and Amp do not: BYO reaches them through an **ACP adapter**, a separate program that translates between ACP and the tool, so their rows install the adapter. The `npm` installs need [Node.js](https://nodejs.org/).
 
-Launch conventions follow the [ACP agent registry](https://agentclientprotocol.com/registry) and vendor documentation. Availability and platform support depend on the installed version. The executable must be on `PATH`.
+| Tool ID | Command | What to install |
+| --- | --- | --- |
+| `claude` | `claude-agent-acp` | Adapter: `npm install -g @agentclientprotocol/claude-agent-acp`. It includes Claude Code and uses the same Claude sign-in |
+| `codex` | `codex-acp` | Adapter: `npm install -g @agentclientprotocol/codex-acp`. It includes Codex and signs in with ChatGPT or an API key (`CODEX_API_KEY` or `OPENAI_API_KEY`) |
+| `copilot` | `copilot --acp` | GitHub Copilot CLI: `npm install -g @github/copilot` |
+| `gemini` | `gemini --acp` | Gemini CLI: `npm install -g @google/gemini-cli` |
+| `qwen` | `qwen --acp` | Qwen Code: `npm install -g @qwen-code/qwen-code` |
+| `opencode` | `opencode acp` | OpenCode, from [opencode.ai](https://opencode.ai) |
+| `cline` | `cline --acp` | Cline CLI: `npm install -g cline` |
+| `augment` | `auggie --acp` | Auggie CLI: `npm install -g @augmentcode/auggie` |
+| `amp` | `amp-acp` | Adapter: `npm install -g amp-acp`, plus the [Amp CLI](https://ampcode.com/manual#get-started), signed in with `amp login` |
+| `cursor` | `cursor-agent acp` | Cursor CLI; see [Cursor's ACP documentation](https://cursor.com/docs/cli/acp) |
+| `devin` | `devin acp` | Devin CLI; see [docs.devin.ai/cli](https://docs.devin.ai/cli) |
+| `droid` | `droid exec --output-format acp-daemon` | Factory Droid: `npm install -g droid` |
+| `goose` | `goose acp` | goose, from [block.github.io/goose](https://block.github.io/goose/) |
+| `junie` | `junie --acp=true` | Junie's ACP build, from [JetBrains/junie-acp-release](https://github.com/JetBrains/junie-acp-release/releases) |
+| `kilo` | `kilo acp` | Kilo CLI: `npm install -g @kilocode/cli` |
+| `kimi` | `kimi acp` | Kimi Code: `npm install -g @moonshot-ai/kimi-code` |
+| `kiro` | `kiro-cli acp` | Kiro CLI; see [kiro.dev](https://kiro.dev/docs/cli/acp/). The ACP registry lists macOS and Linux builds only |
+| `mistral-vibe` | `vibe-acp` | Mistral Vibe, which includes `vibe-acp`: `uv tool install --python 3.14 mistral-vibe` (needs [uv](https://docs.astral.sh/uv/)) |
+
+To check a runtime before using it in an agent, run `byo agents model list --tool <id>`: it starts the command, opens a session and lists the tool's models without sending a prompt. If the shell reports that the command is not recognized, or BYO reports that the agent disconnected while waiting for `initialize`, the command is not installed or not on `PATH`; a failure after that point usually means you are not signed in. Sign in with the tool's own CLI, or name an ACP authentication method with the `Auth` [run setting](#run-settings).
+
+Commands and packages follow the [ACP agent registry](https://agentclientprotocol.com/registry) as of 5 December 2026, and vendor documentation. Availability and platform support depend on the installed version.
 
 A runtime's `Command` replaces the tool's launcher with one executable (a path or a name on `PATH`, never a shell command string), and `Args` replaces the default arguments; a custom command defaults to none. Its optional `Model` selects one of the models the tool offers; see [Models](#models). A runtime can also be a `Command` alone, for an ACP adapter that is not in the list. The command must speak ACP v1 over stdio; BYO never falls back to a plain-text CLI invocation. The `Tool` run setting swaps the whole composed runtime for that tool's built-in launcher.
 
@@ -214,7 +220,7 @@ byo agents model list --tool claude
 byo agents model list --name release-reviewer
 ```
 
-`--tool` asks a tool from the [runtime list](#runtimes). `--name` asks the agent's own runtime, with the same `Tool`, `Auth` and `Directory` [run settings](#run-settings) a run of that agent would use. In an interactive terminal, leave out both to pick a tool. The command starts the tool, opens an ACP session, prints each model's ID, name and description, marks the tool's default, and closes the session; it sends no prompt. The tool must be installed and signed in, as for a run.
+`--tool` asks a tool from the [runtime list](#runtimes). `--name` asks the agent's own runtime, with the same `Tool`, `Auth` and `Directory` [run settings](#run-settings) a run of that agent would use. In an interactive terminal, leave out both to pick a tool. The command starts the tool, opens an ACP session, prints each model's ID, name and description, marks the tool's default, and closes the session; it sends no prompt. The tool must be installed and signed in, as for a run; see [Runtimes](#runtimes) for what each tool needs.
 
 Save a model with the agent's runtime, or choose one for runs with a setting:
 
