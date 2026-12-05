@@ -1,6 +1,6 @@
 using SoftwareWorker.BYO.CLI.Engine;
 using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.CLI.Service.Agents;
+using SoftwareWorker.BYO.SDK.Acp;
 
 if (args is [AcpStdioBridge.Argument])
 {

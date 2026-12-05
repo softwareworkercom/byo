@@ -16,6 +16,7 @@ Use it as grounding for any agent that should help users adopt BYO CLI.
 
 - Prefer a saved command when one shell command is enough
 - Prefer a workflow when the task has multiple steps or needs secret collection
+- Prefer an AI agent when the task needs an AI coding tool's judgement with set instructions and tools
 - Prefer a plugin when the user needs a real `byo <group> <action>` capability
 - Turn repeated values into settings and sensitive values into secrets
 - End with concrete verification commands
@@ -29,7 +30,7 @@ Use this when the user already has a command that works and wants to stop retypi
 Typical output from the agent should include:
 
 ```bash
-byo commands set --name "Build solution" --bookmark "Development" --shell PowerShell --executable "dotnet build"
+byo commands set --name "Build solution" --bookmark "Development" --shell WindowsPowerShell --executable "dotnet build"
 byo commands list
 byo run --target command --name "Build solution" --bookmark "Development"
 ```
@@ -52,6 +53,23 @@ The agent should also list the workflow steps to add in the order they should ru
 
 See also: [workflows](workflows.md), [run](run.md), [settings](settings.md), and [secrets](secrets.md).
 
+### Run an AI agent
+
+Use this when the task needs an AI coding tool such as Claude Code, Copilot or Codex, with a reusable role, instructions and MCP tools, or when the user already has a Hub-and-Spoke agent folder.
+
+Typical output from the agent should include:
+
+```bash
+byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
+byo agents model list --tool claude
+byo agents set --path ".github/agents/code-reviewer-agent" --bookmark "Review" --tool claude --model sonnet --mcpservers github
+byo settings set --key System:Agents:code-reviewer-agent:Prompt --value "Review the current branch."
+byo agents list
+byo run --target agent --bookmark "Review" --name code-reviewer-agent
+```
+
+See also: [AI Agents](agents.md), [MCP](mcp.md), and [run](run.md).
+
 ### Build a plugin for humans and agents
 
 Use this when shelling out is not the right abstraction and the user wants a discoverable BYO command group.
@@ -70,7 +88,7 @@ See also: [Building a plugin](building-a-plugin.md) and [plugins](plugins.md).
 ## Recommended agent workflow
 
 1. Identify the user outcome.
-2. Decide whether the answer is a saved command, workflow, or plugin.
+2. Decide whether the answer is a saved command, workflow, AI agent, or plugin.
 3. Move reused values into settings and secrets.
 4. Produce ready-to-run `byo` commands.
 5. Finish with a verification command.

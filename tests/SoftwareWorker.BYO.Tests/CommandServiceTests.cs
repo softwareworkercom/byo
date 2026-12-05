@@ -26,7 +26,7 @@ public sealed class CommandServiceTests : IDisposable
             "Deploy",
             "dotnet run",
             workingDirectory: "C:/repo",
-            shell: ShellTypeEnum.PowerShell,
+            shell: ShellTypeEnum.WindowsPowerShell,
             folderPath: " /DevOps/Deploy/ ");
 
         var commands = CommandService.GetList();
@@ -35,7 +35,7 @@ public sealed class CommandServiceTests : IDisposable
         Assert.Equal("Deploy", created.Name);
         Assert.Equal("dotnet run", created.Executable);
         Assert.Equal("C:/repo", created.Directory);
-        Assert.Equal(ShellTypeEnum.PowerShell, created.Shell);
+        Assert.Equal(ShellTypeEnum.WindowsPowerShell, created.Shell);
         Assert.Equal("DevOps/Deploy", created.Bookmark);
         Assert.Equal("Deploy", commands[0].Name);
     }

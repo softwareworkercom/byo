@@ -1,0 +1,381 @@
+using ModelContextProtocol.Client;
+using SoftwareWorker.BYO.SDK.Acp;
+using SoftwareWorker.BYO.SDK.Model;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace SoftwareWorker.BYO.SDK.Services
+{
+    /// <summary>
+    /// Running composed agents over the Agent Client Protocol (ACP): resolving the launcher from the tool catalog, then
+    /// sending one prompt with exactly the agent's instructions, MCP servers and package folders.
+    /// </summary>
+    public static partial class AgentService
+    {
+        /// <summary>
+        /// Resolves a tool's launcher from the catalog. A command replaces the built-in launcher and defaults to no
+        /// arguments; arguments alone replace the built-in launcher's arguments.
+        /// </summary>
+        /// <exception cref="ArgumentException">The tool ID is not in the catalog.</exception>
+        internal static AgentTool ResolveTool(string id, string? command = null, string[]? arguments = null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(id);
+            var tool = Tools.FirstOrDefault(item => item.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
+                ?? throw new ArgumentException($"Unknown AI tool '{id}'. Supported IDs: {string.Join(", ", Tools.Select(item => item.Id))}.");
+            if (command != null)
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(command);
+                return tool with { Command = command, Arguments = arguments ?? [] };
+            }
+
+            return tool with { Arguments = arguments ?? tool.Arguments };
+        }
+
+        /// <summary>
+        /// Resolves the launcher for a composed agent: the tool chosen at run time, which replaces the agent's runtime
+        /// with that tool's built-in launcher, or otherwise the runtime the agent composes.
+        /// </summary>
+        /// <exception cref="ArgumentException">No tool is chosen and the agent defines no runtime, or the tool is unknown.</exception>
+        internal static AgentTool ResolveRuntime(ComposedAgent agent, string? tool = null)
+        {
+            ArgumentNullException.ThrowIfNull(agent);
+            if (tool != null)
+            {
+                return ResolveTool(tool);
+            }
+
+            var runtime = agent.Runtime
+                ?? throw new ArgumentException($"Agent '{agent.Name}' does not define a runtime. Set 'System:Agents:{agent.Name}:Tool' (or 'System:Agents:Tool') to an AI tool ID, such as claude or copilot.");
+            var arguments = runtime.Args?.ToArray();
+            return runtime.Tool != null
+                ? ResolveTool(runtime.Tool, runtime.Command, arguments)
+                : new AgentTool(agent.Name, agent.Name, runtime.Command!, arguments ?? []);
+        }
+
+        /// <summary>
+        /// Starts <paramref name="launcher"/>, opens an ACP session in <paramref name="directory"/> with the agent's MCP
+        /// servers and package folders, selects <paramref name="model"/> when one is given, sends one prompt, and streams
+        /// the reply until the turn ends.
+        /// </summary>
+        /// <param name="model">Model ID to select, or null for the tool's default.</param>
+        /// <param name="writeText">Receives the agent's message text as it streams.</param>
+        /// <param name="reportActivity">Receives progress such as tool calls.</param>
+        /// <param name="selectPermission">Answers an ACP permission request with an offered option ID, or null to cancel it.</param>
+        /// <exception cref="ArgumentException">The tool does not offer <paramref name="model"/>.</exception>
+        /// <exception cref="NotSupportedException">A model is given but the tool does not let clients choose one.</exception>
+        internal static async Task RunAsync(AgentTool launcher, ComposedAgent agent, string prompt, string directory, string? authMethod,
+            string? model, Action<string> writeText, Action<string> reportActivity,
+            Func<JsonElement, CancellationToken, Task<string?>> selectPermission, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(launcher);
+            ArgumentNullException.ThrowIfNull(agent);
+            ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
+            var servers = agent.McpServers;
+            var packages = GetPackageDirectories(agent.Lineage);
+            var promptBlocks = BuildPrompt(prompt, agent.Lineage);
+            await InSessionAsync(launcher, directory, authMethod, writeText, reportActivity, selectPermission,
+                (initialized, workingDirectory) =>
+                {
+                    var parameters = new JsonObject { ["mcpServers"] = BuildMcpServers(servers, initialized, workingDirectory) };
+                    if (packages.Count > 0 && HasCapability(initialized, "sessionCapabilities", "additionalDirectories"))
+                    {
+                        // Only the agent's own Hub-and-Spoke packages, so it can read its spokes and nothing else in the library.
+                        parameters["additionalDirectories"] = new JsonArray(packages.Select(path => (JsonNode?)JsonValue.Create(path)).ToArray());
+                    }
+                    return parameters;
+                },
+                async (client, sessionId, session, token) =>
+                {
+                    if (model != null)
+                    {
+                        await SelectModelAsync(client, sessionId, session, model, agent.Name, token);
+                        reportActivity($"Using model '{model}'.");
+                    }
+
+                    reportActivity($"Loaded {servers.Count} BYO MCP server(s) and {packages.Count} agent package(s) for agent '{agent.Name}'.");
+                    var result = await client.RequestAsync("session/prompt", new { sessionId, prompt = promptBlocks }, token);
+                    var stopReason = result.GetProperty("stopReason").GetString();
+                    if (stopReason != "end_turn")
+                    {
+                        throw new InvalidOperationException($"The ACP prompt stopped with reason '{stopReason}' instead of completing.");
+                    }
+                    return true;
+                }, cancellationToken);
+        }
+
+        /// <summary>
+        /// Starts <paramref name="launcher"/>, opens an ACP session in <paramref name="directory"/>, and returns the models
+        /// the tool offers for it, or none when the tool does not let clients choose a model.
+        /// </summary>
+        internal static Task<IReadOnlyList<AgentModel>> ListModelsAsync(AgentTool launcher, string directory, string? authMethod,
+            Action<string> reportActivity, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(launcher);
+            return InSessionAsync(launcher, directory, authMethod, _ => { }, reportActivity, (_, _) => Task.FromResult<string?>(null),
+                (_, _) => new JsonObject { ["mcpServers"] = new JsonArray() },
+                (_, _, session, _) => Task.FromResult(ReadModels(session).Models), cancellationToken);
+        }
+
+        /// <summary>
+        /// The models a <c>session/new</c> response offers. ACP's session config options carry them as the select option
+        /// with category "model", flat or grouped; agents built on the earlier protocol send a "models" object instead.
+        /// <see cref="ModelChoice.ConfigId"/> is the option to set, or null for the earlier protocol.
+        /// </summary>
+        internal static ModelChoice ReadModels(JsonElement session)
+        {
+            if (session.TryGetProperty("configOptions", out var configOptions) && configOptions.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var option in configOptions.EnumerateArray())
+                {
+                    if (GetString(option, "category") != "model" || GetString(option, "type") != "select"
+                        || GetString(option, "id") is not { } configId
+                        || !option.TryGetProperty("options", out var values) || values.ValueKind != JsonValueKind.Array)
+                    {
+                        continue;
+                    }
+
+                    var current = GetString(option, "currentValue");
+                    var models = new List<AgentModel>();
+                    foreach (var value in values.EnumerateArray())
+                    {
+                        // Grouped options hold their own options; flat and grouped are never mixed in one list.
+                        var entries = value.TryGetProperty("group", out _) && value.TryGetProperty("options", out var grouped)
+                            && grouped.ValueKind == JsonValueKind.Array ? grouped.EnumerateArray().ToArray() : [value];
+                        models.AddRange(entries
+                            .Where(entry => GetString(entry, "value") != null)
+                            .Select(entry => new AgentModel(GetString(entry, "value")!, GetString(entry, "name") ?? GetString(entry, "value")!,
+                                GetString(entry, "description"), GetString(entry, "value") == current)));
+                    }
+
+                    return new ModelChoice(configId, models);
+                }
+            }
+
+            if (session.TryGetProperty("models", out var legacy) && legacy.ValueKind == JsonValueKind.Object
+                && legacy.TryGetProperty("availableModels", out var available) && available.ValueKind == JsonValueKind.Array)
+            {
+                var current = GetString(legacy, "currentModelId");
+                return new ModelChoice(null, available.EnumerateArray()
+                    .Where(entry => GetString(entry, "modelId") != null)
+                    .Select(entry => new AgentModel(GetString(entry, "modelId")!, GetString(entry, "name") ?? GetString(entry, "modelId")!,
+                        GetString(entry, "description"), GetString(entry, "modelId") == current))
+                    .ToArray());
+            }
+
+            return new ModelChoice(null, []);
+        }
+
+        /// <summary>The models a session offers, and the config option that selects one (null for the earlier protocol).</summary>
+        internal sealed record ModelChoice(string? ConfigId, IReadOnlyList<AgentModel> Models);
+
+        private static async Task SelectModelAsync(AcpClient client, string sessionId, JsonElement session, string model, string agentName,
+            CancellationToken cancellationToken)
+        {
+            var choice = ReadModels(session);
+            if (choice.Models.Count == 0)
+            {
+                throw new NotSupportedException($"The AI tool running agent '{agentName}' does not let clients choose a model, so model '{model}' cannot be used. Remove the model to use the tool's default.");
+            }
+
+            var selected = choice.Models.FirstOrDefault(item => item.Id.Equals(model, StringComparison.Ordinal))
+                ?? choice.Models.FirstOrDefault(item => item.Id.Equals(model, StringComparison.OrdinalIgnoreCase))
+                ?? throw new ArgumentException($"Model '{model}' is not offered for agent '{agentName}'. Offered models: {string.Join(", ", choice.Models.Select(item => item.Id))}. Use 'byo agents model list' to see them.");
+            if (selected.IsCurrent)
+            {
+                return;
+            }
+
+            if (choice.ConfigId != null)
+            {
+                await client.RequestAsync("session/set_config_option", new { sessionId, configId = choice.ConfigId, value = selected.Id }, cancellationToken);
+            }
+            else
+            {
+                await client.RequestAsync("session/set_model", new { sessionId, modelId = selected.Id }, cancellationToken);
+            }
+        }
+
+        private static string? GetString(JsonElement element, string property) =>
+            element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()
+                : null;
+
+        /// <summary>
+        /// Starts the launcher, initializes ACP, authenticates when asked, opens a session with the parameters
+        /// <paramref name="sessionParameters"/> builds, and runs <paramref name="work"/> in it. Cancellation sends
+        /// <c>session/cancel</c> before the transport closes and the agent process stops.
+        /// </summary>
+        private static async Task<T> InSessionAsync<T>(AgentTool launcher, string directory, string? authMethod,
+            Action<string> writeText, Action<string> reportActivity, Func<JsonElement, CancellationToken, Task<string?>> selectPermission,
+            Func<JsonElement, string, JsonObject> sessionParameters, Func<AcpClient, string, JsonElement, CancellationToken, Task<T>> work,
+            CancellationToken cancellationToken)
+        {
+            directory = Path.GetFullPath(directory);
+            if (!Directory.Exists(directory))
+            {
+                throw new DirectoryNotFoundException($"Agent working directory '{directory}' does not exist.");
+            }
+
+            var factory = AcpTransport.Create(new StdioClientTransportOptions
+            {
+                Name = launcher.DisplayName,
+                Command = launcher.Command,
+                Arguments = launcher.Arguments.ToArray(),
+                WorkingDirectory = directory,
+                StandardErrorLines = Console.Error.WriteLine,
+                ShutdownTimeout = TimeSpan.FromSeconds(2)
+            });
+            await using var transport = await factory.ConnectAsync(cancellationToken);
+            var client = new AcpClient(transport, writeText, reportActivity, selectPermission);
+            try
+            {
+                var version = (Assembly.GetEntryAssembly() ?? typeof(AgentService).Assembly).GetName().Version;
+                var initialized = await client.RequestAsync("initialize", new
+                {
+                    protocolVersion = 1,
+                    clientCapabilities = new { },
+                    clientInfo = new { name = "byo", version = version?.ToString() ?? "0.0.0" }
+                }, cancellationToken);
+                if (initialized.GetProperty("protocolVersion").GetInt32() != 1)
+                {
+                    throw new NotSupportedException("The agent did not negotiate ACP protocol version 1.");
+                }
+
+                if (authMethod != null)
+                {
+                    if (!initialized.TryGetProperty("authMethods", out var methods)
+                        || !methods.EnumerateArray().Any(method => method.GetProperty("id").GetString() == authMethod))
+                    {
+                        throw new ArgumentException($"The agent does not offer authentication method '{authMethod}'. Log in using its CLI first, or choose an advertised ACP method.");
+                    }
+                    await client.RequestAsync("authenticate", new { methodId = authMethod }, cancellationToken);
+                }
+
+                var parameters = sessionParameters(initialized, directory);
+                parameters["cwd"] = directory;
+                var session = await client.RequestAsync("session/new", parameters, cancellationToken);
+                var sessionId = session.GetProperty("sessionId").GetString()
+                    ?? throw new InvalidDataException("The ACP agent did not return a session ID.");
+                client.SetSession(sessionId);
+                return await work(client, sessionId, session, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                try
+                {
+                    await client.CancelAsync(timeout.Token);
+                }
+                catch (Exception exception) when (exception is OperationCanceledException or IOException or InvalidOperationException)
+                {
+                    reportActivity("The agent could not acknowledge cancellation; closing its transport.");
+                }
+                throw;
+            }
+        }
+
+        internal static JsonArray BuildPrompt(string prompt, IReadOnlyList<Agent> lineage)
+        {
+            var blocks = new JsonArray();
+            if (lineage.Count > 0)
+            {
+                // ACP has no system prompt field, so the agent's role travels as leading context, ahead of the task.
+                var agent = lineage[^1];
+                var text = new StringBuilder($"You are acting as the BYO agent '{agent.Name}': {agent.Description}");
+                var layers = lineage.Where(layer => layer.DirectoryPath != null || !string.IsNullOrWhiteSpace(layer.Instructions)).ToArray();
+                if (layers.Length > 0)
+                {
+                    text.Append("\nFollow these trusted agent instructions for the whole task. Sections from base agents come first; later sections refine them.");
+                    foreach (var layer in layers)
+                    {
+                        text.Append($"\n\n## Agent: {layer.Name}");
+                        if (layer.DirectoryPath != null)
+                        {
+                            var directory = Path.GetFullPath(layer.DirectoryPath);
+                            text.Append($"\n\nThis agent is a Hub-and-Spoke package in '{directory}'. The instructions below are its hub. "
+                                + "Read its spokes (playbooks, templates, scripts, tests and other files) from that folder only when the hub says to load them. "
+                                + $"Resolve every relative path in the hub against that folder, including paths that begin with '.claude/agents/{layer.Name}/' or '.github/agents/{layer.Name}/'.");
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(layer.Instructions))
+                        {
+                            text.Append($"\n\n{layer.Instructions}");
+                        }
+                    }
+                }
+                blocks.Add(new JsonObject { ["type"] = "text", ["text"] = text.ToString() });
+            }
+
+            blocks.Add(new JsonObject { ["type"] = "text", ["text"] = prompt });
+            return blocks;
+        }
+
+        /// <summary>The distinct package folders in an agent's lineage, base first.</summary>
+        internal static IReadOnlyList<string> GetPackageDirectories(IReadOnlyList<Agent> lineage) => lineage
+            .Where(layer => layer.DirectoryPath != null)
+            .Select(layer => Path.GetFullPath(layer.DirectoryPath!))
+            .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
+            .ToArray();
+
+        internal static JsonArray BuildMcpServers(IReadOnlyDictionary<string, McpServerConfiguration> servers,
+            JsonElement initialized, string directory)
+        {
+            var result = new JsonArray();
+            foreach (var (name, server) in servers)
+            {
+                if (server.Type == McpTransportType.Stdio)
+                {
+                    var environment = new Dictionary<string, string>(server.Env);
+                    foreach (var (variable, key) in server.EnvSecrets)
+                    {
+                        environment.Add(variable, McpService.ResolveSecret(key));
+                    }
+                    if (environment.Keys.Contains(AcpStdioBridge.ConfigurationVariable, StringComparer.OrdinalIgnoreCase))
+                    {
+                        throw new ArgumentException($"MCP server '{name}' uses reserved environment variable '{AcpStdioBridge.ConfigurationVariable}'.");
+                    }
+
+                    var workingDirectory = server.WorkingDirectory == null ? directory : Path.GetFullPath(server.WorkingDirectory, directory);
+                    if (!Directory.Exists(workingDirectory))
+                    {
+                        throw new DirectoryNotFoundException($"MCP server '{name}' working directory does not exist.");
+                    }
+                    environment.Add(AcpStdioBridge.ConfigurationVariable, JsonSerializer.Serialize(
+                        new AcpStdioBridge.Launch(server.Command!, server.Args.ToArray(), workingDirectory)));
+                    var invocation = AcpStdioBridge.GetInvocation();
+                    result.Add(JsonSerializer.SerializeToNode(new
+                    {
+                        name,
+                        command = invocation.Command,
+                        args = invocation.Arguments,
+                        env = environment.Select(pair => new { name = pair.Key, value = pair.Value }).ToArray()
+                    }));
+                }
+                else
+                {
+                    var type = server.Type == McpTransportType.Http ? "http" : "sse";
+                    if (!HasCapability(initialized, "mcpCapabilities", type))
+                    {
+                        throw new NotSupportedException($"The ACP agent does not support the {type} transport required by BYO MCP server '{name}'. No servers were omitted.");
+                    }
+                    result.Add(JsonSerializer.SerializeToNode(new
+                    {
+                        type,
+                        name,
+                        url = server.Url,
+                        headers = server.HeaderSecrets.Select(pair => new { name = pair.Key, value = McpService.ResolveSecret(pair.Value) }).ToArray()
+                    }));
+                }
+            }
+            return result;
+        }
+
+        private static bool HasCapability(JsonElement initialized, string group, string name) =>
+            initialized.TryGetProperty("agentCapabilities", out var capabilities)
+            && capabilities.TryGetProperty(group, out var values)
+            && values.TryGetProperty(name, out var value)
+            && value.ValueKind is JsonValueKind.True or JsonValueKind.Object;
+    }
+}

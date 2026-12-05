@@ -37,7 +37,6 @@ export const docGroups: DocGroup[] = [
       { slug: 'workflows', label: 'workflows' },
       { slug: 'plugins', label: 'plugins' },
       { slug: 'alias', label: 'alias' },
-      { slug: 'skills', label: 'skills' },
       { slug: 'agents', label: 'agents' },
     ],
   },

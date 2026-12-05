@@ -149,12 +149,15 @@ namespace SoftwareWorker.BYO.CLI.Shell
             var isWorkflowSet = commandPath.Count == 3 &&
                 string.Equals(commandPath[1], "workflows", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(commandPath[2], "set", StringComparison.OrdinalIgnoreCase);
-            if (!isRun && !isCommandSet && !isWorkflowSet)
+            var isAgentSet = commandPath.Count == 3 &&
+                string.Equals(commandPath[1], "agents", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(commandPath[2], "set", StringComparison.OrdinalIgnoreCase);
+            if (!isRun && !isCommandSet && !isWorkflowSet && !isAgentSet)
             {
                 return null;
             }
 
-            var target = isCommandSet ? "command" : isWorkflowSet ? "workflow" : GetOptionValue(precedingTokens, "--target");
+            var target = isCommandSet ? "command" : isWorkflowSet ? "workflow" : isAgentSet ? "agent" : GetOptionValue(precedingTokens, "--target");
             var bookmark = GetOptionValue(precedingTokens, "--bookmark");
             IEnumerable<ShellCompletionItem> Complete(IEnumerable<string> values) => values
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -177,6 +180,10 @@ namespace SoftwareWorker.BYO.CLI.Shell
                 {
                     bookmarks.AddRange(WorkflowService.GetList().Select(workflow => workflow.Bookmark ?? string.Empty));
                 }
+                if (string.Equals(target, "agent", StringComparison.OrdinalIgnoreCase))
+                {
+                    bookmarks.AddRange(GetAgentsForCompletion().Select(agent => agent.Bookmark ?? string.Empty));
+                }
 
                 return Complete(bookmarks.Select(value =>
                 {
@@ -191,6 +198,17 @@ namespace SoftwareWorker.BYO.CLI.Shell
             }
 
             var normalizedBookmark = FolderNavigationService.NormalizePath(bookmark);
+            if (string.Equals(target, "agent", StringComparison.OrdinalIgnoreCase))
+            {
+                // Agent names are unique, so every agent is offered until a bookmark narrows the list.
+                return Complete(GetAgentsForCompletion()
+                    .Where(agent => bookmark == null || string.Equals(
+                        FolderNavigationService.NormalizePath(agent.Bookmark),
+                        normalizedBookmark,
+                        StringComparison.OrdinalIgnoreCase))
+                    .Select(agent => agent.Name));
+            }
+
             var names = new List<string>();
             if (string.IsNullOrWhiteSpace(target) || string.Equals(target, "command", StringComparison.OrdinalIgnoreCase))
             {
@@ -212,6 +230,19 @@ namespace SoftwareWorker.BYO.CLI.Shell
             }
 
             return Complete(names);
+        }
+
+        private static IReadOnlyList<SoftwareWorker.BYO.SDK.Model.Agent> GetAgentsForCompletion()
+        {
+            try
+            {
+                return AgentService.GetList();
+            }
+            catch (Exception exception) when (exception is InvalidDataException or System.Text.Json.JsonException or IOException)
+            {
+                // A malformed agents.json is reported by the agents commands, not while completing.
+                return [];
+            }
         }
 
         private static string? GetOptionValue(IReadOnlyList<ShellToken> tokens, string optionName)

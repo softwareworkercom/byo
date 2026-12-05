@@ -12,11 +12,19 @@ namespace SoftwareWorker.BYO.SDK.Constants
         public static readonly string STORAGE_COMMANDS_FILE = Path.Combine(USER_PROFILE_FOLDER, "commands.json");
         public static readonly string STORAGE_WORKFLOWS_FILE = Path.Combine(USER_PROFILE_FOLDER, "workflows.json");
         public static readonly string STORAGE_MCP_FILE = Path.Combine(USER_PROFILE_FOLDER, "mcp.json");
-        public static readonly string STORAGE_SKILLS_DIRECTORY = Path.Combine(USER_PROFILE_FOLDER, "skills");
+        public static readonly string STORAGE_AGENTS_FILE = Path.Combine(USER_PROFILE_FOLDER, "agents.json");
+        public static readonly string STORAGE_AGENTS_DIRECTORY = Path.Combine(USER_PROFILE_FOLDER, "agents");
         public static readonly string STORAGE_SHELL_HISTORY_FILE = Path.Combine(USER_PROFILE_FOLDER, "shell_history.txt");
         public static string PLUGINS_DIRECTORY { get; set; } = Path.Combine(USER_PROFILE_FOLDER, "plugins");
         public static string PLUGINS_PACKAGES_DIRECTORY { get; set; } = Path.Combine(PLUGINS_DIRECTORY, "packages");
         public static string PLUGINS_BINARIES_DIRECTORY { get; set; } = Path.Combine(PLUGINS_DIRECTORY, "bin");
+
+        /// <summary>
+        /// Prefix of the settings that configure agent runs. Each option is read from "System:Agents:&lt;agent&gt;:&lt;option&gt;"
+        /// and then from "System:Agents:&lt;option&gt;", where the option is Prompt, PromptFile, Directory, Tool, Auth,
+        /// Permissions or Timeout.
+        /// </summary>
+        public const string SYSTEM_AgentsPrefix = "System:Agents:";
 
         public const string SYSTEM_Alias = "System:Alias";
         public const string SYSTEM_SkipAliasPrompt = "System:SkipAliasPrompt";

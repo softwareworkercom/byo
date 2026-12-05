@@ -169,7 +169,7 @@ public class InteractiveShellTests
 
         var labels = provider.GetCompletions("run --target ", 13).Items.Select(i => i.Label);
 
-        Assert.Equal(["command", "workflow"], labels);
+        Assert.Equal(["agent", "command", "workflow"], labels);
     }
 
     [Fact]

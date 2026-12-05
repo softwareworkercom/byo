@@ -10,7 +10,7 @@ namespace SoftwareWorker.BYO.SDK.Model
 
         /// <summary>
         /// Shell to use for executing the command.
-        /// If null, defaults to PowerShell.
+        /// If null, defaults to Windows PowerShell on Windows, zsh on macOS and bash on Linux.
         /// </summary>
         public ShellTypeEnum? Shell { get; set; }
 

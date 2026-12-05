@@ -1,0 +1,182 @@
+using SoftwareWorker.BYO.SDK.Constants;
+using SoftwareWorker.BYO.SDK.Model;
+using SoftwareWorker.BYO.SDK.Services;
+using Spectre.Console;
+using System.Globalization;
+using System.Text.Json;
+
+namespace SoftwareWorker.BYO.CLI.Handlers.Run
+{
+    /// <summary>
+    /// <c>byo run --target agent</c>: finds an agent by <c>--bookmark</c> and <c>--name</c> and runs one prompt with it over
+    /// ACP. Everything else about the run comes from the <c>System:Agents:</c> settings, not from options.
+    /// </summary>
+    internal partial class RunHandler
+    {
+        private const int DefaultTimeoutSeconds = 300;
+
+        /// <summary>
+        /// Finds the agent by <paramref name="name"/> and <paramref name="bookmark"/> (the --name and --bookmark options),
+        /// or lets the user browse to it, then runs it with the options in its System:Agents settings.
+        /// </summary>
+        private static async Task RunAgentAsync(List<Agent> agents, string? name, string? bookmark)
+        {
+            var selected = FindAgent(agents, name, bookmark);
+            if (selected == null)
+            {
+                return;
+            }
+
+            var settings = new AgentRunSettings(selected.Name);
+            var permissions = settings.Get("Permissions")?.ToLowerInvariant() ?? (UserInterfaceService.IsInteractive ? "prompt" : "deny");
+            if (permissions is not ("prompt" or "deny" or "allow"))
+            {
+                throw new ArgumentException($"Setting '{settings.KeyOf("Permissions")}' must be prompt, deny, or allow.");
+            }
+
+            if (permissions == "prompt" && !UserInterfaceService.IsInteractive)
+            {
+                throw new ArgumentException($"Setting '{settings.KeyOf("Permissions")}' is prompt, which needs an interactive terminal. Set it to deny, or explicitly opt in with allow.");
+            }
+
+            var seconds = DefaultTimeoutSeconds;
+            if (settings.Get("Timeout") is { } timeout && (!int.TryParse(timeout, NumberStyles.None, CultureInfo.InvariantCulture, out seconds)
+                || seconds <= 0 || seconds > 4_294_967))
+            {
+                throw new ArgumentException($"Setting '{settings.KeyOf("Timeout")}' must be a positive integer number of seconds, at most 4294967.");
+            }
+
+            var agent = AgentService.Compose(selected.Name);
+            var tool = settings.Get("Tool");
+            var launcher = AgentService.ResolveRuntime(agent, tool);
+            var model = ResolveModel(agent, tool, settings.Get("Model"));
+            var prompt = await ReadPromptAsync(settings);
+
+            using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+            ConsoleCancelEventHandler cancelHandler = (_, eventArgs) =>
+            {
+                eventArgs.Cancel = true;
+                cancellation.Cancel();
+            };
+            Console.CancelKeyPress += cancelHandler;
+            try
+            {
+                await AgentService.RunAsync(launcher, agent, prompt, settings.Get("Directory") ?? Environment.CurrentDirectory, settings.Get("Auth"),
+                    model, text => AnsiConsole.Write(new Text(text)), UserInterfaceService.ShowGrey,
+                    (request, token) => SelectPermissionAsync(request, permissions, token), cancellation.Token);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+                throw new OperationCanceledException("ACP run cancelled or timed out. The agent connection has been closed.");
+            }
+            finally
+            {
+                Console.CancelKeyPress -= cancelHandler;
+            }
+        }
+
+        /// <summary>
+        /// Finds the agent the way commands and workflows are found: by name within the bookmark, or by browsing the
+        /// bookmarks interactively. Agent names are unique, so a name alone also finds an agent in any bookmark.
+        /// </summary>
+        private static Agent? FindAgent(List<Agent> agents, string? name, string? bookmark)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                if (!UserInterfaceService.IsInteractive)
+                {
+                    throw new ArgumentException("Supply --name, and optionally --bookmark, to find the agent to run.");
+                }
+
+                var chosen = SelectItemInBookmark(agents, bookmark, agent => agent.Bookmark,
+                    agent => $"{agent.Name} ({agent.Description})", "agent to run", "agents");
+                if (chosen == null)
+                {
+                    UserInterfaceService.ShowWarning("No agent selected.");
+                }
+
+                return chosen;
+            }
+
+            return agents.FirstOrDefault(agent => agent.Name.Equals(name, StringComparison.OrdinalIgnoreCase)
+                    && (bookmark == null || string.Equals(FolderNavigationService.NormalizePath(agent.Bookmark),
+                        FolderNavigationService.NormalizePath(bookmark), StringComparison.OrdinalIgnoreCase)))
+                ?? throw new KeyNotFoundException($"Agent '{name}' was not found{(bookmark == null ? string.Empty : $" in bookmark '{bookmark}'")}. Use 'byo agents list' to see your agents.");
+        }
+
+        /// <summary>
+        /// The model a run selects: the Model setting, else the composed runtime's model. A Tool setting replaces the
+        /// runtime, and model IDs belong to a tool, so the saved model is dropped with it.
+        /// </summary>
+        internal static string? ResolveModel(ComposedAgent agent, string? toolSetting, string? modelSetting) =>
+            modelSetting ?? (toolSetting == null ? agent.Runtime?.Model : null);
+
+        private static async Task<string> ReadPromptAsync(AgentRunSettings settings)
+        {
+            var text = settings.Get("Prompt");
+            var file = settings.Get("PromptFile");
+            if (text != null && file != null)
+            {
+                throw new ArgumentException($"Set only one of '{settings.KeyOf("Prompt")}' and '{settings.KeyOf("PromptFile")}'.");
+            }
+
+            var prompt = text ?? (file != null ? await System.IO.File.ReadAllTextAsync(file)
+                : UserInterfaceService.IsInteractive ? UserInterfaceService.Ask<string>("Prompt:")
+                : throw new ArgumentException($"Set '{settings.KeyOf("Prompt")}' or '{settings.KeyOf("PromptFile")}', or run interactively to be asked for the prompt."));
+            ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
+            return prompt;
+        }
+
+        internal static Task<string?> SelectPermissionAsync(JsonElement request, string policy, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var allow = policy == "allow";
+            var toolCall = request.GetProperty("toolCall");
+            UserInterfaceService.ShowGrey($"ACP permission request: {toolCall.GetRawText()}");
+            if (policy == "prompt")
+            {
+                allow = UserInterfaceService.Confirm("Allow this operation once?", defaultValue: false);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            var kind = allow ? "allow_once" : "reject_once";
+            var option = request.GetProperty("options").EnumerateArray()
+                .FirstOrDefault(option => option.GetProperty("kind").GetString() == kind);
+            if (!allow || option.ValueKind == JsonValueKind.Undefined)
+            {
+                UserInterfaceService.ShowWarning("ACP operation denied (or no compatible one-time permission option was offered).");
+            }
+            return Task.FromResult(option.ValueKind == JsonValueKind.Undefined ? null : option.GetProperty("optionId").GetString());
+        }
+
+        /// <summary>
+        /// Reads an agent run option from "System:Agents:&lt;agent&gt;:&lt;option&gt;", then from the shared default
+        /// "System:Agents:&lt;option&gt;". Blank values count as unset.
+        /// </summary>
+        internal sealed class AgentRunSettings(string agentName)
+        {
+            private readonly Dictionary<string, string> _sources = new(StringComparer.OrdinalIgnoreCase);
+
+            public static string AgentKey(string agentName, string option) => $"{SystemConstants.SYSTEM_AgentsPrefix}{agentName}:{option}";
+
+            public static string DefaultKey(string option) => $"{SystemConstants.SYSTEM_AgentsPrefix}{option}";
+
+            public string? Get(string option)
+            {
+                foreach (var key in new[] { AgentKey(agentName, option), DefaultKey(option) })
+                {
+                    var value = SettingsService.Get(key, showErrorIfNotFound: false);
+                    if (!string.IsNullOrWhiteSpace(value))
+                    {
+                        _sources[option] = key;
+                        return value;
+                    }
+                }
+
+                return null;
+            }
+
+            /// <summary>The key a value came from, for error messages; the agent's own key when the option is unset.</summary>
+            public string KeyOf(string option) => _sources.GetValueOrDefault(option) ?? AgentKey(agentName, option);
+        }
+    }
+}

@@ -86,7 +86,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
                             var customDirectory = UserInterfaceService.AskInput("Enter working directory (leave empty for default)", allowEmpty: true);
                             step.CommandDirectory = string.IsNullOrWhiteSpace(customDirectory) ? null : customDirectory;
 
-                            if (UserInterfaceService.AskYesNo("Specify a shell type? (defaults to PowerShell)"))
+                            if (UserInterfaceService.AskYesNo("Specify a shell type? (defaults to Windows PowerShell on Windows)"))
                             {
                                 step.CommandShell = UserInterfaceService.SelectEnum<ShellTypeEnum>("Select shell type");
                             }

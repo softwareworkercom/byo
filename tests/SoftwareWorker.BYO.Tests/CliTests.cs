@@ -76,7 +76,7 @@ public class CliTests
 
         var targetParameter = runCommand.Parameters.SingleOrDefault(parameter => parameter.Name == "target");
         Assert.NotNull(targetParameter);
-        Assert.Equal("command|workflow", targetParameter!.DefaultValue?.ToString());
+        Assert.Equal("command|workflow|agent", targetParameter!.DefaultValue?.ToString());
 
         var nameParameter = runCommand.Parameters.SingleOrDefault(parameter => parameter.Name == "name");
         Assert.NotNull(nameParameter);
@@ -584,6 +584,7 @@ public class CliTests
     [Theory]
     [InlineData("command")]
     [InlineData("workflow")]
+    [InlineData("agent")]
     public void RunCommand_ShouldParseTargetValues(string target)
     {
         var trunkCommands = CommandsScanner.BuildFromReflection();

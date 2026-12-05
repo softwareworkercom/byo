@@ -130,7 +130,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             return await McpClient.CreateAsync(transport, cancellationToken: cancellationToken);
         }
 
-        private static string ResolveSecret(string key)
+        internal static string ResolveSecret(string key)
         {
             var value = SecretsService.Get(key);
             if (string.IsNullOrWhiteSpace(value))

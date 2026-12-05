@@ -1,8 +1,9 @@
 using SoftwareWorker.BYO.CLI.Engine;
 using SoftwareWorker.BYO.CLI.Handlers.Agents;
-using SoftwareWorker.BYO.CLI.Service.Agents;
+using SoftwareWorker.BYO.CLI.Handlers.Run;
 using SoftwareWorker.BYO.CLI.Shell;
 using SoftwareWorker.BYO.SDK.Model;
+using SoftwareWorker.BYO.SDK.Model.Enums;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.Tests.Support;
 using System.CommandLine;
@@ -11,336 +12,315 @@ using System.Text.Json;
 
 namespace SoftwareWorker.BYO.Tests;
 
+/// <summary>Managing agents with <c>byo agents</c> and running them with <c>byo run --target agent</c>.</summary>
 public sealed class AgentCommandTests : IDisposable
 {
     private readonly TemporaryStorageScope _storage = new(isolateEncryptionKey: true);
 
     [Fact]
-    public void Catalog_ShouldUseExactlyTheSkillTargetIdsWithoutClaimingEveryToolSupportsAcp()
-    {
-        var targets = AgentCatalog.GetList();
-        Assert.Equal(SkillService.GetInstallTargets().Select(target => target.Id), targets.Select(target => target.Id));
-        Assert.Equal("claude-agent-acp", AgentCatalog.Resolve("CLAUDE").Command);
-        Assert.Equal(["--acp"], AgentCatalog.Resolve("copilot").Arguments);
-        Assert.Equal(["acp"], AgentCatalog.Resolve("opencode").Arguments);
-        Assert.Throws<ArgumentException>(() => AgentCatalog.Resolve("unknown"));
-        Assert.Contains("--command", Assert.Throws<ArgumentException>(() => AgentCatalog.Resolve("windsurf")).Message);
-        Assert.Equal(new[] { "--stdio", "argument with spaces" },
-            AgentCatalog.Resolve("windsurf", "custom-adapter", ["--stdio", "argument with spaces"]).Arguments);
-        Assert.Empty(AgentCatalog.Resolve("copilot", "custom-adapter").Arguments);
-        Assert.Equal(["--custom"], AgentCatalog.Resolve("copilot", arguments: ["--custom"]).Arguments);
-    }
-
-    [Theory]
-    [InlineData("claude", "claude-agent-acp")]
-    [InlineData("codex", "codex-acp")]
-    [InlineData("copilot", "copilot", "--acp")]
-    [InlineData("gemini", "gemini", "--acp")]
-    [InlineData("qwen", "qwen", "--acp")]
-    [InlineData("opencode", "opencode", "acp")]
-    [InlineData("cline", "cline", "--acp")]
-    [InlineData("augment", "auggie", "--acp")]
-    [InlineData("amp", "amp-acp")]
-    [InlineData("cursor", "cursor-agent", "acp")]
-    [InlineData("devin", "devin", "acp")]
-    [InlineData("droid", "droid", "exec", "--output-format", "acp-daemon")]
-    [InlineData("goose", "goose", "acp")]
-    [InlineData("junie", "junie", "--acp=true")]
-    [InlineData("kilo", "kilo", "acp")]
-    [InlineData("kimi", "kimi", "acp")]
-    [InlineData("kiro", "kiro-cli", "acp")]
-    [InlineData("mistral-vibe", "vibe-acp")]
-    public void Catalog_ShouldUseDocumentedAcpLaunchers(string id, string command, params string[] arguments)
-    {
-        var target = AgentCatalog.Resolve(id);
-        Assert.Equal(command, target.Command);
-        Assert.Equal(arguments, target.Arguments);
-    }
-
-    [Fact]
-    public void List_ShouldDisplayLaunchersWithoutCreatingSkillDirectories()
-    {
-        using var console = new ConsoleScope(width: 300);
-        using var _ = new SearchPathScope(Path.Combine(_storage.Root, "empty"));
-        Invoke("list");
-        Assert.Contains("claude-agent-acp", console.Output);
-        Assert.Contains("codex-acp", console.Output);
-        Assert.Contains("Requires --command", console.Output);
-        Assert.Contains("Not every skill target", console.Output);
-        Assert.False(Directory.Exists(SkillService.SkillsDirectoryPath));
-    }
-
-    [Fact]
-    public void List_ShouldShowDetectedAgentsAsInstalledFirstAndEverythingElseAsSupported()
-    {
-        var bin = CreateLauncher("codex-acp");
-        CreateLauncher("opencode");
-        using var console = new ConsoleScope(width: 300);
-        using var _ = new SearchPathScope(bin);
-
-        Invoke("list");
-
-        var lines = console.Output.Split('\n');
-        var rows = AgentCatalog.GetList().ToDictionary(target => target.Id, target => RowFor(lines, target.Id));
-        var installed = new[] { "codex", "opencode" };
-        foreach (var (id, row) in rows)
-        {
-            Assert.Contains(installed.Contains(id) ? "Installed" : "Supported", row);
-            Assert.DoesNotContain(installed.Contains(id) ? "Supported" : "Installed", row);
-        }
-        Assert.All(installed, id => Assert.Contains(bin, rows[id]));
-        Assert.Contains("Requires --command", rows["windsurf"]);
-        var lastInstalled = installed.Max(id => Array.IndexOf(lines, rows[id]));
-        var firstSupported = rows.Where(pair => !installed.Contains(pair.Key)).Min(pair => Array.IndexOf(lines, pair.Value));
-        Assert.True(lastInstalled < firstSupported, "Installed agents should be listed before supported ones.");
-    }
-
-    [Fact]
-    public void List_ShouldReportEveryTargetAsSupportedWhenNothingIsInstalled()
-    {
-        using var console = new ConsoleScope(width: 300);
-        using var _ = new SearchPathScope(Path.Combine(_storage.Root, "empty"));
-
-        Invoke("list");
-
-        var lines = console.Output.Split('\n');
-        Assert.All(AgentCatalog.GetList(), target =>
-        {
-            var row = RowFor(lines, target.Id);
-            Assert.Contains("Supported", row);
-            Assert.DoesNotContain("Installed", row);
-        });
-    }
-
-    [Fact]
-    public void Detection_ShouldFindLaunchersOnPathAndKeepCatalogOrderWithinGroups()
-    {
-        var bin = CreateLauncher("vibe-acp");
-        CreateLauncher("copilot");
-
-        var listings = AgentCatalog.GetListings(bin);
-
-        Assert.Equal(["copilot", "mistral-vibe"], listings.Where(listing => listing.IsInstalled).Select(listing => listing.Target.Id));
-        Assert.All(listings.Where(listing => listing.IsInstalled), listing => Assert.StartsWith(bin, listing.InstalledPath));
-        Assert.Equal(AgentCatalog.GetList().Select(target => target.Id).Order(),
-            listings.Select(listing => listing.Target.Id).Order());
-        Assert.Equal(
-            AgentCatalog.GetList().Select(target => target.Id).Where(id => id is not ("copilot" or "mistral-vibe")),
-            listings.Where(listing => !listing.IsInstalled).Select(listing => listing.Target.Id));
-    }
-
-    [Fact]
-    public void Detection_ShouldNeverReportTargetsWithoutABuiltInLauncherAsInstalled()
-    {
-        var bin = CreateLauncher("windsurf");
-
-        var listings = AgentCatalog.GetListings(bin);
-
-        Assert.DoesNotContain(listings, listing => listing.IsInstalled);
-    }
-
-    [Fact]
-    public void Detection_ShouldIgnoreMissingDirectoriesBlankEntriesMalformedEntriesAndQuotes()
-    {
-        var bin = CreateLauncher("goose");
-        var path = string.Join(Path.PathSeparator, Path.Combine(_storage.Root, "missing"), string.Empty, "bad\0entry", $"\"{bin}\"");
-
-        Assert.NotNull(AgentCatalog.FindExecutable("goose", path));
-        Assert.Null(AgentCatalog.FindExecutable("goose", null));
-        Assert.Null(AgentCatalog.FindExecutable("goose", string.Empty));
-    }
-
-    [Fact]
-    public void Detection_ShouldRequireALaunchableFileRatherThanAnyMatchingName()
-    {
-        var bin = Path.Combine(_storage.Root, "bin");
-        Directory.CreateDirectory(Path.Combine(bin, "kimi")); // a directory is not a launcher
-        File.WriteAllText(Path.Combine(bin, "kiro-cli"), "#!/bin/sh"); // no .cmd/.exe on Windows, no execute bit elsewhere
-
-        Assert.Null(AgentCatalog.FindExecutable("kimi", bin));
-        Assert.Null(AgentCatalog.FindExecutable("kiro-cli", bin));
-    }
-
-    /// <summary>The single table row for a target ID (cells are space padded, which separates the ID from names and launchers).</summary>
-    private static string RowFor(string[] lines, string id) => Assert.Single(lines, line => line.Contains($" {id} "));
-
-    private string CreateLauncher(string command)
-    {
-        var bin = Path.Combine(_storage.Root, "bin");
-        Directory.CreateDirectory(bin);
-        var file = Path.Combine(bin, OperatingSystem.IsWindows() ? command + ".cmd" : command);
-        File.WriteAllText(file, OperatingSystem.IsWindows() ? "@echo off\r\n" : "#!/bin/sh\n");
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-        return bin;
-    }
-
-    private sealed class SearchPathScope : IDisposable
-    {
-        public SearchPathScope(string path) => AgentCatalog.SearchPathOverride = path;
-
-        public void Dispose() => AgentCatalog.SearchPathOverride = null;
-    }
-
-    [Fact]
-    public void Commands_ShouldBeDiscoverableInHelpAndShellCompletion()
+    public void Commands_ShouldManageAgentsLikeCommandsAndWorkflowsAndFindThemThroughRun()
     {
         var root = CommandsRouter.BuildRootCommand();
+        Assert.DoesNotContain(root.Subcommands, command => command.Name is "skills" or "mcp");
         var agents = Assert.Single(root.Subcommands, command => command.Name == "agents");
-        Assert.Equal(["list", "run"], agents.Subcommands.Select(command => command.Name).Order());
-        Assert.Empty(root.Parse(["agents", "run", "--help"]).Errors);
-        var run = agents.Subcommands.Single(command => command.Name == "run");
-        Assert.Equal(["allow", "deny", "prompt"], run.Options.Single(option => option.Name == "--permissions")
-            .GetCompletions(CompletionContext.Empty).Select(item => item.Label).Order());
-        var completion = new ShellCompletionProvider(root, new Dictionary<string, string>());
-        Assert.Contains(completion.GetCompletions("agents ", 7).Items, item => item.Label == "run");
+        Assert.Equal(["delete", "list", "mcp", "model", "set"], agents.Subcommands.Select(command => command.Name).Order());
+        var model = Assert.Single(agents.Subcommands, command => command.Name == "model");
+        Assert.Equal(["list"], model.Subcommands.Select(command => command.Name));
+        var run = Assert.Single(root.Subcommands, command => command.Name == "run");
+        Assert.Equal(["agent", "command", "workflow"], run.Options.Single(option => option.Name == "--target")
+            .GetCompletions(CompletionContext.Empty).Select(item => item.Label));
+        Assert.All(["--prompt", "--file", "--directory", "--tool", "--auth", "--permissions", "--timeout"],
+            name => Assert.DoesNotContain(run.Options, option => option.Name == name));
+        Assert.Empty(root.Parse(["run", "--target", "agent", "--bookmark", "Release", "--name", "reviewer"]).Errors);
+    }
+
+    [Fact]
+    public void ShellCompletion_ShouldOfferAgentBookmarksAndNamesForRunAndSet()
+    {
+        AgentService.Install(new Agent { Name = "release-reviewer", Description = "Reviews releases", Bookmark = "Release" });
+        AgentService.Install(new Agent { Name = "ticket-triager", Description = "Triages tickets" });
+        CommandService.Create("not-an-agent", "echo command", folderPath: "Commands");
+        var completion = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), new Dictionary<string, string>());
+        IEnumerable<string> Complete(string line) => completion.GetCompletions(line, line.Length).Items.Select(item => item.Label);
+
+        Assert.Equal(["release-reviewer", "ticket-triager"], Complete("run --target agent --name "));
+        Assert.Equal(["release-reviewer"], Complete("run --target agent --bookmark Release --name "));
+        Assert.Equal(["/", "Release"], Complete("run --target agent --bookmark "));
+        Assert.Equal(["/", "Release"], Complete("agents set --bookmark "));
+        Assert.Equal(["ticket-triager"], Complete("agents set --bookmark / --name "));
+    }
+
+    [Fact]
+    public void Set_ShouldCreateAgentsInBookmarksAndReportReferencesThatCannotRunYet()
+    {
+        using var console = new ConsoleScope(width: 300);
+        var file = Path.Combine(_storage.Root, "instructions.md");
+        File.WriteAllText(file, "# Reviewer\n\nCheck everything.");
+
+        Invoke("set", "--name", "team-base", "--description", "Team defaults", "--tool", "claude", "--model", "opus", "--mcpservers", "*");
+        Invoke("set", "--bookmark", "Release/Checks", "--name", "reviewer", "--description", "Reviews releases", "--extends", "team-base",
+            "--file", file, "--mcpservers", "missing-server", "--command", "custom-acp", "--args", "[\"--stdio\"]");
+
+        var reviewer = AgentService.GetByName("reviewer")!;
+        Assert.Equal("Release/Checks", reviewer.Bookmark);
+        Assert.Equal("team-base", reviewer.Extends);
+        Assert.Equal("# Reviewer\n\nCheck everything.", reviewer.Instructions);
+        Assert.Equal(["missing-server"], reviewer.McpServers);
+        Assert.Equal("custom-acp", reviewer.Runtime!.Command);
+        Assert.Null(reviewer.Runtime.Tool);
+        Assert.Equal(["--stdio"], reviewer.Runtime.Args!);
+        Assert.Null(AgentService.GetByName("team-base")!.Bookmark);
+        Assert.Equal([Agent.All], AgentService.GetByName("team-base")!.McpServers);
+        Assert.Equal(("claude", "opus"), (AgentService.GetByName("team-base")!.Runtime!.Tool, AgentService.GetByName("team-base")!.Runtime!.Model));
+        Assert.Contains("Agent added successfully!", console.Output);
+        Assert.Contains("'missing-server'", console.Output);
+        Assert.Contains("byo run --target agent --bookmark 'Release/Checks' --name reviewer", console.Output);
+    }
+
+    [Fact]
+    public void Set_ShouldInstallAHubAndSpokePackageFromItsFolderOrHub()
+    {
+        using var console = new ConsoleScope(width: 300);
+        var package = CreatePackage("agent-architect", "Designs agents.", "# Agent Architect\n\nLoad `playbooks/discovery.md` in Phase 1.");
+
+        Invoke("set", "--path", package, "--bookmark", "Factory", "--tool", "claude");
+
+        var installed = AgentService.GetByName("agent-architect")!;
+        Assert.Equal(("Designs agents.", "Factory", "claude"), (installed.Description, installed.Bookmark, installed.Runtime!.Tool));
+        Assert.StartsWith("# Agent Architect", installed.Instructions);
+        Assert.True(File.Exists(Path.Combine(installed.DirectoryPath!, "playbooks", "discovery.md")));
+        Assert.Contains("Hub-and-Spoke package installed at", console.Output);
     }
 
     [Theory]
-    [InlineData("neither")]
-    [InlineData("both")]
-    [InlineData("empty")]
-    [InlineData("args-null")]
-    [InlineData("args-value-null")]
-    [InlineData("args-object")]
-    [InlineData("args-malformed")]
+    [InlineData("description")]
+    [InlineData("instructions")]
+    [InlineData("file")]
+    [InlineData("other-name")]
+    [InlineData("missing")]
+    public async Task Set_ShouldRefuseHubFieldsAndMismatchesForAPackage(string scenario)
+    {
+        using var console = new ConsoleScope();
+        var handler = new AgentSetHandler { Path = CreatePackage("hubbed", "From the hub.", "Hub body.") };
+        switch (scenario)
+        {
+            case "description": handler.Description = "Override"; break;
+            case "instructions": handler.Instructions = "Override"; break;
+            case "file": handler.File = "unused.md"; break;
+            case "other-name": handler.Name = "other"; break;
+            case "missing": handler.Path = Path.Combine(_storage.Root, "missing"); break;
+        }
+
+        Assert.NotNull(await Record.ExceptionAsync(handler.ExecuteAsync));
+        Assert.Empty(AgentService.GetList());
+    }
+
+    [Fact]
+    public async Task Set_ShouldReplaceAnExistingAgentOnlyAfterConfirmation()
+    {
+        using var console = new ConsoleScope(interactive: true);
+        AgentService.Install(new Agent { Name = "reviewer", Description = "First", McpServers = ["old-server"] });
+
+        console.Input.PushTextWithEnter("n");
+        await new AgentSetHandler { Name = "reviewer", Description = "Second" }.ExecuteAsync();
+        Assert.Equal("First", AgentService.GetByName("reviewer")!.Description);
+        Assert.Contains("Agent update cancelled.", console.Output);
+
+        console.Input.PushTextWithEnter("y");
+        await new AgentSetHandler { Name = "reviewer", Description = "Second", Bookmark = "Ops" }.ExecuteAsync();
+        var replaced = AgentService.GetByName("reviewer")!;
+        Assert.Equal(("Second", "Ops"), (replaced.Description, replaced.Bookmark));
+        Assert.Empty(replaced.McpServers);
+        Assert.Contains("Agent updated successfully!", console.Output);
+    }
+
+    [Fact]
+    public async Task Set_ShouldRefuseToReplaceAnAgentFromAScript()
+    {
+        using var console = new ConsoleScope();
+        AgentService.Install(new Agent { Name = "reviewer", Description = "First" });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(new AgentSetHandler { Name = "reviewer", Description = "Second" }.ExecuteAsync);
+        Assert.Equal("First", AgentService.GetByName("reviewer")!.Description);
+    }
+
+    [Theory]
+    [InlineData("no-name")]
+    [InlineData("no-description")]
+    [InlineData("both-instructions")]
+    [InlineData("args-without-runtime")]
+    [InlineData("model-without-runtime")]
+    [InlineData("invalid-name")]
+    [InlineData("unknown-tool")]
+    [InlineData("missing-base")]
+    public async Task Set_ShouldRejectInvalidOptionsWithoutInstalling(string scenario)
+    {
+        using var console = new ConsoleScope();
+        var handler = new AgentSetHandler { Name = "agent", Description = "Agent" };
+        switch (scenario)
+        {
+            case "no-name": handler.Name = null; break;
+            case "no-description": handler.Description = null; break;
+            case "both-instructions": handler.Instructions = "Inline"; handler.File = "unused.md"; break;
+            case "args-without-runtime": handler.Args = "[\"--x\"]"; break;
+            case "model-without-runtime": handler.Model = "opus"; break;
+            case "invalid-name": handler.Name = "Not Valid"; break;
+            case "unknown-tool": handler.Tool = "unknown-tool"; break;
+            case "missing-base": handler.Extends = "missing"; break;
+        }
+
+        Assert.NotNull(await Record.ExceptionAsync(handler.ExecuteAsync));
+        Assert.Empty(AgentService.GetList());
+    }
+
+    [Fact]
+    public async Task List_ShouldGroupAgentsByBookmarkShowPackagesAndFlagAgentsThatCannotRun()
+    {
+        using var console = new ConsoleScope(width: 300);
+        await new AgentListHandler().ExecuteAsync();
+        Assert.Contains("No agents found. Use 'byo agents set' to create an agent.", console.Output);
+
+        AgentService.Install(new Agent { Name = "team-base", Description = "Team defaults", Runtime = new AgentRuntime { Tool = "codex", Model = "gpt-fast" } });
+        AgentService.Install(new Agent
+        {
+            Name = "release-reviewer", Description = "Reviews releases", Bookmark = "Release", Extends = "team-base",
+            McpServers = ["missing-server"], Instructions = "Line one.\nLine two."
+        });
+        AgentService.Install(AgentService.ReadPackage(CreatePackage("architect", "Designs agents.", "Hub body.")));
+
+        await new AgentListHandler().ExecuteAsync();
+
+        var output = console.Output;
+        Assert.True(output.IndexOf("(root)", StringComparison.Ordinal) < output.IndexOf("Release", StringComparison.Ordinal));
+        Assert.Contains("Runtime: codex, model gpt-fast", output);
+        Assert.Contains("Runtime: inherited", output);
+        Assert.Contains("Instructions: 2 line(s)", output);
+        Assert.Contains("Package: Hub-and-Spoke", output);
+        Assert.Contains("in the hub", output);
+        Assert.Contains("Cannot run:", output);
+        Assert.Contains("'missing-server'", output);
+        Assert.Contains("Total agents: 3", output);
+    }
+
+    [Fact]
+    public async Task Delete_ShouldNavigateBookmarksConfirmAndKeepBaseAgentsThatAreStillExtended()
+    {
+        using var console = new ConsoleScope(interactive: true);
+        await new AgentDeleteHandler().ExecuteAsync();
+        Assert.Contains("No agents found.", console.Output);
+
+        AgentService.Install(new Agent { Name = "alpha", Description = "Base" });
+        AgentService.Install(new Agent { Name = "beta", Description = "Child", Extends = "alpha" });
+
+        console.PushKeys(ConsoleKey.Enter, ConsoleKey.DownArrow, ConsoleKey.Enter);
+        await new AgentDeleteHandler().ExecuteAsync();
+        Assert.Equal(2, AgentService.GetList().Count);
+        Assert.Contains("Deletion cancelled.", console.Output);
+
+        console.PushKeys(ConsoleKey.Enter, ConsoleKey.Enter);
+        Assert.Contains("'beta'", (await Assert.ThrowsAsync<InvalidOperationException>(new AgentDeleteHandler().ExecuteAsync)).Message);
+
+        console.PushKeys(ConsoleKey.DownArrow, ConsoleKey.Enter, ConsoleKey.Enter);
+        await new AgentDeleteHandler().ExecuteAsync();
+        Assert.Equal("alpha", Assert.Single(AgentService.GetList()).Name);
+        Assert.Contains("Agent 'beta' deleted successfully.", console.Output);
+    }
+
+    [Theory]
+    [InlineData("both-prompts")]
+    [InlineData("blank-prompt-file")]
+    [InlineData("no-prompt-in-script")]
+    [InlineData("no-name-in-script")]
+    [InlineData("bookmark-mismatch")]
     [InlineData("invalid-policy")]
     [InlineData("prompt-in-script")]
     [InlineData("timeout-zero")]
-    [InlineData("timeout-negative")]
     [InlineData("timeout-text")]
     [InlineData("timeout-overflow")]
     [InlineData("missing-file")]
-    public async Task Run_ShouldRejectInvalidInputBeforeLaunching(string scenario)
+    [InlineData("unknown-agent")]
+    [InlineData("unknown-tool")]
+    [InlineData("no-runtime")]
+    public async Task Run_ShouldRejectInvalidSettingsBeforeLaunching(string scenario)
     {
         using var console = new ConsoleScope();
-        var handler = new AgentRunHandler { Agent = "copilot", Command = "must-not-launch", Prompt = "Hello" };
+        AgentService.Install(new Agent
+        {
+            Name = "reviewer", Description = "Reviewer", Runtime = new AgentRuntime { Command = "must-not-launch" }
+        });
+        AgentService.Install(new Agent { Name = "portable", Description = "No runtime" });
+        Set("reviewer", "Prompt", "Hello");
+        var handler = new RunHandler { Target = RunTargetEnum.Agent, Name = "reviewer" };
         switch (scenario)
         {
-            case "neither": handler.Prompt = null; break;
-            case "both": handler.File = "unused.md"; break;
-            case "empty": handler.Prompt = " "; break;
-            case "args-null": handler.Args = "null"; break;
-            case "args-value-null": handler.Args = "[null]"; break;
-            case "args-object": handler.Args = "{}"; break;
-            case "args-malformed": handler.Args = "["; break;
-            case "invalid-policy": handler.Permissions = "always"; break;
-            case "prompt-in-script": handler.Permissions = "prompt"; break;
-            case "timeout-zero": handler.Timeout = "0"; break;
-            case "timeout-negative": handler.Timeout = "-1"; break;
-            case "timeout-text": handler.Timeout = "forever"; break;
-            case "timeout-overflow": handler.Timeout = "4294968"; break;
-            case "missing-file": handler.Prompt = null; handler.File = Path.Combine(_storage.Root, "missing.md"); break;
+            case "both-prompts": Set("reviewer", "PromptFile", "unused.md"); break;
+            case "blank-prompt-file": Set("reviewer", "Prompt", " "); File.WriteAllText(Path.Combine(_storage.Root, "blank.md"), " "); Set("reviewer", "PromptFile", Path.Combine(_storage.Root, "blank.md")); break;
+            case "no-prompt-in-script": handler.Name = "portable"; Set("portable", "Tool", "claude"); break;
+            case "no-name-in-script": handler.Name = null; break;
+            case "bookmark-mismatch": handler.Bookmark = "Ops"; break;
+            case "invalid-policy": SetDefault("Permissions", "always"); break;
+            case "prompt-in-script": Set("reviewer", "Permissions", "prompt"); break;
+            case "timeout-zero": SetDefault("Timeout", "0"); break;
+            case "timeout-text": Set("reviewer", "Timeout", "forever"); break;
+            case "timeout-overflow": Set("reviewer", "Timeout", "4294968"); break;
+            case "missing-file": Set("reviewer", "Prompt", " "); Set("reviewer", "PromptFile", Path.Combine(_storage.Root, "missing.md")); break;
+            case "unknown-agent": handler.Name = "missing"; break;
+            case "unknown-tool": Set("reviewer", "Tool", "windsurf"); break;
+            case "no-runtime": handler.Name = "portable"; Set("portable", "Prompt", "Hello"); break;
         }
         var exception = await Record.ExceptionAsync(handler.ExecuteAsync);
         Assert.NotNull(exception);
-        Assert.True(exception is ArgumentException or JsonException or FileNotFoundException, exception.ToString());
+        Assert.True(exception is ArgumentException or KeyNotFoundException or FileNotFoundException, exception.ToString());
     }
 
     [Fact]
-    public async Task Run_ShouldReadPromptFileAndRejectMissingWorkingDirectoryBeforeLaunching()
+    public async Task Run_ShouldReadPerAgentSettingsBeforeSharedDefaultsAndNameTheKeyInErrors()
     {
         using var console = new ConsoleScope();
-        var file = Path.Combine(_storage.Root, "prompt with spaces.md");
-        File.WriteAllText(file, "Use the release skill.");
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new AgentRunHandler
+        AgentService.Install(new Agent { Name = "reviewer", Description = "Reviewer", Runtime = new AgentRuntime { Command = "must-not-launch" } });
+        SetDefault("Prompt", "Shared prompt");
+        SetDefault("Timeout", "forever");
+        Set("reviewer", "Timeout", "30");
+        var missing = Path.Combine(_storage.Root, "missing");
+        SetDefault("Directory", missing);
+
+        // The agent's own Timeout wins over the broken default, so the run gets as far as the working directory.
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler { Target = RunTargetEnum.Agent, Name = "reviewer" }.ExecuteAsync);
+
+        Set("reviewer", "Timeout", " ");
+        Assert.Contains("System:Agents:Timeout", (await Assert.ThrowsAsync<ArgumentException>(
+            new RunHandler { Target = RunTargetEnum.Agent, Name = "reviewer" }.ExecuteAsync)).Message);
+    }
+
+    [Fact]
+    public async Task Run_ShouldFindAgentsByNameAndNarrowByBookmarkOnlyWhenOneIsGiven()
+    {
+        using var console = new ConsoleScope();
+        AgentService.Install(new Agent
         {
-            Agent = "copilot", Command = "must-not-launch", File = file,
-            Directory = Path.Combine(_storage.Root, "missing"), Args = "[\"argument with spaces\"]"
+            Name = "reviewer", Description = "Reviewer", Bookmark = "Ops", Runtime = new AgentRuntime { Command = "must-not-launch" }
+        });
+        Set("reviewer", "Prompt", "Hello");
+        Set("reviewer", "Directory", Path.Combine(_storage.Root, "missing"));
+
+        // A missing working directory fails after the agent is found and before anything launches.
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler { Target = RunTargetEnum.Agent, Name = "reviewer" }.ExecuteAsync);
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler
+        {
+            Target = RunTargetEnum.Agent, Name = "REVIEWER", Bookmark = "/Ops/"
         }.ExecuteAsync);
+        Assert.Contains("bookmark 'Dev'", (await Assert.ThrowsAsync<KeyNotFoundException>(new RunHandler
+        {
+            Target = RunTargetEnum.Agent, Name = "reviewer", Bookmark = "Dev"
+        }.ExecuteAsync)).Message);
     }
 
     [Fact]
-    public void Prompt_ShouldIncludeAllLibraryInstructionsResourcePathsAndExactUserPrompt()
-    {
-        var skill = SkillService.Create("release", "A release guide", "Read references/checks.md.\nUse [safe] mode.");
-        Directory.CreateDirectory(Path.Combine(skill.DirectoryPath, "references"));
-        var reference = Path.Combine(skill.DirectoryPath, "references", "checks.md");
-        File.WriteAllText(reference, "Supporting content");
-        const string prompt = "Original user prompt\n[red]literal[/]";
-
-        var blocks = AgentService.BuildPrompt(prompt, SkillService.GetList());
-
-        Assert.Equal(3, blocks.Count);
-        Assert.All(blocks, block => Assert.Equal("text", block!["type"]!.GetValue<string>()));
-        Assert.Contains(skill.Instructions, blocks[1]!["text"]!.GetValue<string>());
-        Assert.Contains(skill.Description, blocks[1]!["text"]!.GetValue<string>());
-        Assert.Contains(skill.DirectoryPath, blocks[1]!["text"]!.GetValue<string>());
-        Assert.Equal(prompt, blocks[2]!["text"]!.GetValue<string>());
-        Assert.Equal("Supporting content", File.ReadAllText(reference));
-        Assert.Single(AgentService.BuildPrompt(prompt, []));
-    }
-
-    [Fact]
-    public void McpServers_ShouldResolveSecretsAndPreserveTransportsArgumentsAndWorkingDirectories()
+    public async Task Run_ShouldWarnWhenNoAgentsAreInstalled()
     {
         using var console = new ConsoleScope();
-        const string secret = "private-agent-test-credential";
-        SecretsService.Update("Agent:Token", secret);
-        McpService.Update("local", new McpServerConfiguration
-        {
-            Command = "test-server", Args = ["--stdio", "argument with spaces"], WorkingDirectory = _storage.Root,
-            Env = new() { ["LEVEL"] = "warning" }, EnvSecrets = new() { ["TOKEN"] = "Agent:Token" }
-        });
-        McpService.Update("remote", new McpServerConfiguration
-        {
-            Type = McpTransportType.Http, Url = "https://example.com/mcp",
-            HeaderSecrets = new() { ["Authorization"] = "Agent:Token" }
-        });
-        McpService.Update("legacy", new McpServerConfiguration { Type = McpTransportType.Sse, Url = "https://example.com/sse" });
-        var initialized = JsonSerializer.SerializeToElement(new { agentCapabilities = new { mcpCapabilities = new { http = true, sse = true } } });
-
-        var servers = AgentService.BuildMcpServers(McpService.GetList(), initialized, _storage.Root);
-
-        var local = servers[0]!;
-        Assert.Equal("local", local["name"]!.GetValue<string>());
-        Assert.True(Path.IsPathFullyQualified(local["command"]!.GetValue<string>()));
-        Assert.Contains(AcpStdioBridge.Argument, local["args"]!.AsArray().Select(arg => arg!.GetValue<string>()));
-        var environment = local["env"]!.AsArray().ToDictionary(item => item!["name"]!.GetValue<string>(), item => item!["value"]!.GetValue<string>());
-        Assert.Equal(secret, environment["TOKEN"]);
-        Assert.Equal("warning", environment["LEVEL"]);
-        var launch = JsonSerializer.Deserialize<AcpStdioBridge.Launch>(environment[AcpStdioBridge.ConfigurationVariable])!;
-        Assert.Equal("test-server", launch.Command);
-        Assert.Equal(["--stdio", "argument with spaces"], launch.Arguments);
-        Assert.Equal(_storage.Root, launch.WorkingDirectory);
-        Assert.DoesNotContain(secret, environment[AcpStdioBridge.ConfigurationVariable]);
-        Assert.Equal("http", servers[1]!["type"]!.GetValue<string>());
-        Assert.Equal(secret, servers[1]!["headers"]![0]!["value"]!.GetValue<string>());
-        Assert.Equal("sse", servers[2]!["type"]!.GetValue<string>());
-        Assert.DoesNotContain(secret, File.ReadAllText(McpService.McpFilePath));
-        Assert.DoesNotContain(secret, File.ReadAllText(_storage.SecretsFilePath));
-        Assert.DoesNotContain(secret, console.Output + console.SystemOutput);
-    }
-
-    [Theory]
-    [InlineData(McpTransportType.Http)]
-    [InlineData(McpTransportType.Sse)]
-    public void McpServers_ShouldRejectUnsupportedRemoteTransportsInsteadOfOmittingTools(McpTransportType type)
-    {
-        var initialized = JsonSerializer.SerializeToElement(new { agentCapabilities = new { } });
-        var servers = new Dictionary<string, McpServerConfiguration>
-        {
-            ["remote"] = new() { Type = type, Url = "https://example.com/mcp" }
-        };
-        Assert.Contains("No servers were omitted", Assert.Throws<NotSupportedException>(() =>
-            AgentService.BuildMcpServers(servers, initialized, _storage.Root)).Message);
-    }
-
-    [Fact]
-    public void McpServers_ShouldRejectMissingSecretsMissingDirectoriesAndReservedEnvironmentVariables()
-    {
-        var initialized = JsonSerializer.SerializeToElement(new { });
-        var server = new McpServerConfiguration { Command = "server", EnvSecrets = new() { ["TOKEN"] = "Missing" } };
-        var servers = new Dictionary<string, McpServerConfiguration> { ["local"] = server };
-        Assert.Throws<InvalidOperationException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root));
-        server.EnvSecrets.Clear();
-        server.WorkingDirectory = Path.Combine(_storage.Root, "missing");
-        Assert.Throws<DirectoryNotFoundException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root));
-        server.WorkingDirectory = null;
-        server.Env[AcpStdioBridge.ConfigurationVariable] = "conflict";
-        Assert.Throws<ArgumentException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root));
+        await new RunHandler { Target = RunTargetEnum.Agent }.ExecuteAsync();
+        Assert.Contains("No agents found. Use 'byo agents set' to create an agent.", console.Output);
     }
 
     [Theory]
@@ -359,7 +339,7 @@ public sealed class AgentCommandTests : IDisposable
                 new { optionId = "allow", kind = "allow_once" }
             }
         });
-        Assert.Equal(expected, await AgentRunHandler.SelectPermissionAsync(request, policy, CancellationToken.None));
+        Assert.Equal(expected, await RunHandler.SelectPermissionAsync(request, policy, CancellationToken.None));
         Assert.Contains("[red]Untrusted operation[/]", console.Output);
     }
 
@@ -371,8 +351,59 @@ public sealed class AgentCommandTests : IDisposable
         {
             toolCall = new { title = "Operation" }, options = new[] { new { optionId = "always", kind = "allow_always" } }
         });
-        Assert.Null(await AgentRunHandler.SelectPermissionAsync(request, "allow", CancellationToken.None));
+        Assert.Null(await RunHandler.SelectPermissionAsync(request, "allow", CancellationToken.None));
         Assert.Contains("denied", console.Output);
+    }
+
+    [Fact]
+    public void Run_ShouldPreferTheModelSettingAndDropTheSavedModelWhenTheToolSettingReplacesTheRuntime()
+    {
+        AgentService.Install(new Agent { Name = "reviewer", Description = "Reviewer", Runtime = new AgentRuntime { Tool = "claude", Model = "opus" } });
+        var agent = AgentService.Compose("reviewer");
+
+        Assert.Equal("opus", RunHandler.ResolveModel(agent, null, null));
+        Assert.Equal("sonnet", RunHandler.ResolveModel(agent, null, "sonnet"));
+        Assert.Null(RunHandler.ResolveModel(agent, "copilot", null));
+        Assert.Equal("gpt-5", RunHandler.ResolveModel(agent, "copilot", "gpt-5"));
+    }
+
+    [Theory]
+    [InlineData("both")]
+    [InlineData("neither-in-script")]
+    [InlineData("unknown-agent")]
+    [InlineData("unknown-tool")]
+    [InlineData("agent-without-runtime")]
+    public async Task ModelList_ShouldRejectInvalidInputBeforeLaunching(string scenario)
+    {
+        using var console = new ConsoleScope();
+        AgentService.Install(new Agent { Name = "portable", Description = "No runtime" });
+        var handler = new AgentModelListHandler();
+        switch (scenario)
+        {
+            case "both": handler.Tool = "claude"; handler.Name = "portable"; break;
+            case "neither-in-script": break;
+            case "unknown-agent": handler.Name = "missing"; break;
+            case "unknown-tool": handler.Tool = "windsurf"; break;
+            case "agent-without-runtime": handler.Name = "portable"; break;
+        }
+
+        var exception = await Record.ExceptionAsync(handler.ExecuteAsync);
+        Assert.True(exception is ArgumentException or KeyNotFoundException, exception?.ToString());
+    }
+
+    private static void Set(string agent, string option, string value) =>
+        SettingsService.Update(RunHandler.AgentRunSettings.AgentKey(agent, option), value);
+
+    private static void SetDefault(string option, string value) =>
+        SettingsService.Update(RunHandler.AgentRunSettings.DefaultKey(option), value);
+
+    private string CreatePackage(string name, string description, string body)
+    {
+        var directory = Path.Combine(_storage.Root, "packages", name);
+        Directory.CreateDirectory(Path.Combine(directory, "playbooks"));
+        File.WriteAllText(Path.Combine(directory, $"{name}.md"), $"---\nname: {name}\ndescription: {description}\nversion: 1.0.0\n---\n\n{body}\n");
+        File.WriteAllText(Path.Combine(directory, "playbooks", "discovery.md"), "Discovery steps.");
+        return directory;
     }
 
     private static void Invoke(params string[] args)

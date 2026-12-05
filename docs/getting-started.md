@@ -43,13 +43,13 @@ byo settings set --key Demo:DataGovApiBaseUrl --value https://www.data.gov.au/da
 ### Command 1: Search datasets (package_search)
 
 ```bash
-byo commands set --name "Data.gov.au Package Search" --bookmark "Examples/GettingStarted" --shell PowerShell --executable "curl.exe  --ssl-no-revoke -H 'X-API-Key: {{Demo:DataGovApiKey}}' '{{Demo:DataGovApiBaseUrl}}/package_search?q=transport&rows=3'"
+byo commands set --name "Data.gov.au Package Search" --bookmark "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe  --ssl-no-revoke -H 'X-API-Key: {{Demo:DataGovApiKey}}' '{{Demo:DataGovApiBaseUrl}}/package_search?q=transport&rows=3'"
 ```
 
 ### Command 2: List organizations (organization_list)
 
 ```bash
-byo commands set --name "Data.gov.au Organization List" --bookmark "Examples/GettingStarted" --shell PowerShell --executable "curl.exe --ssl-no-revoke  -H 'X-API-Key: {{Demo:DataGovApiKey}}' '{{Demo:DataGovApiBaseUrl}}/organization_list?limit=10'"
+byo commands set --name "Data.gov.au Organization List" --bookmark "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe --ssl-no-revoke  -H 'X-API-Key: {{Demo:DataGovApiKey}}' '{{Demo:DataGovApiBaseUrl}}/organization_list?limit=10'"
 ```
 
 ## 3) Create one workflow using the two commands

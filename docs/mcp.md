@@ -1,13 +1,13 @@
 # MCP Server Configuration
 
-Use `byo mcp add` to save a server for SDK consumers to connect to with `McpService.ConnectAsync`. Definitions are stored in `~/byo/mcp.json` alongside the other BYO files. Adding a server does not start a process, connect to the endpoint, or read authentication secrets.
+Use `byo agents mcp add` to save a server for SDK consumers to connect to with `McpService.ConnectAsync`. Definitions are stored in `~/byo/mcp.json` alongside the other BYO files. Adding a server does not start a process, connect to the endpoint, or read authentication secrets.
 
-[CLI agents over ACP](agents.md) reuse these definitions automatically: `byo agents run --agent copilot --prompt 'Use my configured tools to review this project.'`. Secret references are resolved for the run, and unsupported agent transport capabilities fail explicitly rather than omitting servers.
+[AI agents](agents.md) use these definitions by name: an agent receives only the servers it is composed from when you run it with `byo run --target agent`. Secret references are resolved for the run, and unsupported agent transport capabilities fail explicitly rather than omitting servers.
 
 ## HTTP server
 
 ```powershell
-byo mcp add --name example --type http --url https://mcp.example.com/mcp --headersecrets '{"Authorization":"Mcp:Example:Authorization"}'
+byo agents mcp add --name example --type http --url https://mcp.example.com/mcp --headersecrets '{"Authorization":"Mcp:Example:Authorization"}'
 ```
 
 `--headersecrets` maps header names to **Secrets keys**, not credential values. Store the complete header value, including its authentication scheme, under the referenced key using a workflow `InputAsSecret` step or the SDK's `SecretsService.Update` from a secure input flow. Secrets can be provisioned before or after adding the server; they must exist when connecting.
@@ -17,7 +17,7 @@ Use `--type sse` for a legacy HTTP+SSE server. Remote endpoints require HTTPS; H
 ## Stdio server
 
 ```powershell
-byo mcp add --name local --command my-mcp-server --args '["--read-only","argument with spaces"]' --env '{"LOG_LEVEL":"warning"}' --envsecrets '{"API_TOKEN":"Mcp:Local:Token"}'
+byo agents mcp add --name local --command my-mcp-server --args '["--read-only","argument with spaces"]' --env '{"LOG_LEVEL":"warning"}' --envsecrets '{"API_TOKEN":"Mcp:Local:Token"}'
 ```
 
 The default transport is `stdio`. `--command` is the executable, not a shell command line. Supply arguments as a JSON string array and optionally use `--directory` for the working directory. `--env` contains non-sensitive environment values. `--envsecrets` maps environment variable names to Secrets keys; credentials are decrypted only when starting the server process.
@@ -38,7 +38,7 @@ The examples use PowerShell single-quoted JSON arguments (also suitable for bash
 | `--envsecrets` | JSON object mapping stdio environment names to Secrets keys |
 | `--headersecrets` | JSON object mapping HTTP header names to Secrets keys |
 
-HTTP options cannot be combined with stdio options. Invalid definitions are rejected without saving. Existing names are never overwritten by `add`; edit `mcp.json` or use the SDK's `McpService.Update` to change a definition.
+HTTP options cannot be combined with stdio options. Invalid definitions are rejected without saving. Existing names are never overwritten by `agents mcp add`; edit `mcp.json` or use the SDK's `McpService.Update` to change a definition.
 
 The configuration file is **plaintext**. Never put credentials in the URL, command, arguments, or `--env`, and never pass credential values in the Secrets-reference options. Only configure trusted endpoints and executables.
 
@@ -46,7 +46,7 @@ See the [storage format](export.md#mcp-servers) for the configuration schema.
 
 ## Connecting to MCP tools
 
-`McpService` uses the official MCP C# client. Server definitions live in `~/byo/mcp.json`, alongside settings, secrets, commands and workflows, not in the plugin directory. Add definitions from the command line with `byo mcp add`, or use the SDK below.
+`McpService` uses the official MCP C# client. Server definitions live in `~/byo/mcp.json`, alongside settings, secrets, commands and workflows, not in the plugin directory. Add definitions from the command line with `byo agents mcp add`, or use the SDK below.
 
 Store the complete authentication header value in Secrets, for example through a workflow `InputAsSecret` step with storage key `Mcp:Example:Authorization`, or with `SecretsService.Update` from your own secure input flow. Configure the server from your handler or edit `mcp.json`:
 

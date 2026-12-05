@@ -1,32 +1,181 @@
-# CLI Agents over ACP
+# AI Agents
 
-Use `byo agents run` to send a prompt to an installed CLI agent through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). BYO starts a fresh stdio session, supplies its configured MCP servers and skill instructions, streams the agent's response, and closes the connection when the turn ends.
+An AI agent in BYO is a named, composable definition: an ACP runtime, Markdown instructions, chosen MCP servers, and optionally a base agent it extends. An agent can also be a **Hub-and-Spoke package**: a folder whose hub holds the agent's instructions and whose spokes (playbooks, templates, scripts, tests) the agent reads when the hub tells it to.
+
+You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run --target agent` finds an agent by its bookmark and name and sends it one prompt through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Everything else about a run comes from [settings](#run-settings).
 
 ## Quick start
 
-Install and authenticate your agent or ACP adapter first. BYO does not install agents, download adapters, or sign you into providers automatically.
+Install and sign in to the AI tool or ACP adapter the agent uses first. BYO does not install AI tools, download adapters, or sign you in to providers.
 
 ```powershell
-byo agents list
-byo agents run --agent copilot --prompt 'Use the release skill to review this project.'
-byo agents run --agent claude --file '.\prompt.md' --directory 'C:\Projects\Example'
-byo agents run --agent codex --prompt 'Summarize this repository.' --timeout 600
+byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
+byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --bookmark Factory --tool claude --mcpservers github
+byo settings set --key System:Agents:agent-architect:Prompt --value 'Design an agent that triages support tickets.'
+byo run --target agent --bookmark Factory --name agent-architect
 ```
 
-`--agent` uses the same case-insensitive IDs as `byo skills targets`. Skill-directory support does **not** mean every tool implements ACP: targets without a built-in launcher require an installed ACP adapter supplied through `--command`.
+## Managing agents
 
-### Detecting installed agents
+| Command | Purpose |
+| --- | --- |
+| `byo agents set` | Create an agent, or install a Hub-and-Spoke package with `--path`; when the name exists, confirm to replace it |
+| `byo agents list` | List agents grouped by bookmark, showing packages and flagging any agent that cannot run |
+| `byo agents delete` | Pick an agent through its bookmarks, confirm, and delete it with its package |
+| `byo agents mcp add` | Add an MCP server agents can use. See [MCP Server Configuration](mcp.md) |
+| `byo agents model list` | List the models an AI tool offers, by asking it over ACP. See [Models](#models) |
 
-`byo agents list` shows every target with a **Status**:
+`set` options:
 
-- **Installed** (listed first): the target's built-in launcher (see below) was found on `PATH`. The `Found at` column shows the resolved file. On Windows the search honours `PATHEXT`, so npm-style `.cmd` shims count.
-- **Supported**: the launcher was not found, or the target has no built-in launcher and needs `--command`. It can still be used once its agent or adapter is installed.
+| Option | Description |
+| --- | --- |
+| `--path` | A Hub-and-Spoke package folder, or its hub `<name>.md`. The hub supplies the name, description and instructions |
+| `--name` | Lowercase letters, digits, and single hyphens, unique across bookmarks. Required without `--path`; with it, must match the hub |
+| `--description` | What the agent does, up to 1024 characters; the model sees it as the agent's role. Required without `--path` |
+| `--bookmark` | Bookmark hierarchy path that organises the agent, such as `DevOps/Release` |
+| `--instructions` / `--file` | Markdown instructions, inline or from a UTF-8 file. At most one, and not with `--path` |
+| `--extends` | An existing base agent |
+| `--tool` | AI tool ID that runs the agent. See [Runtimes](#runtimes) |
+| `--command` | ACP executable or adapter that runs the agent, instead of the tool's built-in launcher |
+| `--args` | Launcher arguments as a JSON string array; replaces the default arguments |
+| `--model` | Model ID the runtime selects when the agent runs; requires `--tool` or `--command`. See [Models](#models) |
+| `--mcpservers` | Comma-separated MCP server names, or `*` for every server |
 
-Detection only checks for the launcher executable. It does not start the agent, so it does not verify sign-in, version, or ACP compatibility, and it never reports a target without a built-in launcher as installed. For example, having the `claude` CLI installed does not make `claude` show as Installed until the `claude-agent-acp` adapter is on `PATH`. An agent installed outside `PATH` still works with `--command` even though it is listed as Supported.
+In an interactive terminal, `set` asks for a missing name or description. Replacing an existing agent asks for confirmation and replaces the whole definition: an option you leave out is cleared, not kept. Scripts cannot replace an agent; delete it first. The base agent must already exist. Missing MCP servers are accepted but reported, because the agent cannot run until they exist; `list` reports the same problems. `delete` is interactive, like deleting a command or workflow, and an agent that others extend cannot be deleted until they are deleted or changed. Deleting an agent removes its installed package, never its MCP servers or base agent.
 
-### Built-in launchers
+## Hub-and-Spoke packages
 
-| Target ID | Command |
+A Hub-and-Spoke package is a folder named after its agent, in the layout Claude Code subagents use:
+
+```
+agent-architect/
+├── agent-architect.md      # the hub: frontmatter plus the agent's instructions
+├── playbooks/              # spokes, read on demand
+├── templates/
+├── scripts/
+└── tests/
+```
+
+The hub starts with YAML frontmatter. BYO reads `name` (which must match the file name) and `description`, and uses the Markdown body as the agent's instructions. Claude Code-only fields such as `tools`, `model` and `version` are left in the hub and do not affect BYO runs.
+
+`byo agents set --path` copies the whole package into the BYO library at `~/byo/agents/<name>/`, so the agent keeps working if the source folder moves. The installed hub is the single source of the agent's description and instructions: editing it there changes the agent, and `agents.json` stores only the BYO parts (bookmark, runtime, base agent, MCP servers). To pick up changes from the source folder, run `set --path` again. Symbolic links and junctions inside a package are refused.
+
+When a packaged agent runs, BYO tells it where its package is and to read spokes only when the hub says to, resolving the hub's relative paths against the package folder, including paths written as `.claude/agents/<name>/...` or `.github/agents/<name>/...`. Agents that advertise ACP additional-directory support also receive the package folder as a workspace root, and no other library folder. Reading spokes and running their scripts use the agent's own tools and are subject to its permissions.
+
+## Running agents
+
+```powershell
+byo run --target agent --bookmark Factory --name agent-architect
+byo run --target agent --name agent-architect
+byo run --target agent
+```
+
+`--bookmark` and `--name` find the agent, as they do for commands and workflows. Names are unique, so `--name` alone also finds an agent in any bookmark; when `--bookmark` is given, the agent must be in it. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent bookmarks and names.
+
+### Run settings
+
+`byo run` has no agent options. Each value below is read from `System:Agents:<agent>:<Option>`, then from the shared default `System:Agents:<Option>`, so you can set a default for every agent and override it for one. Blank values count as unset.
+
+| Option | Description |
+| --- | --- |
+| `Prompt` | Prompt text. Set this or `PromptFile`; with neither, an interactive run asks for the prompt and a script fails |
+| `PromptFile` | UTF-8 file containing the prompt |
+| `Directory` | Existing session working directory; defaults to the current directory |
+| `Tool` | AI tool ID that runs the agent, replacing its composed runtime with the tool's built-in launcher |
+| `Model` | Model ID to select for the run, overriding the agent's saved model. See [Models](#models) |
+| `Auth` | ACP authentication method ID advertised by the agent |
+| `Permissions` | `prompt`, `deny`, or `allow`. See [Permissions](#permissions-authentication-and-cancellation) |
+| `Timeout` | Positive integer seconds for the run, up to 4294967; default `300` |
+
+```powershell
+byo settings set --key System:Agents:Permissions --value deny
+byo settings set --key System:Agents:release-reviewer:PromptFile --value 'C:\Prompts\release-review.md'
+byo settings set --key System:Agents:release-reviewer:Directory --value 'C:\Projects\Example'
+byo run --target agent --name release-reviewer --schedule 1d
+```
+
+Settings values go through [token replacement](token-replacement.md), so a prompt can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line. Errors name the setting key that held the bad value.
+
+## Composing agents
+
+An agent is stored in `~/byo/agents.json` and built from parts BYO already manages. Each part is optional except the name and description:
+
+| Part | What it is |
+| --- | --- |
+| Runtime | The ACP agent that runs it: an AI tool ID, an ACP adapter command, or both, with optional arguments |
+| Instructions | Markdown that defines the agent's role and how it works; a package's hub body |
+| MCP servers | Names of servers in the [MCP configuration](mcp.md), or `*` for all of them |
+| Extends | Another installed agent to build on |
+| Bookmark | Where the agent sits in the bookmark hierarchy |
+
+MCP servers are references, not copies: credentials stay in Secrets, and an update to a server reaches every agent that uses it. Servers can be added before or after the agent.
+
+### How composition works
+
+When an agent runs, BYO follows its `extends` chain to the root base agent and combines the definitions:
+
+- **Runtime:** the nearest one wins. An agent that defines a runtime replaces its base's runtime entirely. Fields are not merged.
+- **Instructions:** all of them, base first, each under a heading with its agent's name, so later agents can refine earlier ones. A packaged agent's section also says where its package is.
+- **MCP servers:** the union, base first, without duplicates. Composition only adds; an agent cannot remove something its base includes.
+- **`*`** expands when the agent runs, so it includes servers added after the agent was installed.
+
+A missing base agent, package hub, or MCP server fails the run with its name, instead of running without it. Circular chains are rejected when installed and when run.
+
+An agent with no runtime anywhere in its chain is portable: set its `Tool` run setting, so each teammate can use the AI tool they have installed.
+
+### Installing agents from the SDK
+
+Plugins and other SDK consumers install agents with `AgentService`, in `SoftwareWorker.BYO.SDK.Services`. For example, a plugin's setup command can register the MCP server it needs, then install a Hub-and-Spoke package it ships, or a plain agent:
+
+```csharp
+using SoftwareWorker.BYO.SDK.Model;
+using SoftwareWorker.BYO.SDK.Services;
+
+McpService.Update("tickets", new McpServerConfiguration
+{
+    Type = McpTransportType.Http,
+    Url = "https://tickets.example.com/mcp",
+    HeaderSecrets = new() { ["Authorization"] = "Tickets:Authorization" }
+});
+
+// A Hub-and-Spoke package: the hub supplies the name, description and instructions.
+var triager = AgentService.ReadPackage(Path.Combine(pluginDirectory, "agents", "ticket-triager"));
+triager.Bookmark = "Support";                            // optional; organises the agent like commands and workflows
+triager.Extends = "team-base";                           // optional; must already be installed
+triager.Runtime = new AgentRuntime { Tool = "claude", Model = "sonnet" };  // optional; omit to inherit or choose with the Tool setting
+triager.McpServers = ["tickets"];
+AgentService.Install(triager, overwrite: true);
+
+// A plain agent defined in code.
+AgentService.Install(new Agent
+{
+    Name = "release-notes",
+    Description = "Drafts release notes from merged pull requests.",
+    Runtime = new AgentRuntime { Tool = "copilot" },
+    Instructions = "# Release notes\n\nGroup changes by area. Never publish."
+}, overwrite: true);
+```
+
+Users then run them with `byo run --target agent --bookmark Support --name ticket-triager`.
+
+| Member | Purpose |
+| --- | --- |
+| `ReadPackage(path)` | Reads a package folder or hub into an `Agent` with its name, description, instructions and `DirectoryPath`, without installing it |
+| `Install(agent, overwrite)` | Validates and saves a definition, copying its package into the library when `DirectoryPath` is set. It throws when the agent exists and `overwrite` is false, when the runtime names an unknown AI tool, when the description or instructions differ from the hub, when the base agent is not installed, or when the chain would be circular |
+| `GetList()` / `GetByName(name)` | Read installed definitions. `GetByName` returns `null` when the agent is absent. A packaged agent's `DirectoryPath` is its library folder |
+| `Compose(name)` | Returns a `ComposedAgent`: the lineage from the root base agent, the effective runtime, and the resolved MCP server definitions that a run supplies |
+| `Delete(name)` | Removes an agent and its installed package. It throws when the agent is absent or another agent extends it |
+| `GetTools()` | The AI tool IDs a runtime can name, with the launcher each one starts |
+
+Agent names use lowercase letters, digits, and single hyphens. `Agent.All` is the `*` wildcard. Each definition is an independent copy, so changing a returned object does not change storage until you install it again; reinstalling an installed packaged agent keeps its package. See [the storage format](export.md#ai-agents) for `agents.json`.
+
+Installed agents are trusted configuration. Their instructions and package files are given to the model as trusted context, and they can name any MCP server you have configured. Only install agents from plugins and people you trust.
+
+## Runtimes
+
+A runtime's `Tool`, and the `Tool` run setting, name one of these IDs, which start the launcher shown:
+
+| Tool ID | Command |
 | --- | --- |
 | `claude` | `claude-agent-acp` (the ACP adapter, not `claude`) |
 | `codex` | `codex-acp` (the ACP adapter, not `codex`) |
@@ -47,57 +196,60 @@ Detection only checks for the launcher executable. It does not start the agent, 
 | `kiro` | `kiro-cli acp` |
 | `mistral-vibe` | `vibe-acp` |
 
-Launch conventions follow the [ACP agent registry](https://agentclientprotocol.com/registry) and vendor documentation. Availability and platform support depend on the installed agent version. An executable must be on `PATH`, or supplied as a path. You can override any target's launcher and arguments:
+Launch conventions follow the [ACP agent registry](https://agentclientprotocol.com/registry) and vendor documentation. Availability and platform support depend on the installed version. The executable must be on `PATH`.
+
+A runtime's `Command` replaces the tool's launcher with one executable (a path or a name on `PATH`, never a shell command string), and `Args` replaces the default arguments; a custom command defaults to none. Its optional `Model` selects one of the models the tool offers; see [Models](#models). A runtime can also be a `Command` alone, for an ACP adapter that is not in the list. The command must speak ACP v1 over stdio; BYO never falls back to a plain-text CLI invocation. The `Tool` run setting swaps the whole composed runtime for that tool's built-in launcher.
+
+## Models
+
+Each AI tool decides which models it offers, so model IDs are specific to a tool. List them by asking the tool:
 
 ```powershell
-byo agents run --agent claude --command 'C:\Tools\claude-agent-acp.exe' --prompt 'Review this code.'
-byo agents run --agent windsurf --command my-installed-acp-adapter --args '["--stdio","argument with spaces"]' --prompt 'Review this project.'
+byo agents model list --tool claude
+byo agents model list --name release-reviewer
 ```
 
-An override must actually speak ACP v1 over stdio. BYO never falls back to a plain-text CLI invocation. `--command` is one executable, not a shell command string. `--args` is a JSON string array that replaces, rather than appends to, built-in arguments. With a custom `--command`, arguments default to an empty array. Quoting must pass the JSON as one argument; the examples use PowerShell single quotes, also suitable for bash/zsh.
+`--tool` asks a tool from the [runtime list](#runtimes). `--name` asks the agent's own runtime, with the same `Tool`, `Auth` and `Directory` [run settings](#run-settings) a run of that agent would use. In an interactive terminal, leave out both to pick a tool. The command starts the tool, opens an ACP session, prints each model's ID, name and description, marks the tool's default, and closes the session; it sends no prompt. The tool must be installed and signed in, as for a run.
 
-## Options
+Save a model with the agent's runtime, or choose one for runs with a setting:
 
-| Option | Description |
-| --- | --- |
-| `--agent` | Required target ID from `agents list` |
-| `--prompt` | Prompt text; supply exactly one of `--prompt` or `--file` |
-| `--file` | UTF-8 prompt file, resolved from the current directory |
-| `--directory` | Existing session working directory; defaults to the current directory |
-| `--command` | Installed ACP executable/adapter override |
-| `--args` | JSON array of launcher argument strings |
-| `--auth` | ACP authentication method ID advertised by the agent |
-| `--permissions` | `prompt`, `deny`, or `allow`; see below |
-| `--timeout` | Positive integer seconds for the run, up to 4294967; default `300` |
+```powershell
+byo agents set --name release-reviewer --description 'Reviews a release candidate.' --tool claude --model sonnet
+byo settings set --key System:Agents:release-reviewer:Model --value opus
+```
 
-## Reusing BYO configuration
+When an agent runs, the `Model` setting wins over the saved model. A `Tool` setting replaces the agent's runtime, saved model included, because the saved ID belongs to the original tool; set `Model` too to choose a model for the replacement. With no model, the tool uses its default.
+
+BYO selects the model on the session before sending the prompt, using ACP session config options (the option with category `model`), or the `models` field and `session/set_model` request of agents built on the earlier protocol. The run fails before the prompt is sent when the tool does not offer the model, listing the models it does offer, or when the tool does not let clients choose a model at all. A model the tool already uses by default is not set again.
+
+## What reaches the agent
+
+An agent receives its role and instructions, then the prompt, plus exactly the MCP servers and package folders it is composed from.
+
+### Instructions
+
+The agent's role and instructions come first. ACP has no system prompt field, so they are sent as leading text context that tells the model it is acting as that agent. All instructions count toward the agent's context budget; provider context-limit errors are reported rather than silently dropping instructions. A packaged agent's spokes are not sent up front; the agent reads them when its hub says to.
 
 ### MCP tools
 
-Every definition from BYO's [MCP configuration](mcp.md) is supplied in `session/new`. Stdio arguments, working directories, environment values, and Secrets references are preserved. BYO uses a private stdio relay for local servers because ACP does not have a per-server working-directory field. Relative server working directories are resolved against the session directory. The relay starts the configured executable using BYO's existing MCP transport, including its Windows command-shim handling.
+Every MCP server the agent composes is supplied in `session/new`. Stdio arguments, working directories, environment values, and Secrets references are preserved. BYO uses a private stdio relay for local servers because ACP does not have a per-server working-directory field. Relative server working directories are resolved against the session directory. The relay starts the configured executable using BYO's existing MCP transport, including its Windows command-shim handling.
 
 HTTP and SSE servers are passed using their ACP transport definitions. BYO checks the agent's advertised transport capabilities and fails explicitly if a configured transport is unsupported; it never silently leaves out a server. MCP connection, discovery, and tool execution are performed by the agent. Supplying a definition does not guarantee that the agent successfully connects to that server; inspect its output and tool updates.
 
-`EnvSecrets` and `HeaderSecrets` are resolved only for the run, using the exact encrypted Secrets keys. Resolved credentials are delivered to the agent over its private stdio connection, not placed in the model prompt, launcher arguments, vendor configuration, or BYO configuration files. Only run trusted agents/adapters: they receive these credentials, skill content, and workspace access, and their provider may receive your prompt, skill instructions, and tool results. Missing or empty secrets fail the run rather than falling back to settings or unauthenticated access.
-
-### Skills
-
-Every skill in the [BYO library](skills.md) contributes its name, description, full Markdown instructions, and absolute bundle directory as ACP text context, before the exact user prompt. ACP has no standard skills-installation field, so this works independently of vendor-specific skill discovery. No `skills install` step is required and existing vendor skills/configuration are not changed.
-
-Supporting scripts, references, and assets remain in the original bundle directory. The prompt tells the agent to resolve relative resources there; agents advertising ACP additional-directory support also receive the BYO skills root as an additional workspace root. Reading those resources depends on the agent's own filesystem tools and permissions. BYO does not execute bundled scripts itself. All library instructions count toward the agent's context budget; provider context-limit errors are reported rather than silently dropping skills.
+`EnvSecrets` and `HeaderSecrets` are resolved only for the run, using the exact encrypted Secrets keys. Resolved credentials are delivered to the agent over its private stdio connection, not placed in the model prompt, launcher arguments, vendor configuration, or BYO configuration files. Only run trusted agents/adapters: they receive these credentials, package content, and workspace access, and their provider may receive your prompt, instructions, and tool results. Missing or empty secrets fail the run rather than falling back to settings or unauthenticated access.
 
 ## Permissions, authentication, and cancellation
 
-Interactive terminals default to `--permissions prompt`: BYO displays the agent's operation details and asks before selecting an `allow_once` option. Scripts and redirected sessions default to `deny`, never block for approval, and display denied operations. `--permissions prompt` is rejected without an interactive terminal.
+Interactive terminals default to the `prompt` permission policy: BYO displays the agent's operation details and asks before selecting an `allow_once` option. Scripts and redirected sessions default to `deny`, never block for approval, and display denied operations. `prompt` is rejected without an interactive terminal.
 
-For trusted unattended automation, explicitly opt in:
+For trusted unattended automation, explicitly opt in for one agent or for all of them:
 
 ```powershell
-byo agents run --agent copilot --prompt 'Run the release checks.' --permissions allow
+byo settings set --key System:Agents:release-reviewer:Permissions --value allow
 ```
 
-`allow` approves offered one-time operations for this run. BYO never selects `allow_always` or `reject_always`; if a compatible one-time option is absent, it responds with a cancelled permission outcome. This policy applies to ACP permission requests, not to an agent's own preapproved operations, native configuration, or sandbox. BYO advertises no client filesystem or terminal capabilities; the agent uses its own tools, and unsupported client requests receive a JSON-RPC method-not-found response.
+`allow` approves offered one-time operations for the run. BYO never selects `allow_always` or `reject_always`; if a compatible one-time option is absent, it responds with a cancelled permission outcome. This policy applies to ACP permission requests, not to an agent's own preapproved operations, native configuration, or sandbox. An agent definition cannot change the policy. BYO advertises no client filesystem or terminal capabilities; the agent uses its own tools, and unsupported client requests receive a JSON-RPC method-not-found response.
 
-Existing CLI authentication is normally reused. If an agent supports an ACP authentication flow that does not require client terminal support, `--auth <advertised-method-id>` invokes it before creating the session. Otherwise log in using the agent's normal CLI and retry. Authentication failures include guidance instead of triggering an automatic login flow.
+Existing CLI authentication is normally reused. If an agent supports an ACP authentication flow that does not require client terminal support, the `Auth` setting names the advertised method to invoke before creating the session. Otherwise log in using the agent's normal CLI and retry. Authentication failures include guidance instead of triggering an automatic login flow.
 
-Ctrl+C or the timeout sends `session/cancel` when a session exists, then closes the transport and shuts down the agent process. Protocol-version mismatches, agent errors, unexpected disconnections, malformed responses, and stop reasons other than `end_turn` are reported as failed runs. Sessions are not persisted or resumed by these commands.
+Ctrl+C or the timeout sends `session/cancel` when a session exists, then closes the transport and shuts down the agent process. Protocol-version mismatches, agent errors, unexpected disconnections, malformed responses, and stop reasons other than `end_turn` are reported as failed runs. Sessions are not persisted or resumed.

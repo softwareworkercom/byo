@@ -16,7 +16,8 @@ internal sealed class TemporaryStorageScope : IDisposable
     private readonly string _originalCommandsFilePath = CommandService.CommandsFilePath;
     private readonly string _originalWorkflowsFilePath = WorkflowService.WorkflowsFilePath;
     private readonly string _originalMcpFilePath = McpService.McpFilePath;
-    private readonly string _originalSkillsDirectoryPath = SkillService.SkillsDirectoryPath;
+    private readonly string _originalAgentsFilePath = AgentService.AgentsFilePath;
+    private readonly string _originalAgentsDirectoryPath = AgentService.AgentsDirectoryPath;
     private readonly string _originalSecretKeyName = KeyManagementService.SecretKeyName;
     private readonly bool _ownsEncryptionKey;
 
@@ -37,7 +38,8 @@ internal sealed class TemporaryStorageScope : IDisposable
         CommandService.CommandsFilePath = CommandsFilePath;
         WorkflowService.WorkflowsFilePath = WorkflowsFilePath;
         McpService.McpFilePath = Path.Combine(Root, "mcp.json");
-        SkillService.SkillsDirectoryPath = Path.Combine(Root, "skills");
+        AgentService.AgentsFilePath = Path.Combine(Root, "agents.json");
+        AgentService.AgentsDirectoryPath = Path.Combine(Root, "agents");
 
         if (isolateEncryptionKey)
         {
@@ -77,7 +79,8 @@ internal sealed class TemporaryStorageScope : IDisposable
         CommandService.CommandsFilePath = _originalCommandsFilePath;
         WorkflowService.WorkflowsFilePath = _originalWorkflowsFilePath;
         McpService.McpFilePath = _originalMcpFilePath;
-        SkillService.SkillsDirectoryPath = _originalSkillsDirectoryPath;
+        AgentService.AgentsFilePath = _originalAgentsFilePath;
+        AgentService.AgentsDirectoryPath = _originalAgentsDirectoryPath;
         KeyManagementService.SecretKeyName = _originalSecretKeyName;
 
         try

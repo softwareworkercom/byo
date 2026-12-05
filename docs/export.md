@@ -1,6 +1,6 @@
 # CLI Storage
 
-BYO CLI stores configuration and user data locally in your home directory, using JSON files and Agent Skill directories.
+BYO CLI stores configuration and user data locally in your home directory, using JSON files and agent package folders.
 
 ## Table of Contents
 
@@ -12,7 +12,7 @@ BYO CLI stores configuration and user data locally in your home directory, using
   - [Settings](#settings)
   - [Workflows](#workflows)
   - [MCP Servers](#mcp-servers)
-  - [AI Skills](#ai-skills)
+  - [AI Agents](#ai-agents)
 
 ## Storage Location
 
@@ -44,7 +44,8 @@ The `byo` folder contains the following files and directories:
 ├── workflows.json     # All saved multi-step workflows
 ├── secrets.json       # Encrypted secrets (encrypted at rest)
 ├── mcp.json           # MCP server definitions and Secrets key references (no credentials)
-├── skills/            # Agent Skills, each in a directory containing SKILL.md
+├── agents.json        # Installed AI agents: runtime, instructions, MCP servers, base agent and bookmark
+├── agents/            # Installed Hub-and-Spoke agent packages, one folder per agent
 ├── shell_history.txt  # Interactive shell history (lines that look sensitive are not saved)
 └── plugins/           # Installed plugins
     ├── packages/      # Downloaded NuGet packages
@@ -109,32 +110,34 @@ For larger values (> 446 bytes):
 ```json
 [
   {
-    "name": "Build Solution",
-    "executable": "dotnet build",
-    "directory": "C:\\Projects\\MySolution",
-    "shell": "PowerShell",
-    "bookmark": "DevOps/Build",
-    "createdAt": "2025-01-15T10:30:00Z"
+    "Name": "Build Solution",
+    "Executable": "dotnet build",
+    "Directory": "C:\\Projects\\MySolution",
+    "Shell": 7,
+    "Bookmark": "DevOps/Build",
+    "CreatedAt": "2025-01-15T10:30:00Z",
+    "UpdatedAt": null
   },
   {
-    "name": "API Health Check",
-    "executable": "curl.exe -H 'Authorization: Bearer {{ApiToken}}' '{{ApiBaseUrl}}/health'",
-    "directory": null,
-    "shell": "PowerShell",
-    "bookmark": "Monitoring/API",
-    "createdAt": "2025-01-15T11:00:00Z"
+    "Name": "API Health Check",
+    "Executable": "curl.exe -H 'Authorization: Bearer {{ApiToken}}' '{{ApiBaseUrl}}/health'",
+    "Directory": null,
+    "Shell": 0,
+    "Bookmark": "Monitoring/API",
+    "CreatedAt": "2025-01-15T11:00:00Z",
+    "UpdatedAt": null
   }
 ]
 ```
 
 **Key Fields:**
 
-- `name` (string): Display name of the saved command
-- `executable` (string): The shell command to execute (may include `{{tokenName}}` placeholders)
-- `directory` (string|null): Working directory for command execution
-- `shell` (string): Shell type (`PowerShell`, `Cmd`, or `Wsl`)
-- `bookmark` (string|null): Hierarchical folder path (e.g., `DevOps/Deploy`)
-- `createdAt` (ISO 8601 datetime): When the command was created
+- `Name` (string): Display name of the saved command
+- `Executable` (string): The shell command to execute (may include `{{tokenName}}` placeholders)
+- `Directory` (string|null): Working directory for command execution
+- `Shell` (number|null): Shell type: `0` Windows PowerShell, `1` Cmd, `2` Wsl, `3` Mxc, `4` Bash, `5` Zsh, `6` Sh, `7` cross-platform PowerShell (`pwsh`). `null` uses the platform default: Windows PowerShell on Windows, zsh on macOS, bash on Linux. Workflow `ExecuteCommand` steps store `CommandShell` the same way
+- `Bookmark` (string|null): Hierarchical folder path (e.g., `DevOps/Deploy`)
+- `CreatedAt` / `UpdatedAt` (ISO 8601 datetime): When the command was created and last updated
 
 ### Settings
 
@@ -239,10 +242,42 @@ Server names are case-insensitive. `type` accepts `stdio` (the default), `http` 
 
 This file is **not encrypted**. `headerSecrets` and `envSecrets` contain exact keys in the encrypted `secrets.json` store, not credentials or `{{Token}}` expressions. Header secrets hold complete header values, such as `Bearer <token>`. Use a workflow `InputAsSecret` step for masked input, or `SecretsService.Update` from a secure input flow. Use `env` only for non-sensitive values; do not put authentication data in URLs or arguments. Missing or empty secrets fail the connection rather than falling back to anonymous access.
 
-Add server definitions with [`byo mcp add`](mcp.md). See [Connecting to MCP tools](mcp.md#connecting-to-mcp-tools) for the SDK API that connects to configured servers.
+Add server definitions with [`byo agents mcp add`](mcp.md). See [Connecting to MCP tools](mcp.md#connecting-to-mcp-tools) for the SDK API that connects to configured servers.
 
-### AI Skills
+### AI Agents
 
-**Directory:** `skills/`
+**File:** `agents.json` (created when the first agent is installed)
+**Directory:** `agents/` (one folder per installed Hub-and-Spoke package)
 
-Each library skill lives in a folder named after its skill and has a `SKILL.md` containing YAML frontmatter (`name` and `description`) followed by Markdown instructions. Supporting files can live alongside `SKILL.md`. Use the SDK's [`SkillService`](skills.md#managing-ai-skills) to list, read, create, update, and delete skills. Its [installation APIs](skills.md#installing-into-ai-tools) copy complete bundles to Claude Code, Codex, Copilot, Antigravity, and other supported tools' user or project skill directories. Installed copies are independent of this BYO source library.
+```json
+{
+  "agents": {
+    "agent-architect": {
+      "description": "Designs, specifies, scaffolds and verifies subagents.",
+      "bookmark": "Factory",
+      "runtime": { "tool": "claude", "model": "sonnet" },
+      "mcpServers": [],
+      "instructions": "",
+      "package": true
+    },
+    "team-base": {
+      "description": "Team conventions for every agent.",
+      "runtime": { "tool": "claude" },
+      "mcpServers": ["github"],
+      "instructions": "Follow the team handbook."
+    },
+    "release-reviewer": {
+      "description": "Reviews a release candidate against the checklist.",
+      "bookmark": "Release",
+      "extends": "team-base",
+      "runtime": { "tool": "copilot", "command": "C:\\Tools\\copilot.cmd", "args": ["--acp"] },
+      "mcpServers": [],
+      "instructions": "# Release review\n\nReport blockers first."
+    }
+  }
+}
+```
+
+Agent names are the keys and use lowercase letters, digits, and single hyphens. `description` is required; every other field is optional. `bookmark` places the agent in the bookmark hierarchy. `extends` names another installed agent. `runtime` needs a `tool` ID, a `command`, or both; `args` replaces the launcher's default arguments, and `model` is the model ID to select (see [Models](agents.md#models)). `mcpServers` holds names from `mcp.json`, or `"*"` for all of them. The definitions hold references only, never credentials. Unknown fields are rejected. See [composition rules](agents.md#how-composition-works).
+
+`"package": true` marks a [Hub-and-Spoke package](agents.md#hub-and-spoke-packages) installed at `agents/<name>/`, whose hub `agents/<name>/<name>.md` is the source of its description and instructions; its stored `instructions` stay empty. Run options for agents live in `settings.json` under `System:Agents:`. See [Run settings](agents.md#run-settings).

@@ -1,3 +1,4 @@
+using SoftwareWorker.BYO.CLI.Engine;
 using SoftwareWorker.BYO.CLI.Handlers.Alias;
 using SoftwareWorker.BYO.CLI.Handlers.Commands;
 using SoftwareWorker.BYO.CLI.Handlers.Plugins;
@@ -12,7 +13,6 @@ using SoftwareWorker.BYO.SDK.Model.Enums;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.Tests.Support;
 using System.IO.Compression;
-using System.Reflection;
 using System.Text.Json;
 
 namespace SoftwareWorker.BYO.Tests;
@@ -239,6 +239,36 @@ public sealed class CliHandlerTests : IDisposable
 
         await new CommandSetHandler { Name = "Other", Executable = "echo", Shell = "bogus" }.ExecuteAsync();
         Assert.Null(CommandService.GetList().Single(command => command.Name == "Other").Shell);
+    }
+
+    [Theory]
+    [InlineData("WindowsPowerShell", ShellTypeEnum.WindowsPowerShell)]
+    [InlineData("windowspowershell", ShellTypeEnum.WindowsPowerShell)]
+    [InlineData("PowerShell", ShellTypeEnum.WindowsPowerShell)]
+    [InlineData("CrossPlatformPowerShell", ShellTypeEnum.CrossPlatformPowerShell)]
+    [InlineData("crossplatformpowershell", ShellTypeEnum.CrossPlatformPowerShell)]
+    [InlineData("Cmd", ShellTypeEnum.Cmd)]
+    [InlineData("bogus", null)]
+    [InlineData(null, null)]
+    public void CommandSet_ShouldOfferBothPowerShellsAndKeepPowerShellMeaningWindowsPowerShell(string? value, ShellTypeEnum? expected)
+    {
+        Assert.Equal(expected, CommandSetHandler.ParseShell(value));
+        var shell = CommandsRouter.BuildRootCommand().Subcommands.Single(command => command.Name == "commands")
+            .Subcommands.Single(command => command.Name == "set").Options.Single(option => option.Name == "--shell");
+        Assert.Equal(["Cmd", "CrossPlatformPowerShell", "Mxc", "WindowsPowerShell", "Wsl"],
+            shell.GetCompletions(System.CommandLine.Completions.CompletionContext.Empty).Select(item => item.Label).Order());
+    }
+
+    [Fact]
+    public void Commands_ShouldLoadAShellStoredBeforeTheRenameAsWindowsPowerShell()
+    {
+        File.WriteAllText(CommandService.CommandsFilePath,
+            """[{ "Name": "Legacy", "Executable": "Get-Date", "Shell": 0 }, { "Name": "Modern", "Executable": "Get-Date", "Shell": 7 }]""");
+
+        var commands = CommandService.GetList();
+
+        Assert.Equal(ShellTypeEnum.WindowsPowerShell, commands.Single(command => command.Name == "Legacy").Shell);
+        Assert.Equal(ShellTypeEnum.CrossPlatformPowerShell, commands.Single(command => command.Name == "Modern").Shell);
     }
 
     [Fact]

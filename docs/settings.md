@@ -53,6 +53,16 @@ byo settings set --key Teams:Channels --value ["general","engineering","alerts"]
 - If `--value` is a valid JSON array, it is saved as a real JSON array in `settings.json`
 - In PowerShell, prefer single quotes around JSON values to avoid escaping double quotes
 
+### Settings BYO reads
+
+Keys that start with `System:` configure BYO itself:
+
+| Keys | Purpose |
+|------|---------|
+| `System:Alias`, `System:SkipAliasPrompt` | Your custom CLI name. See [alias](alias.md) |
+| `System:Plugins:Sources`, `System:Plugins:UseNuGetOrg` | Where plugins are installed from. See [package sources](plugins.md#package-sources) |
+| `System:Agents:<agent>:<Option>`, `System:Agents:<Option>` | How `byo run --target agent` runs an agent: `Prompt`, `PromptFile`, `Directory`, `Tool`, `Model`, `Auth`, `Permissions`, `Timeout`. See [Run settings](agents.md#run-settings) |
+
 ## settings import
 
 Import one value from a JSON file into a setting. The destination setting key and source JSON path are specified separately. Paths support dot-separated object properties and numeric array indexes, with an optional `$` root prefix.

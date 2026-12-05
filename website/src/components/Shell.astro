@@ -52,7 +52,7 @@
     | { kind: 'enter'; out: () => Line[]; failed?: boolean; mode?: Mode; delay?: number }
     | { kind: 'wait'; ms: number };
 
-  const VERSION = '0.41.2';
+  const VERSION = '0.46.0';
   const HINTS = "Tab or Ctrl+Space: complete | Up/Down: history | Right: accept suggestion | Ctrl+D or 'exit': quit";
   const HOME = 'C:\\Users\\dev';
   const PS_PROMPT = `PS ${HOME}> `;
@@ -72,17 +72,18 @@
     values?: Record<string, string[]>;
   }
   const GROUPS: Record<string, Group> = {
+    agents: { desc: "AI agent management (run agents with 'byo run --target agent')", subs: { delete: 'Delete an AI agent', list: 'List all AI agents', mcp: 'MCP servers that agents and SDK consumers connect to', model: 'Models that AI tools offer agents', set: 'Create a new AI agent, or install a Hub-and-Spoke agent package with --path' } },
     alias: { desc: 'Shell alias management', subs: { delete: 'Remove the shell alias for byo', set: 'Set or change the shell alias for byo' } },
     commands: { desc: 'Saved command management', subs: { delete: 'Delete a saved command', list: 'List all saved commands', set: 'Create a new saved command' } },
     plugins: { desc: 'Custom plugin management', subs: { install: 'Install BYO CLI Plugin from a local feed or NuGet.org', list: 'List available BYO CLI Plugins', uninstall: 'Uninstall BYO CLI Plugin' } },
     run: {
       desc: 'Interactive execution',
       options: [
-        { label: '--target', desc: 'What to run (command or workflow)' },
-        { label: '--name', desc: 'Name of the command/workflow to run' },
-        { label: '--bookmark', desc: 'Bookmark hierarchy path to locate the command/workflow' },
+        { label: '--target', desc: 'What to run (command, workflow, or agent)' },
+        { label: '--name', desc: 'Name of the command, workflow, or agent to run' },
+        { label: '--bookmark', desc: 'Bookmark hierarchy path to locate the command, workflow, or agent' },
       ],
-      values: { '--target': ['command', 'workflow'] },
+      values: { '--target': ['agent', 'command', 'workflow'] },
     },
     secrets: { desc: 'Encrypted secrets operations', subs: { delete: 'Delete a secret', list: 'Read secrets', reencrypt: 'Re-encrypt all secrets with a new key', set: 'Set a secret' } },
     settings: { desc: 'Settings operations', subs: { delete: 'Delete a setting', list: 'Read settings', set: 'Set a setting' } },
@@ -93,7 +94,7 @@
       { label: '--name', desc: 'Command name' },
       { label: '--bookmark', desc: 'Bookmark hierarchy path (e.g. DevOps/Deploy)' },
       { label: '--executable', desc: 'Command executable (use {{tokenName}} for tokens resolved from configuration)' },
-      { label: '--shell', desc: 'Shell type' },
+      { label: '--shell', desc: 'Shell type (defaults to WindowsPowerShell on Windows)' },
       { label: '--directory', desc: 'Working directory' },
     ],
     'commands delete': [

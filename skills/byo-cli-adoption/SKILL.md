@@ -1,6 +1,6 @@
 # BYO CLI Adoption Skill
 
-Use this skill when a user wants help adopting BYO CLI, turning repeated terminal work into saved commands or workflows, or deciding whether a capability belongs in a BYO plugin.
+Use this skill when a user wants help adopting BYO CLI, turning repeated terminal work into saved commands or workflows, running an AI agent from BYO, or deciding whether a capability belongs in a BYO plugin.
 
 ## Goal
 
@@ -12,7 +12,8 @@ Help the user get from a natural-language task to a working BYO setup quickly, w
 - Store reusable configuration with `byo settings set`
 - Store sensitive values with `byo secrets set` or workflow secret input steps
 - Orchestrate multi-step automation with `byo workflows set`
-- Run saved commands or workflows with `byo run`
+- Define AI agents with `byo agents set`, including Hub-and-Spoke agent packages, and the MCP servers they use with `byo agents mcp add`
+- Run saved commands, workflows, or agents with `byo run`
 - Extend the CLI with NuGet plugins built against `BYO.SDK`
 
 ## Agent behavior
@@ -21,15 +22,16 @@ Help the user get from a natural-language task to a working BYO setup quickly, w
 2. Prefer the simplest BYO building block that solves the problem:
    - one repeatable shell command -> saved command
    - multiple repeatable steps -> workflow
+   - a task that needs an AI coding agent's judgement, with set instructions and tools -> agent
    - new executable capability with its own command surface -> plugin
 3. Ask only the questions needed to produce correct commands:
    - what task should become reusable
    - whether the task is one command or many steps
-   - which shell should run the saved command (`PowerShell`, `Cmd`, or `Wsl`)
+   - which shell should run the saved command (`WindowsPowerShell`, `CrossPlatformPowerShell` for PowerShell 7+, `Cmd`, or `Wsl`)
    - which values should become settings or secrets
    - whether the user wants an interactive workflow or a plugin
 4. Produce concrete `byo` commands the user can run immediately.
-5. End with verification steps such as `byo commands list`, `byo workflows list`, `byo plugins list`, or a `byo run` command.
+5. End with verification steps such as `byo commands list`, `byo workflows list`, `byo agents list`, `byo plugins list`, or a `byo run` command.
 
 ## Decision guide
 
@@ -42,7 +44,7 @@ Help the user get from a natural-language task to a working BYO setup quickly, w
 Typical pattern:
 
 ```bash
-byo commands set --name "<name>" --bookmark "<bookmark>" --shell PowerShell --executable "<command with {{Tokens}}>"
+byo commands set --name "<name>" --bookmark "<bookmark>" --shell WindowsPowerShell --executable "<command with {{Tokens}}>"
 ```
 
 ### Use a workflow when
@@ -57,6 +59,19 @@ Typical flow:
 2. Create the workflow with `byo workflows set`.
 3. Add steps in the order the task should run.
 4. Run it with `byo run --target workflow`.
+
+### Use an agent when
+
+- The task needs judgement, such as reviewing, triaging or drafting, rather than a fixed script
+- The user has an AI coding tool that speaks ACP, such as Claude Code (through `claude-agent-acp`), Copilot, Codex or Gemini
+- The same role, instructions and MCP tools should be reused, or the user already has a Hub-and-Spoke agent folder (a hub `<name>/<name>.md` with playbooks, templates and scripts)
+
+Typical flow:
+
+1. Add any MCP servers the agent needs with `byo agents mcp add`, keeping credentials in secrets.
+2. Create the agent with `byo agents set`, or install a Hub-and-Spoke package with `byo agents set --path`.
+3. Put the prompt and run options in settings under `System:Agents:<name>:` (`Prompt`, `PromptFile`, `Directory`, `Model`, `Permissions`, `Timeout`). List the models a tool offers with `byo agents model list --tool <id>`, and save one with `byo agents set --model`.
+4. Run it with `byo run --target agent --bookmark "<bookmark>" --name <name>`.
 
 ### Use a plugin when
 
@@ -109,7 +124,25 @@ Agent output should usually include:
 4. A `byo workflows list` check
 5. A `byo run --target workflow --name "..."` command
 
-### Track 3: build a plugin for agents and humans
+### Track 3: run an AI agent from BYO
+
+Use when the user says things like:
+
+- "Run my release-review prompt with Claude every morning"
+- "Install our `.github/agents` agent and run it from the terminal"
+- "Give the agent our GitHub MCP server but nothing else"
+
+Agent output should usually include:
+
+1. `byo agents mcp add` commands for the MCP servers the agent needs, with `byo secrets set` for their credentials
+2. A `byo agents set` command, with `--path` for a Hub-and-Spoke package
+3. `byo settings set --key System:Agents:<name>:Prompt --value "..."` and any other run settings
+4. `byo agents list`
+5. `byo run --target agent --name <name>`, with `--schedule` when it should repeat
+
+Remind the user that unattended runs deny agent operations unless `System:Agents:<name>:Permissions` is set to `allow`, and that only trusted agents should get that.
+
+### Track 4: build a plugin for agents and humans
 
 Use when the user says things like:
 
@@ -154,5 +187,7 @@ Before finishing, make sure the proposed solution includes:
 - `docs/settings.md`
 - `docs/secrets.md`
 - `docs/run.md`
+- `docs/agents.md`
+- `docs/mcp.md`
 - `docs/plugins.md`
 - `docs/building-a-plugin.md`

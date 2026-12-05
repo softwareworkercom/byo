@@ -10,7 +10,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Commands
     [Parameter("bookmark", "Bookmark hierarchy path (e.g. DevOps/Deploy)", false, null)]
     [Parameter("name", "Command name", true, null)]
     [Parameter("executable", "Command executable (use {{tokenName}} for tokens resolved from configuration)", true, null)]
-    [Parameter("shell", "Shell type", false, "PowerShell|Cmd|Wsl|Mxc")]
+    [Parameter("shell", "Shell type (defaults to WindowsPowerShell on Windows)", false, "WindowsPowerShell|CrossPlatformPowerShell|Cmd|Wsl|Mxc")]
     [Parameter("directory", "Working directory", false, null)]
     internal class CommandSetHandler : BaseCommandHandler
     {
@@ -34,12 +34,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Commands
                 return;
             }
 
-            // Parse shell string to enum
-            ShellTypeEnum? shell = null;
-            if (!string.IsNullOrEmpty(Shell) && Enum.TryParse<ShellTypeEnum>(Shell, true, out var parsedShell))
-            {
-                shell = parsedShell;
-            }
+            var shell = ParseShell(Shell);
 
             var existingCommand = CommandService.GetList().FirstOrDefault(c =>
                 c.Name.Equals(Name, StringComparison.OrdinalIgnoreCase) &&
@@ -65,6 +60,25 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Commands
             CommandService.Create(Name, Executable, Directory, shell, Bookmark);
             UserInterfaceService.ShowGreen("Command added successfully!");
             await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Parses a --shell value case-insensitively. "PowerShell" was the name of Windows PowerShell before PowerShell 7
+        /// was supported, so it keeps that meaning for existing scripts.
+        /// </summary>
+        internal static ShellTypeEnum? ParseShell(string? value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return null;
+            }
+
+            if (value.Equals("PowerShell", StringComparison.OrdinalIgnoreCase))
+            {
+                return ShellTypeEnum.WindowsPowerShell;
+            }
+
+            return Enum.TryParse<ShellTypeEnum>(value, true, out var shell) ? shell : null;
         }
     }
 }

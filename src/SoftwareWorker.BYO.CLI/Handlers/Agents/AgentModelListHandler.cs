@@ -1,0 +1,96 @@
+using SoftwareWorker.BYO.CLI.Handlers.Run;
+using SoftwareWorker.BYO.SDK;
+using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
+using SoftwareWorker.BYO.SDK.Model;
+using SoftwareWorker.BYO.SDK.Services;
+using Spectre.Console;
+
+namespace SoftwareWorker.BYO.CLI.Handlers.Agents
+{
+    [TrunkCommand("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [BranchCommand("model", "Models that AI tools offer agents")]
+    [LeafCommand("list", "List the models an AI tool offers, by asking it over ACP")]
+    [Parameter("tool", "AI tool ID to ask, such as claude or copilot", false, null)]
+    [Parameter("name", "Agent whose runtime to ask, using its System:Agents run settings", false, null)]
+    internal sealed class AgentModelListHandler : BaseCommandHandler
+    {
+        private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
+
+        public string? Tool { get; set; }
+        public string? Name { get; set; }
+
+        public override async Task ExecuteAsync()
+        {
+            if (Tool != null && Name != null)
+            {
+                throw new ArgumentException("Supply --tool or --name, not both.");
+            }
+
+            AgentTool launcher;
+            string? directory;
+            string? auth;
+            if (Name != null)
+            {
+                // The same launcher and settings a run of the agent would use.
+                var agent = AgentService.Compose(AgentService.GetByName(Name)?.Name
+                    ?? throw new KeyNotFoundException($"Agent '{Name}' was not found. Use 'byo agents list' to see your agents."));
+                var settings = new RunHandler.AgentRunSettings(agent.Name);
+                launcher = AgentService.ResolveRuntime(agent, settings.Get("Tool"));
+                directory = settings.Get("Directory");
+                auth = settings.Get("Auth");
+            }
+            else
+            {
+                var tool = Tool ?? (UserInterfaceService.IsInteractive
+                    ? UserInterfaceService.SelectSingleItem("AI tool", AgentService.GetTools(), item => Markup.Escape($"{item.Id} ({item.DisplayName})")).Id
+                    : throw new ArgumentException("Supply --tool with an AI tool ID, or --name with an agent."));
+                launcher = AgentService.ResolveTool(tool);
+                directory = SettingsService.Get(RunHandler.AgentRunSettings.DefaultKey("Directory"), showErrorIfNotFound: false);
+                auth = SettingsService.Get(RunHandler.AgentRunSettings.DefaultKey("Auth"), showErrorIfNotFound: false);
+            }
+
+            UserInterfaceService.ShowGrey($"Asking {launcher.DisplayName} ({launcher.Command}) for its models...");
+            using var cancellation = new CancellationTokenSource(Timeout);
+            ConsoleCancelEventHandler cancelHandler = (_, eventArgs) =>
+            {
+                eventArgs.Cancel = true;
+                cancellation.Cancel();
+            };
+            Console.CancelKeyPress += cancelHandler;
+            IReadOnlyList<AgentModel> models;
+            try
+            {
+                models = await AgentService.ListModelsAsync(launcher, string.IsNullOrWhiteSpace(directory) ? Environment.CurrentDirectory : directory,
+                    string.IsNullOrWhiteSpace(auth) ? null : auth, UserInterfaceService.ShowGrey, cancellation.Token);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+                throw new OperationCanceledException($"Listing models was cancelled or took longer than {Timeout.TotalSeconds:0} seconds. The connection to {launcher.DisplayName} has been closed.");
+            }
+            finally
+            {
+                Console.CancelKeyPress -= cancelHandler;
+            }
+
+            if (models.Count == 0)
+            {
+                UserInterfaceService.ShowWarning($"{launcher.DisplayName} does not let clients choose a model over ACP, so agents run with its default model.");
+                return;
+            }
+
+            var table = new Table().Border(TableBorder.Rounded).Title($"Models offered by {Markup.Escape(launcher.DisplayName)}")
+                .AddColumn("Model").AddColumn("Name").AddColumn("Description").AddColumn("Default");
+            foreach (var model in models)
+            {
+                table.AddRow(
+                    Markup.Escape(model.Id),
+                    Markup.Escape(model.Name),
+                    Markup.Escape(model.Description ?? "-"),
+                    model.IsCurrent ? "[green]yes[/]" : string.Empty);
+            }
+
+            UserInterfaceService.ShowTable(table);
+            UserInterfaceService.ShowGrey("Save a model with 'byo agents set --model <model>', or choose one for a run with the 'System:Agents:<agent>:Model' setting.");
+        }
+    }
+}

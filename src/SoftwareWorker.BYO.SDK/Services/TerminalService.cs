@@ -1,7 +1,7 @@
-using Microsoft.Mxc.Sdk;
 using Microsoft.Mxc.Sdk.V1;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Model.Enums;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Process = System.Diagnostics.Process;
@@ -88,6 +88,11 @@ namespace SoftwareWorker.BYO.SDK.Services
                     return process.ExitCode;
                 }
             }
+            catch (Win32Exception) when (shell == ShellTypeEnum.CrossPlatformPowerShell)
+            {
+                UserInterfaceService.ShowError($"PowerShell 7 or later ({CrossPlatformPowerShellExecutable}) was not found on PATH. Install it from https://aka.ms/powershell, or use the WindowsPowerShell shell on Windows.");
+                return null;
+            }
             catch (Exception ex)
             {
                 UserInterfaceService.ShowError($"{ex.Message}");
@@ -95,16 +100,22 @@ namespace SoftwareWorker.BYO.SDK.Services
             }
         }
 
-        private static (string filename, string arguments) DetermineShell(string command, ShellTypeEnum? shell)
+        internal static (string filename, string arguments) DetermineShell(string command, ShellTypeEnum? shell)
         {
             // Default to platform-appropriate shell if not specified
             var shellToUse = shell ?? GetDefaultShell();
+
+            if (shellToUse == ShellTypeEnum.WindowsPowerShell && !OperatingSystem.IsWindows())
+            {
+                throw new PlatformNotSupportedException("Windows PowerShell is only available on Windows. Use the CrossPlatformPowerShell shell (pwsh) instead.");
+            }
 
             return shellToUse switch
             {
                 ShellTypeEnum.Cmd => ("cmd.exe", $"/c {command}"),
                 ShellTypeEnum.Wsl => ("wsl.exe", $"bash -c \"{command.Replace("\"", "\\\"")}\""),
-                ShellTypeEnum.PowerShell => GetPowerShellCommand(command),
+                ShellTypeEnum.WindowsPowerShell => GetPowerShellCommand(WindowsPowerShellExecutable, command),
+                ShellTypeEnum.CrossPlatformPowerShell => GetPowerShellCommand(CrossPlatformPowerShellExecutable, command),
                 ShellTypeEnum.Bash => ("/bin/bash", $"-c \"{command.Replace("\"", "\\\"")}\""),
                 ShellTypeEnum.Zsh => ("/bin/zsh", $"-c \"{command.Replace("\"", "\\\"")}\""),
                 ShellTypeEnum.Sh => ("/bin/sh", $"-c \"{command.Replace("\"", "\\\"")}\""),
@@ -185,7 +196,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         {
             if (OperatingSystem.IsWindows())
             {
-                return ShellTypeEnum.PowerShell;
+                return ShellTypeEnum.WindowsPowerShell;
             }
             else if (OperatingSystem.IsMacOS())
             {
@@ -199,18 +210,24 @@ namespace SoftwareWorker.BYO.SDK.Services
             }
         }
 
-        private static (string filename, string arguments) GetPowerShellCommand(string command)
+        internal const string WindowsPowerShellExecutable = "powershell.exe";
+
+        /// <summary>PowerShell 7+ installs as pwsh.exe on Windows and pwsh elsewhere; either is found on PATH.</summary>
+        internal static string CrossPlatformPowerShellExecutable => OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh";
+
+        private static (string filename, string arguments) GetPowerShellCommand(string executable, string command)
         {
-            // Encoding preserves quotes that PowerShell's native command-line parsing would remove.
+            // Encoding preserves quotes that PowerShell's native command-line parsing would remove. Windows PowerShell
+            // and PowerShell 7+ both accept the same UTF-16 Base64 -EncodedCommand.
             var encodedPowerShellCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
-            return ("powershell.exe", $"-noprofile -nologo -encodedCommand {encodedPowerShellCommand}");
+            return (executable, $"-noprofile -nologo -encodedCommand {encodedPowerShellCommand}");
         }
 
         private static (string filename, string arguments) GetDefaultShellCommand(string command)
         {
             if (OperatingSystem.IsWindows())
             {
-                return GetPowerShellCommand(command);
+                return GetPowerShellCommand(WindowsPowerShellExecutable, command);
             }
             else if (OperatingSystem.IsMacOS())
             {

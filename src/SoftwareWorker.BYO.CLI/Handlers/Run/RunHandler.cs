@@ -9,10 +9,10 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
 {
     [AllowDynamicParameters]
     [TrunkCommand("run", "Interactive execution")]
-    [Parameter("target", "What to run (command or workflow)", true, "command|workflow")]
-    [Parameter("bookmark", "Bookmark hierarchy path to locate the command/workflow", false, null)]
-    [Parameter("name", "Name of the command/workflow to run", false, null)]
-    internal class RunHandler : BaseCommandHandler
+    [Parameter("target", "What to run (command, workflow, or agent)", true, "command|workflow|agent")]
+    [Parameter("bookmark", "Bookmark hierarchy path to locate the command, workflow, or agent", false, null)]
+    [Parameter("name", "Name of the command, workflow, or agent to run", false, null)]
+    internal partial class RunHandler : BaseCommandHandler
     {
         public RunTargetEnum? Target { get; set; }
         public string? Name { get; set; }
@@ -39,6 +39,15 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                         return;
                     }
                     await RunWorkflowAsync(workflows, Name, Bookmark);
+                    break;
+                case RunTargetEnum.Agent:
+                    var agents = AgentService.GetList();
+                    if (agents.Count == 0)
+                    {
+                        UserInterfaceService.ShowWarning("No agents found. Use 'byo agents set' to create an agent.");
+                        return;
+                    }
+                    await RunAgentAsync(agents, Name, Bookmark);
                     break;
             }
         }

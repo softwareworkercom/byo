@@ -4,10 +4,11 @@ using SoftwareWorker.BYO.SDK.Model;
 using SoftwareWorker.BYO.SDK.Services;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Mcp
+namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [TrunkCommand("mcp", "MCP server configuration")]
-    [BranchCommand("add", "Add an MCP server without connecting to it")]
+    [TrunkCommand("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [BranchCommand("mcp", "MCP servers that agents and SDK consumers connect to")]
+    [LeafCommand("add", "Add an MCP server without connecting to it")]
     [Parameter("name", "Unique MCP server name", true, null)]
     [Parameter("type", "Transport type (defaults to stdio)", false, "stdio|http|sse")]
     [Parameter("url", "HTTP or SSE server URL", false, null)]
@@ -17,7 +18,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Mcp
     [Parameter("env", "Non-sensitive stdio environment variables as a JSON object", false, null)]
     [Parameter("envsecrets", "Stdio environment variable names mapped to Secrets keys as a JSON object", false, null)]
     [Parameter("headersecrets", "HTTP header names mapped to Secrets keys as a JSON object (not credential values)", false, null)]
-    internal sealed class McpAddHandler : BaseCommandHandler
+    internal sealed class AgentMcpAddHandler : BaseCommandHandler
     {
         public string? Name { get; set; }
         public string? Type { get; set; }

@@ -1,8 +1,6 @@
 using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Service.Agents;
 using SoftwareWorker.BYO.SDK.Model;
 using SoftwareWorker.BYO.SDK.Services;
-using System.CommandLine;
 using SoftwareWorker.BYO.Tests.Support;
 using System.Diagnostics;
 using System.Text;
@@ -15,7 +13,7 @@ public sealed class AgentProcessTests : IDisposable
     private readonly TemporaryStorageScope _storage = new(isolateEncryptionKey: true);
 
     [Fact]
-    public async Task Run_ShouldUseRealAcpProcessAndRelayConfiguredMcpWithSkillsAndPermissions()
+    public async Task Run_ShouldUseRealAcpProcessAndRelayConfiguredMcpWithPackagesAndPermissions()
     {
         using var console = new ConsoleScope();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
@@ -36,13 +34,17 @@ public sealed class AgentProcessTests : IDisposable
             Type = McpTransportType.Http, Url = "https://example.com/mcp", HeaderSecrets = new() { ["Authorization"] = "Agent:Process" }
         });
         McpService.Update("legacy", new McpServerConfiguration { Type = McpTransportType.Sse, Url = "https://example.com/sse" });
-        var skill = SkillService.Create("release", "Release guidance", "Read references/checks.md before releasing.");
         var output = new StringBuilder();
         var activities = new List<string>();
         var permissionCount = 0;
-        var target = AgentCatalog.Resolve("copilot", "dotnet", [fixture, "agent", serverDirectory]);
+        var everything = AgentService.ReadPackage(CreatePackage("everything", "Uses everything", "Read playbooks/checks.md before releasing."));
+        everything.McpServers = [Agent.All];
+        everything.Runtime = new AgentRuntime { Tool = "copilot", Command = "dotnet", Args = [fixture, "agent", serverDirectory] };
+        var package = AgentService.Install(everything).DirectoryPath!;
+        var agent = AgentService.Compose("everything");
+        var target = AgentService.ResolveRuntime(agent);
 
-        await AgentService.RunAsync(target, "Original prompt [literal]", workspace, "test-login", text => output.Append(text), activities.Add,
+        await AgentService.RunAsync(target, agent, "Original prompt [literal]", workspace, "test-login", null, text => output.Append(text), activities.Add,
             (request, _) =>
             {
                 permissionCount++;
@@ -59,21 +61,25 @@ public sealed class AgentProcessTests : IDisposable
         Assert.Equal(workspace, result.GetProperty("cwd").GetString());
         Assert.Equal(3, result.GetProperty("mcpCount").GetInt32());
         var prompt = result.GetProperty("prompt");
-        Assert.Equal(3, prompt.GetArrayLength());
-        Assert.Contains(skill.Instructions, prompt[1].GetProperty("text").GetString());
-        Assert.Contains(skill.DirectoryPath, prompt[1].GetProperty("text").GetString());
-        Assert.Equal("Original prompt [literal]", prompt[2].GetProperty("text").GetString());
-        Assert.Equal(Path.GetFullPath(SkillService.SkillsDirectoryPath), result.GetProperty("additionalDirectory").GetString());
+        Assert.Equal(2, prompt.GetArrayLength());
+        var role = prompt[0].GetProperty("text").GetString();
+        Assert.StartsWith("You are acting as the BYO agent 'everything'", role);
+        Assert.Contains("Read playbooks/checks.md before releasing.", role);
+        Assert.Contains(package, role);
+        Assert.Equal("Original prompt [literal]", prompt[1].GetProperty("text").GetString());
+        Assert.Equal(package, result.GetProperty("additionalDirectory").GetString());
         Assert.Equal("Complete [literal].", lines[1]);
         Assert.Equal(1, permissionCount);
-        Assert.Contains(activities, message => message.Contains("3 BYO MCP server(s) and 1 skill(s)"));
+        Assert.Contains(activities, message => message.Contains("3 BYO MCP server(s) and 1 agent package(s)"));
         Assert.DoesNotContain(credential, output.ToString() + string.Join('\n', activities) + console.Output + console.SystemOutput);
         Assert.DoesNotContain(credential, File.ReadAllText(McpService.McpFilePath));
         Assert.DoesNotContain(credential, File.ReadAllText(_storage.SecretsFilePath));
         Assert.Null(Environment.GetEnvironmentVariable("BYO_AGENT_TOKEN"));
 
+        // 'byo run --target agent' finds the agent by bookmark and name, composes it from its base, launches its stored
+        // runtime, and takes everything else from the System:Agents settings.
         var promptFile = Path.Combine(_storage.Root, "prompt with spaces.md");
-        File.WriteAllText(promptFile, "Prompt loaded from file.");
+        File.WriteAllText(promptFile, "Review prompt-gamma.");
         var launcher = "dotnet";
         string[] launcherArguments = [fixture, "agent", serverDirectory];
         if (OperatingSystem.IsWindows())
@@ -82,18 +88,34 @@ public sealed class AgentProcessTests : IDisposable
             File.WriteAllText(launcher, $"@echo off\ndotnet \"{fixture}\" %*\n");
             launcherArguments = ["agent", serverDirectory];
         }
-        var parsed = CommandsRouter.BuildRootCommand().Parse([
-            "agents", "run", "--agent", "copilot", "--command", launcher,
-            "--args", JsonSerializer.Serialize(launcherArguments), "--file", promptFile,
-            "--directory", workspace, "--auth", "test-login", "--permissions", "allow", "--timeout", "30"
-        ]);
-        Assert.Empty(parsed.Errors);
-        Assert.Equal(0, await parsed.InvokeAsync());
-        Assert.Contains("Prompt loaded from file.", console.Output);
-        Assert.Contains("Complete [literal].", console.Output);
-        Assert.Contains("Completed in", console.Output);
-        Assert.DoesNotContain("Failed after", console.Output);
-        Assert.DoesNotContain(credential, console.Output + console.SystemOutput);
+        AgentService.Install(new Agent
+        {
+            Name = "team-base", Description = "Team defaults", Instructions = "Apply base-rubric-alpha.", McpServers = [Agent.All]
+        });
+        var reviewer = AgentService.ReadPackage(CreatePackage("release-reviewer", "Reviews releases", "Apply leaf-checklist-beta."));
+        reviewer.Bookmark = "Release";
+        reviewer.Extends = "team-base";
+        reviewer.Runtime = new AgentRuntime { Tool = "copilot", Command = launcher, Args = [.. launcherArguments], Model = "fast-model" };
+        AgentService.Install(reviewer);
+        SettingsService.Update("System:Agents:release-reviewer:PromptFile", promptFile);
+        SettingsService.Update("System:Agents:release-reviewer:Directory", workspace);
+        SettingsService.Update("System:Agents:release-reviewer:Auth", "test-login");
+        SettingsService.Update("System:Agents:Permissions", "allow");
+        SettingsService.Update("System:Agents:Timeout", "30");
+        var agentRun = CommandsRouter.BuildRootCommand().Parse(["run", "--target", "agent", "--bookmark", "Release", "--name", "release-reviewer"]);
+        Assert.Empty(agentRun.Errors);
+        Assert.Equal(0, await agentRun.InvokeAsync());
+        var agentOutput = console.Output;
+        Assert.Contains("base-rubric-alpha", agentOutput);
+        Assert.True(agentOutput.IndexOf("base-rubric-alpha", StringComparison.Ordinal) < agentOutput.LastIndexOf("leaf-checklist-beta", StringComparison.Ordinal));
+        Assert.True(agentOutput.LastIndexOf("leaf-checklist-beta", StringComparison.Ordinal) < agentOutput.LastIndexOf("prompt-gamma", StringComparison.Ordinal));
+        Assert.Contains("Complete [literal].", agentOutput);
+        // The saved model was selected through the session config option before the prompt; whitespace is removed
+        // because the console wraps the long report line.
+        Assert.Contains("\"selectedModel\":\"fast-model\"", System.Text.RegularExpressions.Regex.Replace(agentOutput, @"\s+", string.Empty));
+        Assert.Contains("Completed in", agentOutput);
+        Assert.DoesNotContain("Failed after", agentOutput);
+        Assert.DoesNotContain(credential, agentOutput + console.SystemOutput);
     }
 
     [Fact]
@@ -104,8 +126,12 @@ public sealed class AgentProcessTests : IDisposable
         var fixture = await BuildFixtureAsync(timeout.Token);
         var output = new StringBuilder();
         var activity = new List<string>();
+        var agent = new ComposedAgent
+        {
+            Name = "fixture", Description = "Fixture", Lineage = [], McpServers = new Dictionary<string, McpServerConfiguration>()
+        };
         async Task Run(string scenario, CancellationToken token) => await AgentService.RunAsync(
-            AgentCatalog.Resolve("copilot", "dotnet", [fixture, scenario]), "Prompt", _storage.Root, null,
+            AgentService.ResolveTool("copilot", "dotnet", [fixture, scenario]), agent, "Prompt", _storage.Root, null, null,
             text => output.Append(text), activity.Add, (_, _) => Task.FromResult<string?>(null), token);
 
         await Assert.ThrowsAsync<NotSupportedException>(() => Run("bad-version", timeout.Token));
@@ -116,6 +142,64 @@ public sealed class AgentProcessTests : IDisposable
         using var cancelRun = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Run("wait-for-cancel", cancelRun.Token));
         Assert.Equal("cancelled", await File.ReadAllTextAsync(cancelledFile, timeout.Token));
+    }
+
+    [Fact]
+    public async Task Models_ShouldBeListedAndSelectedWithConfigOptionsAndTheEarlierModelsProtocol()
+    {
+        using var console = new ConsoleScope(width: 300);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        var fixture = await BuildFixtureAsync(timeout.Token);
+        var activity = new List<string>();
+        AgentTool Launcher(string role) => AgentService.ResolveTool("copilot", "dotnet", [fixture, role]);
+        Task<IReadOnlyList<AgentModel>> List(string role) => AgentService.ListModelsAsync(Launcher(role), _storage.Root, null, activity.Add, timeout.Token);
+        var agent = new ComposedAgent
+        {
+            Name = "modeler", Description = "Models", Lineage = [], McpServers = new Dictionary<string, McpServerConfiguration>()
+        };
+        async Task<JsonElement> Run(string role, string model)
+        {
+            var output = new StringBuilder();
+            await AgentService.RunAsync(Launcher(role), agent, "Prompt", _storage.Root, null, model, text => output.Append(text), activity.Add,
+                (_, _) => Task.FromResult<string?>("allow-once"), timeout.Token);
+            return JsonDocument.Parse(output.ToString().Split('\n')[0]).RootElement.Clone();
+        }
+
+        // Session config options: the select option with category "model", grouped; the "mode" option is not a model.
+        var configured = await List("models");
+        Assert.Equal(["balanced", "fast-model"], configured.Select(model => model.Id));
+        Assert.Equal(new AgentModel("fast-model", "Fast", "Quick answers", false), configured[1]);
+        Assert.True(configured[0].IsCurrent);
+
+        // The earlier protocol's "models" object lists the same models.
+        Assert.Equal(configured, await List("legacy-models"));
+        Assert.Empty(await List("no-models"));
+
+        Assert.Equal("fast-model", (await Run("legacy-models", "fast-model")).GetProperty("selectedModel").GetString());
+        Assert.Equal(JsonValueKind.Null, (await Run("models", "balanced")).GetProperty("selectedModel").ValueKind);
+        Assert.Contains("fast-model", (await Assert.ThrowsAsync<ArgumentException>(() => Run("models", "missing"))).Message);
+        await Assert.ThrowsAsync<NotSupportedException>(() => Run("no-models", "fast-model"));
+
+        // 'byo agents model list --name' asks the agent's own runtime.
+        AgentService.Install(new Agent
+        {
+            Name = "modeler", Description = "Models",
+            Runtime = new AgentRuntime { Command = "dotnet", Args = [fixture, "models"] }
+        });
+        var listing = CommandsRouter.BuildRootCommand().Parse(["agents", "model", "list", "--name", "modeler"]);
+        Assert.Empty(listing.Errors);
+        Assert.Equal(0, await listing.InvokeAsync());
+        Assert.Contains("fast-model", console.Output);
+        Assert.Contains("Quick answers", console.Output);
+    }
+
+    private string CreatePackage(string name, string description, string hubBody)
+    {
+        var directory = Path.Combine(_storage.Root, "packages", name);
+        Directory.CreateDirectory(Path.Combine(directory, "playbooks"));
+        File.WriteAllText(Path.Combine(directory, $"{name}.md"), $"---\nname: {name}\ndescription: {description}\n---\n\n{hubBody}\n");
+        File.WriteAllText(Path.Combine(directory, "playbooks", "checks.md"), "Checks.");
+        return directory;
     }
 
     private async Task<string> BuildFixtureAsync(CancellationToken cancellationToken)
@@ -159,6 +243,7 @@ public sealed class AgentProcessTests : IDisposable
         JsonElement prompt = default;
         JsonElement promptId = default;
         bool authenticated = false, mcpVerified = false, unknownMethodRejected = false;
+        string? selectedModel = null;
         string? line;
         while ((line = Console.ReadLine()) != null)
         {
@@ -177,7 +262,8 @@ public sealed class AgentProcessTests : IDisposable
                     authenticated, mcpVerified, unknownMethodRejected,
                     cwd = session.GetProperty("cwd").GetString(),
                     mcpCount = session.GetProperty("mcpServers").GetArrayLength(),
-                    additionalDirectory = session.GetProperty("additionalDirectories")[0].GetString(),
+                    additionalDirectory = session.TryGetProperty("additionalDirectories", out var directories) ? directories[0].GetString() : null,
+                    selectedModel,
                     prompt
                 }) + "\n");
                 Update("Complete [literal].");
@@ -276,7 +362,19 @@ public sealed class AgentProcessTests : IDisposable
                             if (!child.HasExited) child.Kill(entireProcessTree: true);
                         }
                     }
-                    Reply(id, new { sessionId = "test-session" });
+                    if (role == "legacy-models") Reply(id, new { sessionId = "test-session", models = new { currentModelId = "balanced", availableModels = new[] { new { modelId = "balanced", name = "Balanced", description = (string?)null }, new { modelId = "fast-model", name = "Fast", description = (string?)"Quick answers" } } } });
+                    else if (role == "no-models") Reply(id, new { sessionId = "test-session" });
+                    else Reply(id, new { sessionId = "test-session", configOptions = ConfigOptions() });
+                    break;
+                case "session/set_config_option":
+                    var change = request.GetProperty("params");
+                    Require(change.GetProperty("sessionId").GetString() == "test-session" && change.GetProperty("configId").GetString() == "model", "model config option");
+                    selectedModel = change.GetProperty("value").GetString();
+                    Reply(id, new { configOptions = ConfigOptions() });
+                    break;
+                case "session/set_model":
+                    selectedModel = request.GetProperty("params").GetProperty("modelId").GetString();
+                    Reply(id, new { });
                     break;
                 case "session/prompt":
                     promptId = id.Clone();
@@ -288,6 +386,15 @@ public sealed class AgentProcessTests : IDisposable
                     break;
             }
         }
+        static object[] ConfigOptions() =>
+        [
+            new { id = "mode", name = "Mode", category = "mode", type = "select", currentValue = "ask", options = new object[] { new { value = "ask", name = "Ask" } } },
+            new { id = "model", name = "Model", category = "model", type = "select", currentValue = "balanced", options = new object[]
+            {
+                new { group = "general", name = "General", options = new object[] { new { value = "balanced", name = "Balanced" } } },
+                new { group = "fast", name = "Fast", options = new object[] { new { value = "fast-model", name = "Fast", description = "Quick answers" } } }
+            } }
+        ];
         static void Reply(JsonElement id, object result) => Console.WriteLine(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = id.Clone(), result }));
         static void Update(string text) => Console.WriteLine(JsonSerializer.Serialize(new
         {

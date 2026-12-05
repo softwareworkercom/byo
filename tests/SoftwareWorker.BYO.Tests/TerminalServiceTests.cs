@@ -94,16 +94,63 @@ public sealed class TerminalServiceTests
         Assert.False(startInfo.UseShellExecute);
     }
 
-    [Fact(Skip = "PowerShell is only available on Windows.", SkipUnless = nameof(IsWindows))]
-    public void Run_ShouldDefaultToPowerShellOnWindows()
+    [Fact(Skip = "Windows PowerShell is only available on Windows.", SkipUnless = nameof(IsWindows))]
+    public void Run_ShouldDefaultToWindowsPowerShellOnWindows()
     {
         using var console = new ConsoleScope();
 
-        var exitCode = TerminalService.Run("Write-Output default-shell");
+        var exitCode = TerminalService.Run("Write-Output \"default-shell $($PSVersionTable.PSEdition)\"");
 
         Assert.Equal(0, exitCode);
-        Assert.Contains("default-shell", console.Output);
+        Assert.Contains("default-shell Desktop", console.Output);
     }
+
+    [Fact]
+    public void Shells_ShouldKeepTheStoredValueOfWindowsPowerShellAndAppendCrossPlatformPowerShell()
+    {
+        // Saved commands and workflows store the number, so 0 must keep running Windows PowerShell.
+        Assert.Equal(0, (int)ShellTypeEnum.WindowsPowerShell);
+        Assert.Equal(7, (int)ShellTypeEnum.CrossPlatformPowerShell);
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], Enum.GetValues<ShellTypeEnum>().Select(shell => (int)shell));
+    }
+
+    [Fact]
+    public void DetermineShell_ShouldLaunchEachPowerShellWithAnEncodedCommand()
+    {
+        var crossPlatform = TerminalService.DetermineShell("Write-Output 'quoted'", ShellTypeEnum.CrossPlatformPowerShell);
+
+        Assert.Equal(OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh", crossPlatform.filename);
+        Assert.StartsWith("-noprofile -nologo -encodedCommand ", crossPlatform.arguments);
+        var encoded = crossPlatform.arguments.Split(' ')[^1];
+        Assert.Equal("Write-Output 'quoted'", System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(encoded)));
+
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal("powershell.exe", TerminalService.DetermineShell("Write-Output x", ShellTypeEnum.WindowsPowerShell).filename);
+            Assert.Equal("powershell.exe", TerminalService.DetermineShell("Write-Output x", null).filename);
+        }
+        else
+        {
+            Assert.Contains("CrossPlatformPowerShell", Assert.Throws<PlatformNotSupportedException>(() =>
+                TerminalService.DetermineShell("Write-Output x", ShellTypeEnum.WindowsPowerShell)).Message);
+        }
+    }
+
+    [Fact]
+    public void Run_ShouldUseCrossPlatformPowerShellWhenItIsInstalled()
+    {
+        Assert.SkipUnless(IsOnPath(OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh"), "PowerShell 7 or later (pwsh) is not installed.");
+        using var console = new ConsoleScope();
+
+        var exitCode = TerminalService.Run("Write-Output \"cross-platform $($PSVersionTable.PSEdition) 'quoted'\"", shell: ShellTypeEnum.CrossPlatformPowerShell);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("cross-platform Core 'quoted'", console.Output);
+    }
+
+    private static bool IsOnPath(string executable) => (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+        .Any(directory => File.Exists(Path.Combine(directory.Trim('"'), executable)));
 
     [Fact(Skip = "PowerShell is only available on Windows.", SkipUnless = nameof(IsWindows))]
     public void Run_ShouldEncodeTheCommand_ForUnknownShellValues()

@@ -24,7 +24,7 @@ Create or update a saved command.
 ### Syntax
 
 ```bash
-byo commands set --name <name> --executable <command> [--bookmark <path>] [--shell <PowerShell|Cmd|Wsl|Mxc>] [--directory <path>]
+byo commands set --name <name> --executable <command> [--bookmark <path>] [--shell <WindowsPowerShell|CrossPlatformPowerShell|Cmd|Wsl|Mxc>] [--directory <path>]
 ```
 
 ### Options
@@ -34,22 +34,36 @@ byo commands set --name <name> --executable <command> [--bookmark <path>] [--she
 | `--name` | Yes | Display name for the command |
 | `--executable` | Yes | Shell command to execute. Supports `{{tokenName}}` |
 | `--bookmark` | No | Bookmark hierarchy path (for example `DevOps/Deploy`) |
-| `--shell` | No | Shell type: `PowerShell`, `Cmd`, `Wsl`, or `Mxc` |
+| `--shell` | No | Shell type: `WindowsPowerShell`, `CrossPlatformPowerShell`, `Cmd`, `Wsl`, or `Mxc`. Defaults to `WindowsPowerShell` on Windows |
 | `--directory` | No | Working directory for execution |
 
 ### Shell types
 
 The `--shell` option controls which shell runtime executes your saved command.
 
-#### `PowerShell`
+#### `WindowsPowerShell`
 
-- Best for modern Windows scripting and cross-platform PowerShell usage.
-- Good choice when your command uses PowerShell syntax, cmdlets, or objects.
+- Runs Windows PowerShell 5.1 (`powershell.exe`), which ships with Windows. Windows only.
+- The default on Windows when `--shell` is omitted.
+- Good choice for Windows-only modules and scripts written for Windows PowerShell.
 - Typical examples: `Get-ChildItem`, `Invoke-RestMethod`, `dotnet build`.
 
 ```bash
-byo commands set --name "Build" --shell PowerShell --executable "dotnet build"
+byo commands set --name "Build" --shell WindowsPowerShell --executable "dotnet build"
 ```
+
+`PowerShell` is still accepted as the earlier name of this shell, so existing scripts that pass `--shell PowerShell` keep running Windows PowerShell.
+
+#### `CrossPlatformPowerShell`
+
+- Runs PowerShell 7 or later (`pwsh`), on Windows, macOS and Linux. Install it from [aka.ms/powershell](https://aka.ms/powershell); `pwsh` must be on `PATH`.
+- Good choice for modern PowerShell syntax (such as `&&`, `??` and ternaries) and for commands that should behave the same on every platform.
+
+```bash
+byo commands set --name "Build" --shell CrossPlatformPowerShell --executable "dotnet build && dotnet test"
+```
+
+Both PowerShell shells receive the command encoded, so quotes in it reach PowerShell unchanged.
 
 #### `Cmd`
 
@@ -83,7 +97,8 @@ byo commands set --name "Contained Build" --shell Mxc --executable "dotnet build
 
 #### Choosing the right shell
 
-- Use `PowerShell` for most .NET and Windows-native developer workflows.
+- Use `CrossPlatformPowerShell` for modern PowerShell, or when the same command must run on Windows, macOS and Linux.
+- Use `WindowsPowerShell` for Windows-only modules and scripts, or when PowerShell 7 is not installed.
 - Use `Cmd` only when you need Command Prompt compatibility.
 - Use `Wsl` when your command depends on Linux tooling or scripts.
 - Use `Mxc` when you want the command to run in an isolated container environment.
@@ -91,9 +106,9 @@ byo commands set --name "Contained Build" --shell Mxc --executable "dotnet build
 ### Examples
 
 ```bash
-byo commands set --name "List Files" --executable "ls -la" --shell PowerShell
-byo commands set --name "API Health Check" --bookmark "Monitoring/API" --shell PowerShell --executable "curl.exe -H 'Authorization: Bearer {{ApiToken}}' '{{ApiBaseUrl}}/health'"
-byo commands set --name "Build Solution" --executable "dotnet build" --directory "C:\Projects\MySolution" --shell PowerShell
+byo commands set --name "List Files" --executable "Get-ChildItem" --shell CrossPlatformPowerShell
+byo commands set --name "API Health Check" --bookmark "Monitoring/API" --shell WindowsPowerShell --executable "curl.exe -H 'Authorization: Bearer {{ApiToken}}' '{{ApiBaseUrl}}/health'"
+byo commands set --name "Build Solution" --executable "dotnet build" --directory "C:\Projects\MySolution" --shell WindowsPowerShell
 ```
 
 ### Behavior

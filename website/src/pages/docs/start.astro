@@ -47,9 +47,9 @@ namespace BYO.Plugin.Weather.Handlers
 }`;
 
 const searchCommand =
-  'byo commands set --name "Data.gov.au Package Search" --bookmark "Examples/GettingStarted" --shell PowerShell --executable "curl.exe  --ssl-no-revoke -H \'X-API-Key: {{Demo:DataGovApiKey}}\' \'{{Demo:DataGovApiBaseUrl}}/package_search?q=transport&rows=3\'"';
+  'byo commands set --name "Data.gov.au Package Search" --bookmark "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe  --ssl-no-revoke -H \'X-API-Key: {{Demo:DataGovApiKey}}\' \'{{Demo:DataGovApiBaseUrl}}/package_search?q=transport&rows=3\'"';
 const listCommand =
-  'byo commands set --name "Data.gov.au Organization List" --bookmark "Examples/GettingStarted" --shell PowerShell --executable "curl.exe --ssl-no-revoke  -H \'X-API-Key: {{Demo:DataGovApiKey}}\' \'{{Demo:DataGovApiBaseUrl}}/organization_list?limit=10\'"';
+  'byo commands set --name "Data.gov.au Organization List" --bookmark "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe --ssl-no-revoke  -H \'X-API-Key: {{Demo:DataGovApiKey}}\' \'{{Demo:DataGovApiBaseUrl}}/organization_list?limit=10\'"';
 ---
 
 <Site
@@ -104,7 +104,7 @@ const listCommand =
               <code>byo alias set</code> does it later.
             </p>
             <pre class="cmd"><code><span class="prompt">$ </span>byo --help</code></pre>
-            <p class="check"><strong>Check:</strong> the help lists the seven command groups.</p>
+            <p class="check"><strong>Check:</strong> the help lists the eight command groups.</p>
           </div>
         </li>
         <li class="step">
@@ -204,11 +204,11 @@ const listCommand =
             <h3>Create the project.</h3>
             <p>
               The <code>BYO.Plugin.</code> prefix is required; it is how <code>byo</code> tells plugin assemblies from
-              their dependencies. Replace 0.41.2 with the version <code>byo --version</code> printed.
+              their dependencies. Replace 0.46.0 with the version <code>byo --version</code> printed.
             </p>
             <pre class="cmd"><code><span class="prompt">$ </span>dotnet new classlib -n BYO.Plugin.Weather
 <span class="prompt">$ </span>cd BYO.Plugin.Weather
-<span class="prompt">$ </span>dotnet add package BYO.SDK --version 0.41.2</code></pre>
+<span class="prompt">$ </span>dotnet add package BYO.SDK --version 0.46.0</code></pre>
             <p class="check"><strong>Check:</strong> a class library with a BYO.SDK package reference.</p>
           </div>
         </li>

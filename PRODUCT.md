@@ -39,7 +39,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 ## Operating Context
 
 - **Install** is a single piped command: `curl ... install.sh | bash` on macOS/Linux, `iwr ... install.ps1 | iex` on Windows. The installers detect OS/architecture, download the matching binary, verify a SHA256 checksum, and add it to PATH. Installation is also possible as a .NET tool (`ToolCommandName: byo`).
-- **Everything follows one grammar:** `byo <group> <action> [options]`. The seven groups are `run`, `commands`, `settings`, `secrets`, `workflows`, `plugins`, and `alias`.
+- **Everything follows one grammar:** `byo <group> <action> [options]`. The eight groups are `run`, `commands`, `settings`, `secrets`, `workflows`, `plugins`, `alias`, and `agents` (verified against `byo --help` on 2026-12-05).
 - **Running `byo` with no arguments opens an interactive shell** with autocompletion, syntax highlighting, inline history suggestions, and a prompt whose `>` turns red when the last command failed. It only starts in a real TTY; redirected input falls back to usage output.
 - **Users can give the CLI their own name.** An alias is a custom CLI name, such as a product or team name. On the first interactive run `byo` asks for one and writes it to the profile of every shell it finds on the machine (PowerShell, cmd, bash, zsh, fish), so every command runs under that name. The interactive shell prompt shows it too. `byo alias set` and `byo alias delete` manage it later.
 - **Data lives in `~/byo`** as `commands.json`, `settings.json`, `workflows.json`, `secrets.json`, and `shell_history.txt` (lines that look sensitive are not written to history).
@@ -49,12 +49,13 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 
 **Confirmed capabilities**
 
-- Save, list, and delete named shell commands, organized by a `--bookmark` hierarchy, with a target shell (e.g. PowerShell) per command.
+- Save, list, and delete named shell commands, organized by a `--bookmark` hierarchy, with a target shell per command: Windows PowerShell (the Windows default), cross-platform PowerShell 7+, Cmd, WSL, or MXC.
 - Multi-step workflows built from step types including Message, Input As Secret, and Execute Command; steps run in sequence and can run asynchronously.
 - Settings as non-sensitive key/value pairs; secrets encrypted at rest. Secrets can be set directly via the `secrets` group (`set`, `list`, `delete`, `reencrypt`) or collected during a run by a workflow `InputAsSecret` step. Verified against `byo --help` on 2026-10-03; earlier drafts of this brief wrongly claimed there was no `secrets` group.
 - Token replacement resolves `{{Key}}` against settings and secrets when a command runs.
 - `--schedule` to repeat a command on a schedule and `--async` to run it in the background, available on executable commands.
 - Interactive selection: omitting `--name` on `byo run` lets the user pick from the bookmark hierarchy.
+- AI agents: `byo agents set`, `list` and `delete` manage agents (including Hub-and-Spoke agent packages installed with `--path`) in the same bookmark hierarchy, `byo agents mcp add` adds the MCP servers they use, `byo agents model list` lists the models an AI tool offers (saved with `--model`), and `byo run --target agent` runs one over ACP with an installed AI coding tool such as Claude Code, Copilot or Codex; run options come from `System:Agents:` settings. Verified against `byo --help` on 2026-12-05.
 - Plugin discovery, install, and uninstall from NuGet.org (filtered to `BYO.Plugin.*` packages owned by `softwareworkercom`), from any other NuGet V3 feed such as Azure Artifacts or GitHub Packages, and from local `.nupkg` folders. Sources are configured in settings with credentials kept in secrets. Dependencies are fetched from the same sources.
 - `alias set` and `alias delete` to manage a custom name for the CLI, chosen by the user and deployed as a shell alias to the profiles of the shells installed on the machine.
 - `BYO.SDK` for plugin authors, including `ExportService` for writing `DataTable` results to a timestamped JSON export. `BYO.Integrations` ships API connectors (Jira, Confluence, GitHub, Azure DevOps, Google Calendar, Microsoft Graph, Stripe, Telegram, Toggl, Auth0, Bitwarden, HashiCorp Vault, Raindrop, AgentMail, Turso) for SDK consumers.
@@ -63,9 +64,9 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 
 - The site must be static. GitHub Pages hosting rules out anything requiring a server at request time.
 - Requires .NET 10 to build; the shipped binaries are self-contained per platform.
-- Version is **0.41.2** — pre-1.0. The site must not imply a stable 1.0 release or long production track record.
+- Version is **0.46.0** — pre-1.0. The site must not imply a stable 1.0 release or long production track record.
 - **Linux and macOS are explicitly under-tested.** The README currently opens with a call for testers on those platforms. Any cross-platform claim on the site must stay honest about this.
-- Terminology to use exactly as the product does: *commands*, *workflows*, *settings*, *secrets*, *bookmarks*, *plugins*, *steps*, *token replacement*, *interactive shell*.
+- Terminology to use exactly as the product does: *commands*, *workflows*, *settings*, *secrets*, *bookmarks*, *plugins*, *steps*, *token replacement*, *interactive shell*, *agents*.
 
 **Open / undecided**
 

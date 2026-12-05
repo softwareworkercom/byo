@@ -134,18 +134,16 @@ A plugin is a NuGet package that adds your own command groups to `byo`. Write co
 
 ## Documentation
 
-BYO CLI is built around ten command groups:
+BYO CLI is built around eight command groups:
 
-- **[run](docs/run.md)**: Execute saved commands or workflows
+- **[run](docs/run.md)**: Execute saved commands, workflows, or installed [AI agents](docs/agents.md)
 - **[commands](docs/commands.md)**: Manage saved shell commands
 - **[settings](docs/settings.md)**: Manage configuration key-value pairs
 - **[secrets](docs/secrets.md)**: Manage encrypted sensitive values
 - **[workflows](docs/workflows.md)**: Manage multi-step automation workflows
 - **[plugins](docs/plugins.md)**: Discover, install, and uninstall plugins from NuGet.org, your own NuGet feeds or local folders
 - **[alias](docs/alias.md)**: Give the CLI your own name
-- **[mcp](docs/mcp.md)**: Add MCP servers with authentication references to encrypted Secrets
-- **[skills](docs/skills.md#cli-commands)**: Manage AI skill bundles and install them into supported AI tools
-- **[agents](docs/agents.md)**: Run prompts against CLI agents over ACP with BYO's configured MCP servers and skills
+- **[agents](docs/agents.md#managing-agents)**: Create, list, and delete AI agents, install Hub-and-Spoke agent packages, list the models AI tools offer, and add the [MCP servers](docs/mcp.md) they use
 
 Prefer to stay in BYO? Run **[byo](docs/shell.md)** without arguments to open an interactive shell with autocompletion, syntax highlighting and history.
 
@@ -161,7 +159,7 @@ These flags are available on executable commands where applicable:
 ### SDK guides
 
 - **[MCP](docs/mcp.md#connecting-to-mcp-tools)**: Connect to configured servers, discover tools, and call them from SDK handlers
-- **[AI Skills](docs/skills.md)**: Manage skill bundles and install them into supported AI tools
+- **[AI Agents](docs/agents.md#installing-agents-from-the-sdk)**: Install composable agents and Hub-and-Spoke packages that users run with `byo run --target agent`
 
 ### Data Storage
 

@@ -1,5 +1,5 @@
 using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Handlers.Mcp;
+using SoftwareWorker.BYO.CLI.Handlers.Agents;
 using SoftwareWorker.BYO.CLI.Shell;
 using SoftwareWorker.BYO.SDK.Model;
 using SoftwareWorker.BYO.SDK.Services;
@@ -22,7 +22,7 @@ public sealed class McpCommandTests : IDisposable
         using var console = new ConsoleScope();
         File.WriteAllText(_storage.SecretsFilePath, "not valid JSON; must not be read");
         var root = CommandsRouter.BuildRootCommand();
-        var parsed = root.Parse(["mcp", "add", "--name", "remote", "--type", type, "--url", "https://example.com/mcp", "--headersecrets", """{"Authorization":"Mcp:Auth","X-API-Key":"Mcp:ApiKey"}"""]);
+        var parsed = root.Parse(["agents", "mcp", "add", "--name", "remote", "--type", type, "--url", "https://example.com/mcp", "--headersecrets", """{"Authorization":"Mcp:Auth","X-API-Key":"Mcp:ApiKey"}"""]);
         Assert.Empty(parsed.Errors);
 
         Assert.Equal(0, parsed.Invoke());
@@ -42,7 +42,7 @@ public sealed class McpCommandTests : IDisposable
     {
         using var console = new ConsoleScope();
         var parsed = CommandsRouter.BuildRootCommand().Parse([
-            "mcp", "add", "--name", "local", "--command", "not-installed-mcp-server",
+            "agents", "mcp", "add", "--name", "local", "--command", "not-installed-mcp-server",
             "--args", """["--read-only","argument with spaces","a=b"]""",
             "--directory", _storage.Root,
             "--env", """{"LOG_LEVEL":"warning","EMPTY":""}""",
@@ -68,11 +68,11 @@ public sealed class McpCommandTests : IDisposable
     public async Task Add_ShouldPreserveExistingServers_AndRejectDuplicateNames()
     {
         using var console = new ConsoleScope();
-        await new McpAddHandler { Name = "existing", Command = "original" }.ExecuteAsync();
-        await new McpAddHandler { Name = "new", Command = "new-server" }.ExecuteAsync();
+        await new AgentMcpAddHandler { Name = "existing", Command = "original" }.ExecuteAsync();
+        await new AgentMcpAddHandler { Name = "new", Command = "new-server" }.ExecuteAsync();
         var original = File.ReadAllText(McpService.McpFilePath);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new McpAddHandler { Name = "EXISTING", Command = "replacement" }.ExecuteAsync());
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new AgentMcpAddHandler { Name = "EXISTING", Command = "replacement" }.ExecuteAsync());
 
         Assert.Contains("already exists", error.Message);
         Assert.Equal(original, File.ReadAllText(McpService.McpFilePath));
@@ -95,7 +95,7 @@ public sealed class McpCommandTests : IDisposable
     public void Add_ShouldReportInvalidJson_WithoutSavingOrEchoingInput(string option, string value)
     {
         using var console = new ConsoleScope();
-        var parsed = CommandsRouter.BuildRootCommand().Parse(["mcp", "add", "--name", "invalid", "--command", "server", $"--{option}", value]);
+        var parsed = CommandsRouter.BuildRootCommand().Parse(["agents", "mcp", "add", "--name", "invalid", "--command", "server", $"--{option}", value]);
         Assert.Empty(parsed.Errors);
 
         parsed.Invoke();
@@ -118,7 +118,7 @@ public sealed class McpCommandTests : IDisposable
     public void Add_ShouldRejectInvalidTransportConfiguration(string option, string value)
     {
         using var console = new ConsoleScope();
-        var parsed = CommandsRouter.BuildRootCommand().Parse(["mcp", "add", "--name", "invalid", "--command", "server", option, value]);
+        var parsed = CommandsRouter.BuildRootCommand().Parse(["agents", "mcp", "add", "--name", "invalid", "--command", "server", option, value]);
         Assert.Empty(parsed.Errors);
 
         parsed.Invoke();
@@ -133,8 +133,8 @@ public sealed class McpCommandTests : IDisposable
     {
         using var console = new ConsoleScope();
         var root = CommandsRouter.BuildRootCommand();
-        root.Parse(["mcp", "add", "--command", "server"]).Invoke();
-        root.Parse(["mcp", "add", "--name", "missing-command"]).Invoke();
+        root.Parse(["agents", "mcp", "add", "--command", "server"]).Invoke();
+        root.Parse(["agents", "mcp", "add", "--name", "missing-command"]).Invoke();
 
         Assert.Contains("Missing required parameter(s): --name", console.Output);
         Assert.Contains("requires a command", console.Output);
@@ -145,7 +145,7 @@ public sealed class McpCommandTests : IDisposable
     public async Task Add_ShouldValidateName_WhenInvokedDirectlyOrInteractively()
     {
         using var console = new ConsoleScope(interactive: true);
-        await Assert.ThrowsAsync<ArgumentException>(() => new McpAddHandler { Command = "server" }.ExecuteAsync());
+        await Assert.ThrowsAsync<ArgumentException>(() => new AgentMcpAddHandler { Command = "server" }.ExecuteAsync());
         Assert.False(File.Exists(McpService.McpFilePath));
     }
 
@@ -153,16 +153,19 @@ public sealed class McpCommandTests : IDisposable
     public void Add_ShouldBeDiscoverableInHelpAndShellCompletion()
     {
         var root = CommandsRouter.BuildRootCommand();
-        var mcp = Assert.Single(root.Subcommands, command => command.Name == "mcp");
+        Assert.DoesNotContain(root.Subcommands, command => command.Name == "mcp");
+        var agents = Assert.Single(root.Subcommands, command => command.Name == "agents");
+        var mcp = Assert.Single(agents.Subcommands, command => command.Name == "mcp");
         var add = Assert.Single(mcp.Subcommands, command => command.Name == "add");
         Assert.Equal(["http", "sse", "stdio"], add.Options.Single(option => option.Name == "--type").GetCompletions(CompletionContext.Empty).Select(item => item.Label).Order());
         Assert.Contains(add.Options, option => option.Name == "--headersecrets");
         Assert.Contains(add.Options, option => option.Name == "--envsecrets");
-        Assert.Empty(root.Parse(["mcp", "add", "--help"]).Errors);
+        Assert.Empty(root.Parse(["agents", "mcp", "add", "--help"]).Errors);
 
         var completion = new ShellCompletionProvider(root, new Dictionary<string, string>());
-        Assert.Contains(completion.GetCompletions("mcp ", 4).Items, item => item.Label == "add");
-        Assert.Contains(completion.GetCompletions("mcp add --type ", 15).Items, item => item.Label == "http");
+        Assert.Contains(completion.GetCompletions("agents ", 7).Items, item => item.Label == "mcp");
+        Assert.Contains(completion.GetCompletions("agents mcp ", 11).Items, item => item.Label == "add");
+        Assert.Contains(completion.GetCompletions("agents mcp add --type ", 22).Items, item => item.Label == "http");
     }
 
     public void Dispose() => _storage.Dispose();

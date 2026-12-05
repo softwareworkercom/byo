@@ -33,7 +33,7 @@ Create a class library whose name starts with `BYO.Plugin.` and reference the `B
 ```bash
 dotnet new classlib -n BYO.Plugin.Weather
 cd BYO.Plugin.Weather
-dotnet add package BYO.SDK --version 0.41.2
+dotnet add package BYO.SDK --version 0.46.0
 ```
 
 The `BYO.Plugin.` prefix is required: it is how `byo` tells plugin assemblies apart from their dependencies. The project file in [Packaging and distribution](#packaging-and-distribution) shows the resulting settings.
@@ -217,7 +217,7 @@ These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the bu
 | `CommandService` / `WorkflowService` | Reading and running the user's saved commands and workflows |
 | `RestService` | Declarative HTTP clients defined as interfaces with attributes |
 | `McpService` | Connecting to MCP servers, discovering tools, and calling them with authentication from Secrets — see [MCP](mcp.md#connecting-to-mcp-tools) |
-| `SkillService` | Managing reusable AI Skills and installing their complete bundles into AI tools' user or project skill directories — see [AI Skills](skills.md) |
+| `AgentService` | Installing AI agents, including Hub-and-Spoke packages, composed from a runtime, instructions, MCP servers, and a base agent, which users run with `byo run --target agent` — see [Installing agents from the SDK](agents.md#installing-agents-from-the-sdk) |
 | `ResilienceService` | Retry, timeout, and circuit-breaker policies around calls you make |
 | `ExportService` | Writing `DataTable` results to a timestamped JSON file — see [ExportService](sdk-export-service.md) |
 
@@ -238,7 +238,7 @@ A plugin is an ordinary NuGet package with two hard requirements:
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="BYO.SDK" Version="0.41.2" />
+  <PackageReference Include="BYO.SDK" Version="0.46.0" />
 </ItemGroup>
 ```
 

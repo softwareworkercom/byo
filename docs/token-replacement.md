@@ -157,7 +157,7 @@ BYO does not keep unresolved token text in place, and it does not prompt for arb
 Save a command that uses stored settings/secrets and built-in tokens:
 
 ```bash
-byo commands set --name "Demo API Bearer Check" --bookmark "Examples/GettingStarted" --shell PowerShell --executable "curl.exe -s -H 'Authorization: Bearer {{Demo:ApiToken}}' '{{Demo:ApiBaseUrl}}/bearer?correlationId={{Guid}}'"
+byo commands set --name "Demo API Bearer Check" --bookmark "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe -s -H 'Authorization: Bearer {{Demo:ApiToken}}' '{{Demo:ApiBaseUrl}}/bearer?correlationId={{Guid}}'"
 ```
 
 Run a saved command with a time window override:

@@ -1,8 +1,7 @@
 using ModelContextProtocol.Protocol;
-using SoftwareWorker.BYO.CLI.Service.Agents;
+using SoftwareWorker.BYO.SDK.Acp;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading.Channels;
 
 namespace SoftwareWorker.BYO.Tests;
