@@ -8,7 +8,8 @@ name: Publish NuGet packages
 #   such as 0.47.0. A version that is already on nuget.org is skipped.
 #
 # Setup (once): signed in to nuget.org as softwareworkercom, a Trusted Publishing policy for repository owner
-# "softwareworkercom", repository "byo", workflow file "publish.yml" and environment "nuget".
+# "softwareworkercom", repository "byo", workflow file "publish.yml" and environment "production". The publish
+# job's environment below must match the policy's exactly, or nuget.org rejects the token exchange (HTTP 401).
 # See docs/release-and-distribution.md, "Publishing the NuGet packages".
 
 on:
@@ -78,7 +79,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Named in the nuget.org policy, so only this job can obtain a key; protect it in the repository settings.
-    environment: nuget
+    environment: production
     permissions:
       id-token: write # lets NuGet/login request the GitHub OIDC token it exchanges for a temporary API key
 

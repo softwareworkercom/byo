@@ -203,7 +203,7 @@ hour, and the push uses that key.
 
 The workflow has two jobs. **Build, test and pack** runs the tests and packs with
 read-only permissions; **Publish to nuget.org** downloads the packages and is the
-only job that can request an OIDC token. It runs in the `nuget` environment and
+only job that can request an OIDC token. It runs in the `production` environment and
 only on `main`, so a manual run on another branch builds and tests without
 publishing. Pushes use `--skip-duplicate`, so a stable release publishes once per
 version: bump `version.json` in all three `src/` projects first (see
@@ -221,9 +221,9 @@ version: bump `version.json` in all three `src/` projects first (see
    | Repository Owner | `softwareworkercom` |
    | Repository | `byo` |
    | Workflow File | `publish.yml` (the file name only) |
-   | Environment | `nuget` |
+   | Environment | `production` (must match the `environment:` of the publish job) |
 
-2. In the GitHub repository, open **Settings → Environments**, open `nuget`
+2. In the GitHub repository, open **Settings → Environments**, open `production`
    (the first run creates it), and under **Deployment branches and tags** allow
    only `main`. Add required reviewers if each publish should be approved.
 3. After the first successful publish, delete the old `NUGET_API_KEY`
@@ -420,7 +420,7 @@ becomes a measured bottleneck.
 | Slow first launch | Single-file extraction | Set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to a fast local disk. |
 | Trim warning broke a feature | Reflection over a trimmed assembly | Keep `TrimMode=partial`. If it persists, add `[DynamicDependency]` or a `TrimmerRootAssembly`. |
 | Release workflow failed on `osx-x64` | macOS-13 runner deprecation | Update the matrix `os:` for `osx-x64`, or drop the RID in favor of Apple Silicon + Rosetta. |
-| **NuGet login** fails in `publish.yml` | No nuget.org Trusted Publishing policy matches the run | Check the policy's repository owner, repository, workflow file (`publish.yml`, no path) and environment (`nuget`), and that the policy was created while signed in as `softwareworkercom` (or as the account a `NUGET_USER` variable names). |
+| **NuGet login** fails in `publish.yml` | No nuget.org Trusted Publishing policy matches the run | Check the policy's repository owner, repository, workflow file (`publish.yml`, no path) and environment (`production`, the same as the publish job's `environment:`), and that the policy was created while signed in as `softwareworkercom` (or as the account a `NUGET_USER` variable names). |
 | `publish.yml` succeeds but nuget.org shows no new stable version | The version was already published, so `--skip-duplicate` skipped it | Bump `version.json` in all three `src/` projects and run the workflow again with **release** checked. |
 | A test passes on Windows but fails on macOS, expecting `/var/...` and getting `/private/var/...` | The macOS temp folder sits behind a symlink (`/var` → `/private/var`), and a child process reports its working directory with the link resolved | Put the folders a test starts processes in under `TemporaryStorageScope.Root`, which has its links resolved, not under `Path.GetTempPath()`. |
 
