@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SoftwareWorker.BYO.Integrations.GitHub.Model
 {
     public class GitHubPullRequest
@@ -33,5 +35,53 @@ namespace SoftwareWorker.BYO.Integrations.GitHub.Model
         public object performed_via_github_app { get; set; }
         public object state_reason { get; set; }
         public float score { get; set; }
+
+        // The members below are filled by the pull request endpoints (list and get). Search results do not carry them.
+
+        /// <summary>When the pull request was merged; null while it is open or when it was closed without merging.</summary>
+        [JsonPropertyName("merged_at")]
+        public DateTime? MergedAt { get; set; }
+
+        /// <summary>Only returned by the single pull request endpoint; the list endpoint omits it (use <see cref="MergedAt"/>).</summary>
+        [JsonPropertyName("merged")]
+        public bool? Merged { get; set; }
+
+        /// <summary>Only returned by the single pull request endpoint.</summary>
+        [JsonPropertyName("merged_by")]
+        public GitHubUser? MergedBy { get; set; }
+
+        [JsonPropertyName("merge_commit_sha")]
+        public string? MergeCommitSha { get; set; }
+
+        /// <summary>The source branch.</summary>
+        [JsonPropertyName("head")]
+        public GitHubPullRequestRef? Head { get; set; }
+
+        /// <summary>The target branch.</summary>
+        [JsonPropertyName("base")]
+        public GitHubPullRequestRef? Base { get; set; }
+
+        [JsonPropertyName("requested_reviewers")]
+        public List<GitHubUser> RequestedReviewers { get; set; } = [];
+
+        /// <summary>Lines added. Only returned by the single pull request endpoint.</summary>
+        [JsonPropertyName("additions")]
+        public int? Additions { get; set; }
+
+        /// <summary>Lines removed. Only returned by the single pull request endpoint.</summary>
+        [JsonPropertyName("deletions")]
+        public int? Deletions { get; set; }
+
+        /// <summary>Files changed. Only returned by the single pull request endpoint.</summary>
+        [JsonPropertyName("changed_files")]
+        public int? ChangedFiles { get; set; }
+
+        /// <summary>Number of commits in the pull request. Only returned by the single pull request endpoint.</summary>
+        [JsonPropertyName("commits")]
+        public int? CommitCount { get; set; }
+
+        /// <summary>Number of review (inline) comments. Only returned by the single pull request endpoint.</summary>
+        [JsonPropertyName("review_comments")]
+        public int? ReviewComments { get; set; }
     }
 }

@@ -181,6 +181,68 @@ public class CliTests
     }
 
     [Fact]
+    public void IsInSupersededPluginVersion_ShouldSkipOlderVersionFoldersOfAPluginPackage()
+    {
+        var binaries = Path.Combine(Path.GetTempPath(), "byo-tests", Guid.NewGuid().ToString("N"), "bin");
+        var packageDirectory = Path.Combine(binaries, "byo.plugin.example");
+        var oldAssembly = Path.Combine(packageDirectory, "1.45.0-g380f5eaaaa", "BYO.Plugin.Example.dll");
+        var newAssembly = Path.Combine(packageDirectory, "1.46.0-g49271668f6", "BYO.Plugin.Example.dll");
+        var looseAssembly = Path.Combine(binaries, "BYO.Plugin.Loose.dll");
+
+        foreach (var file in new[] { oldAssembly, newAssembly, looseAssembly })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, string.Empty);
+        }
+
+        // A newer folder without a plugin assembly (a failed or partly removed install) does not count.
+        Directory.CreateDirectory(Path.Combine(packageDirectory, "1.47.0"));
+
+        try
+        {
+            var latest = CommandsScanner.GetLatestPluginVersionDirectories(binaries);
+
+            Assert.Equal(Path.GetDirectoryName(newAssembly), latest[Path.GetFullPath(packageDirectory)]);
+            Assert.True(CommandsScanner.IsInSupersededPluginVersion(oldAssembly, binaries, latest));
+            Assert.False(CommandsScanner.IsInSupersededPluginVersion(newAssembly, binaries, latest));
+            Assert.False(CommandsScanner.IsInSupersededPluginVersion(looseAssembly, binaries, latest));
+            Assert.False(CommandsScanner.IsInSupersededPluginVersion(typeof(CommandsScanner).Assembly.Location, binaries, latest));
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(binaries)!, true);
+        }
+    }
+
+    [Fact]
+    public void RemoveOtherInstalledVersions_ShouldKeepOnlyTheInstalledVersion()
+    {
+        var originalPluginsDirectory = SystemConstants.PLUGINS_BINARIES_DIRECTORY;
+        var tempRoot = Path.Combine(Path.GetTempPath(), "byo-tests", Guid.NewGuid().ToString("N"));
+        var packageDirectory = Path.Combine(tempRoot, "byo.plugin.example");
+        Directory.CreateDirectory(Path.Combine(packageDirectory, "1.45.0"));
+        Directory.CreateDirectory(Path.Combine(packageDirectory, "1.46.0"));
+        File.WriteAllText(Path.Combine(packageDirectory, "1.45.0", "BYO.Plugin.Example.dll"), string.Empty);
+
+        try
+        {
+            SystemConstants.PLUGINS_BINARIES_DIRECTORY = tempRoot;
+            var warnings = new List<string>();
+
+            PluginInstallationService.RemoveOtherInstalledVersions("byo.plugin.example", "1.46.0", warnings);
+
+            Assert.Empty(warnings);
+            Assert.False(Directory.Exists(Path.Combine(packageDirectory, "1.45.0")));
+            Assert.True(Directory.Exists(Path.Combine(packageDirectory, "1.46.0")));
+        }
+        finally
+        {
+            SystemConstants.PLUGINS_BINARIES_DIRECTORY = originalPluginsDirectory;
+            Directory.Delete(tempRoot, true);
+        }
+    }
+
+    [Fact]
     public async Task EnsureDependencyPackageExtractedAsync_ShouldCreateExtractionFolderBeforeScanningNuspec()
     {
         var originalPackagesDirectory = SystemConstants.PLUGINS_PACKAGES_DIRECTORY;

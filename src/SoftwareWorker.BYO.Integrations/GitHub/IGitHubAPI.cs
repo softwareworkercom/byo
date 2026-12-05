@@ -14,6 +14,21 @@ namespace SoftwareWorker.BYO.Integrations.GitHub
         [Get("/repos/{organization}/{repository}/commits?sha={branchName}&per_page={perPage}&page={page}")]
         Task<List<GitHubCommit>> GetCommitsPage([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("branchName")] string branchName, [AliasAs("perPage")] int perPage, [AliasAs("page")] int page);
 
+        [Get("/repos/{organization}/{repository}/branches?per_page={perPage}&page={page}")]
+        Task<List<GitHubBranch>> ListBranchesPage([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("perPage")] int perPage, [AliasAs("page")] int page);
+
+        /// <summary>
+        /// Lists commits, newest first. <c>branchName</c> is a branch or SHA (null: the default branch);
+        /// <c>author</c> is a GitHub login or email (null: any author);
+        /// <c>since</c> and <c>until</c> are ISO 8601 timestamps (null: unbounded).
+        /// </summary>
+        [Get("/repos/{organization}/{repository}/commits?per_page={perPage}&page={page}")]
+        Task<List<GitHubRepositoryCommit>> ListRepositoryCommitsPage([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("perPage")] int perPage, [AliasAs("page")] int page, [Query, AliasAs("sha")] string? branchName, [Query] string? author, [Query] string? since, [Query] string? until);
+
+        /// <summary>Lists pull requests of every state, most recently updated first.</summary>
+        [Get("/repos/{organization}/{repository}/pulls?state=all&sort=updated&direction=desc&per_page={perPage}&page={page}")]
+        Task<List<GitHubPullRequest>> ListPullRequestsPage([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("perPage")] int perPage, [AliasAs("page")] int page);
+
         [Get("/search/issues?q=org:{organization}+is:pr+in:title,body+{query}")]
         Task<GitHubPullRequests> SearchPullRequests([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("query")] string query);
 

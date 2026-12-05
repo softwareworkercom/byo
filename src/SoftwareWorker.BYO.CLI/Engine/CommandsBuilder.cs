@@ -455,6 +455,11 @@ namespace SoftwareWorker.BYO.CLI.Engine
 
         static Type FindTypeInReferencedAssemblies(string className)
         {
+            // The exact type the command was built from. Searching assemblies by name below only checks the first
+            // loaded copy of each assembly, which is the wrong one when two versions of a plugin are loaded.
+            var scannedType = CommandsScanner.FindScannedHandlerType(className);
+            if (scannedType != null) return scannedType;
+
             var processedAssemblies = new HashSet<string>();
 
             // Search in loaded assemblies first

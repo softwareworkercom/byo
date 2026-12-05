@@ -123,6 +123,8 @@ namespace SoftwareWorker.BYO.CLI.Service
                 warnings,
                 dependencySources);
 
+            RemoveOtherInstalledVersions(packageIdLower, packageVersion, warnings);
+
             return new PluginInstallResult(true, null, packageId, packageVersion, resolved.Source.Name, warnings, handlers.OrderBy(h => h).ToList());
         }
 
@@ -169,6 +171,39 @@ namespace SoftwareWorker.BYO.CLI.Service
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Removes the other installed versions of a plugin package, so only the version just installed is loaded.
+        /// A version whose assemblies another byo process (or this one) still has loaded cannot be removed on Windows:
+        /// it is reported, and the command scan ignores it unless it is the newest version.
+        /// </summary>
+        internal static void RemoveOtherInstalledVersions(string packageIdLower, string installedVersion, List<string> warnings)
+        {
+            var packageDirectory = Path.Combine(SystemConstants.PLUGINS_BINARIES_DIRECTORY, packageIdLower);
+            if (!Directory.Exists(packageDirectory))
+            {
+                return;
+            }
+
+            foreach (var versionDirectory in Directory.GetDirectories(packageDirectory))
+            {
+                if (string.Equals(Path.GetFileName(versionDirectory), installedVersion, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Directory.Delete(versionDirectory, recursive: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    warnings.Add(
+                        $"The previous version '{Path.GetFileName(versionDirectory)}' could not be removed ({ex.Message}). " +
+                        $"Close other byo sessions and delete '{versionDirectory}'; until then byo loads the newest installed version.");
+                }
+            }
         }
 
         private static async Task<bool> TryDownloadFromAnySourceAsync(

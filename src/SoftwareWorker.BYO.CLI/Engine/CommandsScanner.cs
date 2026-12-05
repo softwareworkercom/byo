@@ -3,6 +3,7 @@ using SoftwareWorker.BYO.SDK.Abstractions.Model.Command;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.SDK;
+using SoftwareWorker.BYO.CLI.Helpers;
 using SoftwareWorker.BYO.CLI.Service;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -15,6 +16,19 @@ namespace SoftwareWorker.BYO.CLI.Engine
     /// </summary>
     public static class CommandsScanner
     {
+        // The handler types found by the last scan, by full name. Commands run these exact types: a plugin assembly can
+        // be loaded more than once (an older version still loaded in this process), and a lookup by assembly name would
+        // run whichever copy happened to load first.
+        private static volatile IReadOnlyDictionary<string, Type> _scannedHandlerTypes = new Dictionary<string, Type>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Returns the handler type the last scan found under <paramref name="fullName"/>, or null when it found none.
+        /// </summary>
+        internal static Type? FindScannedHandlerType(string fullName)
+        {
+            return _scannedHandlerTypes.TryGetValue(fullName, out var handlerType) ? handlerType : null;
+        }
+
         /// <summary>
         /// Scans assemblies and builds CliCommands from handlers decorated with TrunkCommandAttribute
         /// </summary>
@@ -25,6 +39,17 @@ namespace SoftwareWorker.BYO.CLI.Engine
 
             // Get all handler types from module assemblies
             var handlerTypes = FindAllHandlerTypes();
+
+            var scannedHandlerTypes = new Dictionary<string, Type>(StringComparer.Ordinal);
+            foreach (var handlerType in handlerTypes)
+            {
+                if (handlerType.FullName != null)
+                {
+                    scannedHandlerTypes.TryAdd(handlerType.FullName, handlerType);
+                }
+            }
+
+            _scannedHandlerTypes = scannedHandlerTypes;
 
             foreach (var handlerType in handlerTypes)
             {
@@ -139,6 +164,11 @@ namespace SoftwareWorker.BYO.CLI.Engine
             var processedAssemblyPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var pluginLoadContexts = new Dictionary<string, PluginAssemblyLoadContext>(StringComparer.OrdinalIgnoreCase);
 
+            // Only the newest installed version of each plugin package contributes commands. An older version folder is
+            // left behind when it could not be removed, and an upgrade made from the interactive shell leaves the old
+            // assembly loaded in this process; neither must shadow the new version.
+            var latestPluginVersionDirectories = GetLatestPluginVersionDirectories(SystemConstants.PLUGINS_BINARIES_DIRECTORY);
+
             // 1) Inspect assemblies already loaded into the current AppDomain first.
             //    This is essential for single-file publishes, where the managed
             //    assemblies (including the built-in handlers) are embedded in the host
@@ -171,6 +201,11 @@ namespace SoftwareWorker.BYO.CLI.Engine
                 {
                     var normalizedPath = Path.GetFullPath(assemblyPath);
                     if (!processedAssemblyPaths.Add(normalizedPath))
+                    {
+                        continue;
+                    }
+
+                    if (IsInSupersededPluginVersion(normalizedPath, SystemConstants.PLUGINS_BINARIES_DIRECTORY, latestPluginVersionDirectories))
                     {
                         continue;
                     }
@@ -209,7 +244,8 @@ namespace SoftwareWorker.BYO.CLI.Engine
                         continue;
                     }
 
-                    if (IsPluginDependencyAssemblyToSkip(dllFile))
+                    if (IsPluginDependencyAssemblyToSkip(dllFile) ||
+                        IsInSupersededPluginVersion(dllFile, SystemConstants.PLUGINS_BINARIES_DIRECTORY, latestPluginVersionDirectories))
                     {
                         continue;
                     }
@@ -276,6 +312,78 @@ namespace SoftwareWorker.BYO.CLI.Engine
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Finds the newest version folder (<c>bin/&lt;package&gt;/&lt;version&gt;</c>) of every installed plugin package,
+        /// keyed by the package folder. Only version folders that still hold a plugin assembly count.
+        /// </summary>
+        internal static IReadOnlyDictionary<string, string> GetLatestPluginVersionDirectories(string binariesDirectory)
+        {
+            var latest = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(binariesDirectory) || !Directory.Exists(binariesDirectory))
+            {
+                return latest;
+            }
+
+            foreach (var packageDirectory in Directory.GetDirectories(binariesDirectory))
+            {
+                try
+                {
+                    var newest = Directory.GetDirectories(packageDirectory)
+                        .Where(directory => Directory.EnumerateFiles(directory, $"{PluginAssemblyPrefix}*.dll", SearchOption.TopDirectoryOnly).Any())
+                        .OrderBy(directory => Path.GetFileName(directory), NuGetVersionHelper.Comparer)
+                        .LastOrDefault();
+
+                    if (newest != null)
+                    {
+                        latest[Path.GetFullPath(packageDirectory)] = Path.GetFullPath(newest);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // An unreadable package folder: leave it out, so its assemblies are scanned as before.
+                }
+            }
+
+            return latest;
+        }
+
+        /// <summary>
+        /// True when <paramref name="assemblyPath"/> lies in a version folder of a plugin package that has a newer
+        /// version installed (see <see cref="GetLatestPluginVersionDirectories"/>).
+        /// </summary>
+        internal static bool IsInSupersededPluginVersion(
+            string assemblyPath,
+            string binariesDirectory,
+            IReadOnlyDictionary<string, string> latestPluginVersionDirectories)
+        {
+            if (string.IsNullOrWhiteSpace(binariesDirectory) || latestPluginVersionDirectories.Count == 0)
+            {
+                return false;
+            }
+
+            var relativePath = Path.GetRelativePath(binariesDirectory, assemblyPath);
+            if (Path.IsPathRooted(relativePath) || relativePath.StartsWith("..", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var segments = relativePath.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length < 3)
+            {
+                // Not in a bin/<package>/<version>/ folder.
+                return false;
+            }
+
+            var packageDirectory = Path.GetFullPath(Path.Combine(binariesDirectory, segments[0]));
+            if (!latestPluginVersionDirectories.TryGetValue(packageDirectory, out var latestVersionDirectory))
+            {
+                return false;
+            }
+
+            var versionDirectory = Path.Combine(packageDirectory, segments[1]);
+            return !string.Equals(versionDirectory, latestVersionDirectory, StringComparison.OrdinalIgnoreCase);
         }
 
         private sealed class PluginAssemblyLoadContext : AssemblyLoadContext

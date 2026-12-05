@@ -10,7 +10,15 @@ namespace SoftwareWorker.BYO.Integrations.GitHub
         private readonly IGitHubAPI _api;
         private readonly Dictionary<string, string> _headers;
 
-        public GitHubConnector(string token, bool isVerbose)
+        public GitHubConnector(string token, bool isVerbose) : this(token, isVerbose, "https://api.github.com")
+        {
+        }
+
+        /// <summary>
+        /// Connects to the REST API at <paramref name="baseUrl"/>: <c>https://api.github.com</c>,
+        /// or <c>https://host/api/v3</c> for GitHub Enterprise Server.
+        /// </summary>
+        public GitHubConnector(string token, bool isVerbose, string baseUrl)
         {
             _headers = new Dictionary<string, string> {
                                                             { "Authorization", $"Bearer {token}" },
@@ -18,7 +26,101 @@ namespace SoftwareWorker.BYO.Integrations.GitHub
                                                       };
 
             RestSettings settings = RestHelper.GetSettings(isVerbose, "GitHub");
-            _api = RestService.For<IGitHubAPI>("https://api.github.com", settings);
+            _api = RestService.For<IGitHubAPI>(baseUrl, settings);
+        }
+
+        public async Task<List<GitHubBranch>?> ListBranches(string organization, string repository)
+        {
+            return await ListAllPages(
+                (perPage, page) => _api.ListBranchesPage(_headers, organization, repository, perPage, page));
+        }
+
+        /// <summary>
+        /// Lists the commits of a branch, newest first. A null <paramref name="branchName"/> reads the repository's default branch.
+        /// <paramref name="since"/> and <paramref name="until"/> bound the commit time; null leaves a side open.
+        /// <paramref name="author"/> keeps the commits by that GitHub login (or email); null keeps any author.
+        /// A commit whose email is not linked to an account can only be matched by that email.
+        /// </summary>
+        public async Task<List<GitHubRepositoryCommit>?> ListCommits(string organization, string repository, string? branchName, DateTimeOffset? since, DateTimeOffset? until, string? author = null)
+        {
+            var sinceValue = FormatTimestamp(since);
+            var untilValue = FormatTimestamp(until);
+
+            return await ListAllPages(
+                (perPage, page) => _api.ListRepositoryCommitsPage(_headers, organization, repository, perPage, page, branchName, author, sinceValue, untilValue));
+        }
+
+        /// <summary>
+        /// Lists pull requests of every state that were last updated at or after <paramref name="updatedSince"/>.
+        /// </summary>
+        /// <remarks>
+        /// The list endpoint carries no diff statistics, merger or comment counts; call <see cref="GetPullRequest"/> for those.
+        /// </remarks>
+        public async Task<List<GitHubPullRequest>?> ListPullRequests(string organization, string repository, DateTimeOffset? updatedSince = null)
+        {
+            var pullRequests = new List<GitHubPullRequest>();
+            var page = 1;
+            const int perPage = 100;
+
+            while (true)
+            {
+                var items = await ResilienceService.ExecuteWithResilienceAsync(
+                    async () => await _api.ListPullRequestsPage(_headers, organization, repository, perPage, page));
+
+                if (items == null || items.Count == 0)
+                {
+                    break;
+                }
+
+                // Results are ordered by update time, newest first, so the first stale entry ends the listing.
+                var current = updatedSince.HasValue
+                    ? items.TakeWhile(item => item.updated_at >= updatedSince.Value.UtcDateTime).ToList()
+                    : items;
+                pullRequests.AddRange(current);
+
+                if (current.Count < items.Count || items.Count < perPage)
+                {
+                    break;
+                }
+
+                page++;
+            }
+
+            return pullRequests.Count > 0 ? pullRequests : null;
+        }
+
+        private static string? FormatTimestamp(DateTimeOffset? value)
+        {
+            return value?.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static async Task<List<T>?> ListAllPages<T>(Func<int, int, Task<List<T>>> getPage)
+        {
+            var all = new List<T>();
+            var page = 1;
+            const int perPage = 100;
+
+            while (true)
+            {
+                var items = await ResilienceService.ExecuteWithResilienceAsync(
+                    async () => await getPage(perPage, page));
+
+                if (items == null || items.Count == 0)
+                {
+                    break;
+                }
+
+                all.AddRange(items);
+
+                if (items.Count < perPage)
+                {
+                    break;
+                }
+
+                page++;
+            }
+
+            return all.Count > 0 ? all : null;
         }
 
         public async Task<GitHubBranch?> GetBranch(string organization, string repository, string jiraIssueId)
