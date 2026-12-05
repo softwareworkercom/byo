@@ -211,25 +211,29 @@ version: bump `version.json` in all three `src/` projects first (see
 
 **One-time setup**
 
-1. On nuget.org, sign in as an owner of the packages, open your user menu →
-   **Trusted Publishing**, and add a policy (values are case-insensitive):
+1. On nuget.org, sign in as `softwareworkercom`, the account that owns
+   `BYO.SDK` and `BYO.Integrations`, open your user menu → **Trusted
+   Publishing**, and add a policy (values are case-insensitive):
 
    | Field | Value |
    |---|---|
-   | Policy owner | The account or organization that owns `BYO.SDK` and `BYO.Integrations` |
+   | Policy owner | `softwareworkercom` |
    | Repository Owner | `softwareworkercom` |
    | Repository | `byo` |
    | Workflow File | `publish.yml` (the file name only) |
    | Environment | `nuget` |
 
-2. In the GitHub repository, open **Settings → Environments**, create `nuget`,
-   and under **Deployment branches and tags** allow only `main`. Add required
-   reviewers if each publish should be approved.
-3. Add a `NUGET_USER` secret, to the repository or to the `nuget` environment,
-   holding the nuget.org profile name of the account that created the policy (not
-   its email address).
-4. Delete the old `NUGET_API_KEY` repository secret and revoke that key on
-   nuget.org; the workflow no longer reads it.
+2. In the GitHub repository, open **Settings → Environments**, open `nuget`
+   (the first run creates it), and under **Deployment branches and tags** allow
+   only `main`. Add required reviewers if each publish should be approved.
+3. After the first successful publish, delete the old `NUGET_API_KEY`
+   repository secret and revoke that key on nuget.org; the workflow no longer
+   reads it.
+
+The workflow logs in as the nuget.org account `softwareworkercom`, the public
+owner of the packages, so it needs no secret. To publish as a different account,
+set a `NUGET_USER` repository variable (not a secret) to that account's profile
+name, and create the policy while signed in as it.
 
 ---
 
@@ -416,7 +420,7 @@ becomes a measured bottleneck.
 | Slow first launch | Single-file extraction | Set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to a fast local disk. |
 | Trim warning broke a feature | Reflection over a trimmed assembly | Keep `TrimMode=partial`. If it persists, add `[DynamicDependency]` or a `TrimmerRootAssembly`. |
 | Release workflow failed on `osx-x64` | macOS-13 runner deprecation | Update the matrix `os:` for `osx-x64`, or drop the RID in favor of Apple Silicon + Rosetta. |
-| **NuGet login** fails in `publish.yml` | No nuget.org Trusted Publishing policy matches the run | Check the policy's repository owner, repository, workflow file (`publish.yml`, no path) and environment (`nuget`), and that `NUGET_USER` is the profile name of the policy's creator. |
+| **NuGet login** fails in `publish.yml` | No nuget.org Trusted Publishing policy matches the run | Check the policy's repository owner, repository, workflow file (`publish.yml`, no path) and environment (`nuget`), and that the policy was created while signed in as `softwareworkercom` (or as the account a `NUGET_USER` variable names). |
 | `publish.yml` succeeds but nuget.org shows no new stable version | The version was already published, so `--skip-duplicate` skipped it | Bump `version.json` in all three `src/` projects and run the workflow again with **release** checked. |
 | A test passes on Windows but fails on macOS, expecting `/var/...` and getting `/private/var/...` | The macOS temp folder sits behind a symlink (`/var` → `/private/var`), and a child process reports its working directory with the link resolved | Put the folders a test starts processes in under `TemporaryStorageScope.Root`, which has its links resolved, not under `Path.GetTempPath()`. |
 

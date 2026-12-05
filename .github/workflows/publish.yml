@@ -7,8 +7,8 @@ name: Publish NuGet packages
 # - Run the workflow manually from main with "release" checked to publish the stable version in version.json,
 #   such as 0.47.0. A version that is already on nuget.org is skipped.
 #
-# Setup (once): a nuget.org Trusted Publishing policy for owner "softwareworkercom", repository "byo", workflow
-# file "publish.yml" and environment "nuget", plus a NUGET_USER secret holding the nuget.org profile name.
+# Setup (once): signed in to nuget.org as softwareworkercom, a Trusted Publishing policy for repository owner
+# "softwareworkercom", repository "byo", workflow file "publish.yml" and environment "nuget".
 # See docs/release-and-distribution.md, "Publishing the NuGet packages".
 
 on:
@@ -99,7 +99,10 @@ jobs:
         id: login
         uses: NuGet/login@v1
         with:
-          user: ${{ secrets.NUGET_USER }} # the nuget.org profile name, not an email address
+          # The nuget.org profile name (not an email address) of the account that owns the packages and the
+          # Trusted Publishing policy. It is public on the package pages, so it needs no secret; set a NUGET_USER
+          # repository variable only to publish as a different account.
+          user: ${{ vars.NUGET_USER || 'softwareworkercom' }}
 
       - name: Push to nuget.org
         run: >-
