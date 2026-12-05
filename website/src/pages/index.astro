@@ -7,8 +7,56 @@ import { withBase } from '../lib/paths';
 
 // A marketing page: the README's argument, section by section, with no commands, code or
 // transcripts. Each section ends in a link to the documentation page that holds the detail.
+// The cornerstone: automate the known (deterministic execution), master the unknown (AI agents).
 
 const repo = 'https://github.com/softwareworkercom/byo';
+
+const known = [
+  {
+    span: 'span-3',
+    title: 'Never lose a command again.',
+    text: 'Save the exact commands that worked, and run them by name whenever you need them.',
+    href: '/docs/commands/',
+    link: 'Saved commands',
+  },
+  {
+    span: 'span-3',
+    title: 'Automate the boring stuff.',
+    text: 'Turn repetitive setup, deployment and debugging steps into workflows that run in a single invocation.',
+    href: '/docs/workflows/',
+    link: 'Workflows',
+  },
+  {
+    span: 'span-2',
+    title: 'Runs on its own.',
+    text: 'Repeat a command, workflow or agent on a schedule, or run it in the background.',
+    href: '/docs/schedule/',
+    link: 'Schedules',
+  },
+  {
+    span: 'span-2',
+    title: 'Secrets stay local.',
+    text: 'Sensitive values are encrypted at rest on your machine and filled in when a command runs. No account, no sync service, no hosted backend.',
+    href: '/docs/secrets/',
+    link: 'Secrets',
+  },
+  {
+    span: 'span-2',
+    title: 'Less context switching.',
+    text: 'No more digging through notes, Slack messages, or shell history to remember flags and scripts.',
+    href: '/docs/shell/',
+    link: 'The interactive shell',
+  },
+];
+
+const unknown = [
+  { term: 'Ask in plain language', text: 'Tell an agent what to do in your own words, and it works out the steps.' },
+  { term: 'Your AI tools', text: 'Agents run on tools you already use, such as Claude Code, GitHub Copilot, Codex and Gemini CLI.' },
+  { term: 'Assemble your own', text: 'Combine instructions, MCP servers and other agents into an agent, or install a Hub-and-Spoke package.' },
+  { term: 'Only what you give it', text: 'An agent reaches exactly the MCP servers it is built from. Credentials come from your encrypted secrets, never the prompt.' },
+  { term: 'You stay in control', text: 'Your permission policy decides whether each operation asks you first, is denied or is allowed.' },
+  { term: 'Runs like everything else', text: 'Find agents in your bookmarks, run them by name, and schedule them alongside your commands and workflows.' },
+];
 
 const qualities = [
   { term: 'Discoverable', text: 'Agents can understand commands and capabilities.' },
@@ -31,60 +79,21 @@ const plumbing = [
   'Updates',
   'Platform support',
 ];
-
-const audiences = [
-  { term: 'Developers', text: 'A powerful interface to your platform.' },
-  { term: 'Automation', text: 'Your capabilities in scripts, CI/CD and workflows.' },
-  { term: 'AI agents', text: 'Deterministic, executable tools that agents can discover and use.' },
-];
-
-const box = [
-  {
-    span: 'span-3',
-    title: 'Never lose a command again.',
-    text: 'Save the exact commands that worked, and run them instantly whenever you need them.',
-    href: '/docs/commands/',
-    link: 'Saved commands',
-  },
-  {
-    span: 'span-3',
-    title: 'Less context switching.',
-    text: 'No more digging through notes, Slack messages, or shell history to remember flags and scripts.',
-    href: '/docs/shell/',
-    link: 'The interactive shell',
-  },
-  {
-    span: 'span-2',
-    title: 'Secrets stay local.',
-    text: 'Sensitive values are collected by workflows and stored in the local, encrypted secrets store. No account, no sync service, no hosted backend.',
-    href: '/docs/secrets/',
-    link: 'Secrets',
-  },
-  {
-    span: 'span-2',
-    title: 'Automate the boring stuff.',
-    text: 'Turn repetitive setup, deployment, and debugging steps into reusable workflows in seconds.',
-    href: '/docs/workflows/',
-    link: 'Workflows',
-  },
-  {
-    span: 'span-2',
-    title: 'Extend it.',
-    text: 'Add new command groups through plugins built with the BYO SDK, from NuGet.org or your own feed.',
-    href: '/docs/building-a-plugin/',
-    link: 'Building a plugin',
-  },
-];
 ---
 
 <Site
-  title="BYO CLI. Build CLIs for the AI era."
-  description="Turn your software into tools that humans, automation, and AI agents can use. The BYO SDK takes care of the plumbing; the BYO CLI is the reference for what you get."
+  title="BYO CLI. Automate the known. Master the unknown."
+  description="One automation platform combining deterministic execution and AI-powered reasoning to handle the entire spectrum of business processes."
 >
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap">
-      <h1 id="hero-title" class="display">Build CLIs for the AI era.</h1>
-      <p class="subhead">Turn your software into tools that humans, automation, and AI agents can use.</p>
+      <h1 id="hero-title" class="display">
+        <span class="line">Automate the known.</span> <span class="line">Master the unknown.</span>
+      </h1>
+      <p class="subhead">
+        One automation platform combining deterministic execution and AI-powered reasoning to handle the entire spectrum
+        of business processes.
+      </p>
       <div class="actions">
         <a class="btn" href="#install">Install</a>
         <a class="link" href={withBase('/docs/start/')}>Pick a path and start <Chevron /></a>
@@ -108,13 +117,68 @@ const box = [
     </figure>
   </section>
 
-  <section class="section band-alt" aria-labelledby="interface-title">
+  <section class="section band-alt" aria-labelledby="known-title">
     <div class="wrap-wide">
       <div class="section-head">
-        <h2 id="interface-title" class="headline">The CLI is becoming an interface for AI.</h2>
+        <h2 id="known-title" class="headline">Precision where it matters.</h2>
         <p class="subhead">
-          AI agents need reliable, deterministic tools to actually get things done. A good CLI is already designed for
-          what they need.
+          Run the processes you already know exactly as written, every time: by name, as a workflow, on a schedule or
+          in the background.
+        </p>
+      </div>
+      <div class="bento bento-box">
+        {
+          known.map((tile) => (
+            <article class:list={['tile', tile.span]}>
+              <h3>{tile.title}</h3>
+              <p>{tile.text}</p>
+              <div class="tile-links">
+                <a class="link" href={withBase(tile.href)}>
+                  {tile.link} <Chevron />
+                </a>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+      <p class="section-link">
+        <a class="link" href={withBase('/docs/')}>Browse the documentation <Chevron /></a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="unknown-title">
+    <div class="wrap-wide">
+      <div class="section-head">
+        <h2 id="unknown-title" class="headline">Intelligence where it counts.</h2>
+        <p class="subhead">
+          When a task can't be scripted in advance, hand it to an AI agent that reasons through it, with the AI tool you
+          already use.
+        </p>
+      </div>
+      <ul class="qualities">
+        {
+          unknown.map((item) => (
+            <li>
+              <strong>{item.term}</strong>
+              <p>{item.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="section-link">
+        <a class="link" href={withBase('/docs/agents/')}>Learn about AI agents <Chevron /></a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section band-alt" aria-labelledby="tools-title">
+    <div class="wrap-wide">
+      <div class="section-head">
+        <h2 id="tools-title" class="headline">AI is only as reliable as its tools.</h2>
+        <p class="subhead">
+          An agent reasons, but tools do the work, and they have to behave the same way every time. A good CLI is
+          already built for what agents need.
         </p>
       </div>
       <ul class="qualities">
@@ -141,8 +205,8 @@ const box = [
       <div class="section-head">
         <h2 id="plumbing-title" class="headline">Build the capability, not the plumbing.</h2>
         <p class="subhead">
-          Every production-ready CLI has to solve the same problems. The BYO SDK takes care of them so you can focus on
-          what actually matters: your software's capabilities.
+          Bring your own software to the platform with plugins that add commands and agents. The BYO SDK takes care of
+          the problems every production-ready CLI has to solve.
         </p>
       </div>
       <ul class="plumbing" aria-label="What the SDK takes care of">
@@ -154,65 +218,16 @@ const box = [
     </div>
   </section>
 
-  <section class="section band-alt" aria-labelledby="interfaces-title">
-    <div class="wrap-wide">
-      <div class="section-head">
-        <h2 id="interfaces-title" class="headline">One CLI. Multiple interfaces.</h2>
-        <p class="subhead">
-          Instead of building separate experiences for every consumer, create one executable interface that serves them all.
-        </p>
-      </div>
-      <ul class="qualities audiences">
-        {
-          audiences.map((item) => (
-            <li>
-              <strong>{item.term}</strong>
-              <p>{item.text}</p>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="box-title">
-    <div class="wrap-wide">
-      <div class="section-head">
-        <h2 id="box-title" class="headline">What's in the box.</h2>
-        <p class="subhead">
-          The BYO CLI is built with the BYO SDK and is the reference for what you get. It turns messy terminal habits
-          into reliable automation.
-        </p>
-      </div>
-      <div class="bento bento-box">
-        {
-          box.map((tile) => (
-            <article class:list={['tile', 'tile-grey', tile.span]}>
-              <h3>{tile.title}</h3>
-              <p>{tile.text}</p>
-              <div class="tile-links">
-                <a class="link" href={withBase(tile.href)}>
-                  {tile.link} <Chevron />
-                </a>
-              </div>
-            </article>
-          ))
-        }
-      </div>
-      <p class="section-link">
-        <a class="link" href={withBase('/docs/')}>Browse the documentation <Chevron /></a>
-      </p>
-    </div>
-  </section>
-
-  <section class="section band-alt" aria-labelledby="once-title">
+  <section class="section band-alt" aria-labelledby="spectrum-title">
     <div class="wrap statement">
-      <h2 id="once-title" class="headline">Build once. Let humans and AI use it.</h2>
+      <h2 id="spectrum-title" class="headline">
+        <span class="line">One platform.</span> <span class="line">The whole spectrum.</span>
+      </h2>
       <p>
-        The next generation of software won't just be consumed through websites and APIs. It will be executed by people,
-        automated by systems, and orchestrated by AI agents. Build the tools they'll need.
+        Every process sits somewhere between fully known and entirely new. Run the known exactly as written, hand the
+        rest to an agent that reasons through it, and keep your commands, settings and secrets on your own machine.
       </p>
-      <p class="tagline">From API to CLI. From CLI to AI.</p>
+      <p class="tagline">Precision where it matters. Intelligence where it counts.</p>
     </div>
   </section>
 

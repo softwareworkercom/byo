@@ -4,9 +4,11 @@ We are currently looking for testers on **Linux** and **macOS**. If you can help
 
 # BYO CLI
 
-### Build CLIs for the AI Era
+### Automate the known. Master the unknown.
 
-**Turn your software into tools that humans, automation, and AI agents can use.**
+**Precision where it matters. Intelligence where it counts.**
+
+One automation platform combining deterministic execution and AI-powered reasoning to handle the entire spectrum of business processes.
 
 [![CI](https://github.com/softwareworkercom/byo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/softwareworkercom/byo/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-blueviolet)](https://dotnet.microsoft.com/)
@@ -20,17 +22,30 @@ We are currently looking for testers on **Linux** and **macOS**. If you can help
 
 ---
 
-## The way we interact with software is changing
+## Precision where it matters
 
-- **APIs** made software accessible to applications.
-- **CLIs** made software accessible to developers.
-- **AI agents** are making software capabilities accessible through natural language.
+Run the processes you already know exactly as written, every time: by name, as a workflow, on a schedule or in the background.
 
-But agents still need reliable, deterministic tools to actually get things done. That's where the CLI comes in.
+- **Never lose a command again.** Save the exact [commands](docs/commands.md) that worked, and run them by name whenever you need them.
+- **Automate the boring stuff.** Turn repetitive setup, deployment and debugging steps into [workflows](docs/workflows.md) that run in a single invocation.
+- **Runs on its own.** Repeat a command, workflow or agent [on a schedule](docs/schedule.md), or run it [in the background](docs/async.md).
+- **Secrets stay local.** Sensitive values are [encrypted at rest](docs/secrets.md) on your machine and filled in when a command runs. No account, no sync service, no hosted backend.
+- **Less context switching.** No more digging through notes, Slack messages, or shell history to remember flags and scripts.
 
-## The CLI is becoming an interface for AI
+## Intelligence where it counts
 
-A good CLI is already designed for what AI agents need:
+When a task can't be scripted in advance, hand it to an [AI agent](docs/agents.md) that reasons through it, with the AI tool you already use.
+
+- **Ask in plain language.** Tell an agent what to do in your own words, and it works out the steps.
+- **Your AI tools.** Agents run on tools you already use, such as Claude Code, GitHub Copilot, Codex and Gemini CLI, over the [Agent Client Protocol](https://agentclientprotocol.com/).
+- **Assemble your own.** Combine instructions, [MCP servers](docs/mcp.md) and other agents into an agent, or install a Hub-and-Spoke package.
+- **Only what you give it.** An agent reaches exactly the MCP servers it is built from. Credentials come from your encrypted secrets, never the prompt.
+- **You stay in control.** Your permission policy decides whether each operation asks you first, is denied or is allowed.
+- **Runs like everything else.** Find agents in your bookmarks, run them by name, and schedule them alongside your commands and workflows.
+
+## AI is only as reliable as its tools
+
+An agent reasons, but tools do the work, and they have to behave the same way every time. A good CLI is already built for what agents need:
 
 - **Discoverable.** Agents can understand commands and capabilities.
 - **Composable.** Commands can be combined into workflows.
@@ -46,7 +61,7 @@ The CLI isn't going away. It's evolving.
 
 ## Build the capability, not the plumbing
 
-Building a production-ready CLI from scratch means repeatedly solving the same problems:
+Bring your own software to the platform with [plugins](#building-a-plugin) that add commands and agents. Building a production-ready CLI from scratch means repeatedly solving the same problems:
 
 - Authentication
 - Configuration
@@ -59,35 +74,13 @@ Building a production-ready CLI from scratch means repeatedly solving the same p
 - Updates
 - Platform support
 
-The BYO SDK takes care of the infrastructure so you can focus on what actually matters: **your software's capabilities.**
+The BYO SDK takes care of the infrastructure so you can focus on what actually matters: **your software's capabilities.** The `byo` CLI is itself built with the SDK, and is the reference for what you get.
 
-## One CLI. Multiple interfaces.
+## One platform. The whole spectrum.
 
-Build your CLI once and expose it to:
+Every process sits somewhere between fully known and entirely new. Run the known exactly as written, hand the rest to an agent that reasons through it, and keep your commands, settings and secrets on your own machine.
 
-| | Audience | What it gets |
-| --- | --- | --- |
-| 👨‍💻 | **Developers** | A powerful interface to your platform. |
-| ⚙️ | **Automation** | Your capabilities in scripts, CI/CD and workflows. |
-| 🤖 | **AI Agents** | Deterministic, executable tools that agents can discover and use. |
-
-```text
-            Your Software
-                 ▼
-              CLI SDK
-                 ▼
-   Humans   Automation   AI Agents
-```
-
-Instead of building separate experiences for every consumer, create one executable interface that serves them all.
-
-## Build once. Let humans and AI use it.
-
-The next generation of software won't just be consumed through websites and APIs. It will be executed by people, automated by systems, and orchestrated by AI agents.
-
-Build the tools they'll need. **Build your CLI with BYO.**
-
-*From API to CLI. From CLI to AI.*
+*Precision where it matters. Intelligence where it counts.*
 
 ---
 
@@ -114,16 +107,6 @@ Then run:
 ```bash
 byo --help
 ```
-
-## What's in the box
-
-The `byo` CLI is built with the BYO SDK and is the reference for what you get. It helps you save repeatable commands, organize local settings, and turn messy terminal habits into reliable automation.
-
-- **Never lose a command again.** Save the exact commands that worked, and run them instantly whenever you need them.
-- **Less context switching.** No more digging through notes, Slack messages, or shell history to remember flags and scripts.
-- **Secrets stay local.** Sensitive values are collected by workflows and stored in the local, encrypted secrets store. No account, no sync service, no hosted backend.
-- **Automate the boring stuff.** Turn repetitive setup, deployment, and debugging steps into reusable workflows in seconds.
-- **Extend it.** Add new command groups through NuGet plugins built against `BYO.SDK`. See [Building a plugin](#building-a-plugin).
 
 ## Building a plugin
 

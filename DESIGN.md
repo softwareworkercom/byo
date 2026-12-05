@@ -312,7 +312,7 @@ byocli.com is a product page for a command-line tool, built the way a hardware p
 
 The treatment is quiet and exact. Inter carries everything a person reads; Geist Mono carries the three places a person would type, the install one-liner, the grammar line on the docs index and the documentation's code, with syntax colouring switched off so a command is one colour; the one exception is the hero's shell replay, a PowerShell window on Windows set in the terminal's own face and colours. The brand navy is the only colour that acts: buttons, links, the current docs page, the selection highlight, the focus halo. The brand green survives only in the logo and as the prompt of the install command, where it reads as the terminal's own colour rather than as a brand accent. Surfaces are pills, 28px tiles and an 8px window frame; there are no gradients in type or fills, no eyebrows above headlines, no card rows with icons and no metaphor world.
 
-Density is generous between ideas and tight inside a component. Sections pad 72 to 128px, a section head sits centred at 760px, and the bento's five grey tiles on the white band vary in width (3+3, then 2+2+2 of 6 columns) so a row reads as a composed spread rather than a grid of equals. The documentation takes a reference-manual register: a plain-text left rail with the current page in navy, a white reading column, light grey code blocks with dark text, hairline tables. The not-found page borrows the landing page's section head and actions row and nothing else. The direction is the category standard executed at the highest grade; the earlier pegboard metaphor world was rejected and nothing of it carries over.
+Density is generous between ideas and tight inside a component. Sections pad 72 to 128px, a section head sits centred at 760px, and the bento's five white tiles on the grey band vary in width (3+3, then 2+2+2 of 6 columns) so a row reads as a composed spread rather than a grid of equals. The documentation takes a reference-manual register: a plain-text left rail with the current page in navy, a white reading column, light grey code blocks with dark text, hairline tables. The not-found page borrows the landing page's section head and actions row and nothing else. The direction is the category standard executed at the highest grade; the earlier pegboard metaphor world was rejected and nothing of it carries over.
 
 **Key Characteristics:**
 - White ground with alternating pale grey bands and one black install band; each band carries exactly one headline and one idea, and ends in one link into the docs.
@@ -370,7 +370,7 @@ Both families are self-hosted through fontsource packages imported in the site l
 **Character:** One sans at three weights (600 for anything that heads, 400 for anything that explains, 500 for button labels, segmented tabs, the flow pills and the tagline) with tracking that tightens as size grows, from -0.012em in body to -0.03em at display. The monospace is the product's own voice and is set exactly as a terminal would set it: no tracking, no ligatures, one colour, one size.
 
 ### Hierarchy
-- **Display** (600, clamp(2.75rem, 2rem + 3.3vw, 5rem), 1.05, -0.03em): The hero headline only, centred, max 14ch. Sentence case with a full stop.
+- **Display** (600, clamp(2.75rem, 2rem + 3.3vw, 5rem), 1.05, -0.03em): The hero headline only, centred, max 20ch. Sentence case with a full stop; a headline of two short sentences sets one to a line (`line` spans), wrapping within a line only on narrow screens.
 - **Headline** (600, clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem), 1.08, -0.028em): The one headline each section band carries, centred in a section head; max 18ch in the statement band. Also the docs index h1 and the not-found page's h1.
 - **Subhead** (400, clamp(1.3125rem, 1.1rem + 0.7vw, 1.75rem), 1.25, -0.014em, `ink-secondary`): The explanation under a display or headline, max 48ch, centred, three lines or fewer on desktop.
 - **Title** (600, 1.5rem, 1.17, -0.022em): Bento tile headings and the terms of a term list.
@@ -403,11 +403,11 @@ Each band opens with a centred section head at max 760px: headline, subhead at m
 
 The hero is its own rhythm: clamp(40px, 4.5vw, 72px) above the display, 20px to the subhead, 32px to the actions row (16px by 28px gaps), then clamp(40px, 4vw, 56px) to the flow figure, with clamp(64px, 8vw, 112px) below. The figure is a centred column: a pill, a 28px hairline, the 560px frame, a 20px stem, a 1px bar spanning the centres of the outer branches, 28px hairlines and a 3-column row of pills at 640px with 12px gaps (8px under 734px). The stack fits a 1280x800 viewport with the three audience pills sitting at the fold.
 
-The bento is a 6-column grid with 16px gaps; the five tiles span 3, 3, 2, 2 and 2 so the rows read 3+3 over 2+2+2. Inside a tile content is a column with 12px gaps and the link row is pushed to the tile floor with `margin-top: auto` so a row of unequal tiles lines up. The term list is a 3-column grid at 40px by 48px gaps; its `audiences` variant narrows to the 980px container. The pill list wraps at max 780px with 8px gaps. The note and the closing line sit clamp(40px, 5vw, 56px) and clamp(40px, 5vw, 64px) under the list they follow.
+The bento is a 6-column grid with 16px gaps; the five tiles span 3, 3, 2, 2 and 2 so the rows read 3+3 over 2+2+2. Inside a tile content is a column with 12px gaps and the link row is pushed to the tile floor with `margin-top: auto` so a row of unequal tiles lines up. The term list is a 3-column grid at 40px by 48px gaps. The pill list wraps at max 780px with 8px gaps. The note and the closing line sit clamp(40px, 5vw, 56px) and clamp(40px, 5vw, 64px) under the list they follow.
 
 The docs grid is a 240px sticky rail (top 72px, 24px between groups, 4px between links) beside an article at max 640px, with a clamp(32px, 5vw, 72px) gap and 48px/112px block padding. The docs index is an auto-fit grid of 280px-minimum columns with 40px by 48px gaps.
 
-Three breakpoints step the page down. At 1068px (tablet) the containers drop to 692px and 980px; the bento becomes two equal columns with the 3- and 2-span tiles one column each and the last tile full width; the term list drops to two columns while `audiences` keeps its three; the docs rail narrows to 200px. At 734px (phone) the gutter drops to 16px; the nav links close to 18px gaps and Build a plugin is hidden; the hero subhead loses its 48ch cap; the flow pills shrink to 38px at 0.875rem with 0 by 12px padding and the branch row gap to 8px; the bento, term list and audiences become one column; tiles round at 20px; the command panel stacks at 16px padding; the docs rail becomes a horizontally scrolling row of groups above the article. At 374px (narrow phone) the three branch pills become a centred wrapping flex row at 8px gaps with the bar and the branch drops hidden, leaving the stem, so nothing overflows its column; the nav tightens to 12px and 14px gaps and the brand never wraps.
+Three breakpoints step the page down. At 1068px (tablet) the containers drop to 692px and 980px; the bento becomes two equal columns with the 3- and 2-span tiles one column each and the last tile full width; the term list drops to two columns; the docs rail narrows to 200px. At 734px (phone) the gutter drops to 16px; the nav links close to 18px gaps and Build a plugin is hidden; the hero subhead loses its 48ch cap; the flow pills shrink to 38px at 0.875rem with 0 by 12px padding and the branch row gap to 8px; the bento and term list become one column; tiles round at 20px; the command panel stacks at 16px padding; the docs rail becomes a horizontally scrolling row of groups above the article. At 374px (narrow phone) the three branch pills become a centred wrapping flex row at 8px gaps with the bar and the branch drops hidden, leaving the stem, so nothing overflows its column; the nav tightens to 12px and 14px gaps and the brand never wraps.
 
 Spacing steps as reused: 4, 8, 12, 16, 20, 22, 24, 28, 32, 40, 48, 56, 64px, with the three clamps above for tile padding, section-head margin and section padding.
 
@@ -470,14 +470,14 @@ The hero's product shot: your software becomes a CLI built with BYO, used by dev
 
 ### Bento tile
 - **Corner Style:** 28px (20px under 734px).
-- **Background:** `band-grey` on the white band (`tile-grey`), as shipped in What's in the box; white when a tile sits on a grey band. No border.
+- **Background:** white on a grey band, as shipped under "Precision where it matters."; `band-grey` (`tile-grey`) when a tile sits on a white band. No border.
 - **Shadow Strategy:** None (The Flat Tile Rule).
 - **Internal Padding:** clamp(28px, 3vw, 40px); content column with 12px gaps.
 - **Content:** Title at 1.5rem 600 as a sentence with a full stop, paragraph in `ink-secondary`, then a link row (8px by 24px gaps, 8px above) pushed to the tile floor with `margin-top: auto`, holding one text link into the docs.
 - **Responsive:** Spans 3, 3, 2, 2, 2 of six columns; at 1068px every 3- and 2-span tile takes one of two columns and the last tile takes both; at 734px one column.
 
 ### Term list
-Bold terms with one grey line each and no boxes (`qualities`): a 3-column grid at 40px by 48px gaps; each item a Title over a body paragraph in `ink-secondary`, 8px apart. Two columns under 1068px, one under 734px. The `audiences` variant is centred at the 980px container and keeps three columns down to 734px. Carries what agents need from a CLI and the three audiences.
+Bold terms with one grey line each and no boxes (`qualities`): a 3-column grid at 40px by 48px gaps; each item a Title over a body paragraph in `ink-secondary`, 8px apart. Two columns under 1068px, one under 734px. Carries what AI agents do for you and what agents need from a CLI.
 
 ### Pill list
 Plain words as 1px `hairline` pills (`plumbing`): 8px by 16px padding, 0.9375rem in `ink-secondary` at -0.006em, centred in a wrapping row at max 780px with 8px gaps. No fill, no state, no icon. Carries the problems the SDK takes care of.
@@ -489,7 +489,7 @@ The argument that follows a term list (`note`): one short paragraph in the State
 One sentence in the Closing style (`closing`), centred, clamp(40px, 5vw, 64px) below what precedes it; the band's last word.
 
 ### Statement
-A band of type alone (`statement`): centred Headline at max 18ch, one Statement paragraph, one tagline, 24px apart. Used once, for "Build once. Let humans and AI use it."
+A band of type alone (`statement`): centred Headline at max 18ch, one Statement paragraph, one tagline, 24px apart. Used once, for "One platform. The whole spectrum.", its headline set one sentence to a line and its tagline balanced.
 
 ### Track card
 A tile that is a link (`track-card`): grey on white, 28px corners, a Title in `ink`, one grey line, and a text link row pushed to the tile floor. The whole tile is the target; hover darkens the grey by one step (#ececf0) over 0.2s and nudges the chevron, with no lift, border or shadow. Two of them open the Start page, one per first-run path.

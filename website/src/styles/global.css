@@ -97,6 +97,11 @@ h4 {
   text-wrap: balance;
 }
 
+/* A headline made of two short sentences sets one to a line, wrapping within a line only when it must. */
+.line {
+  display: block;
+}
+
 p {
   margin: 0;
 }
@@ -369,7 +374,7 @@ pre {
 }
 
 .hero .display {
-  max-width: 14ch;
+  max-width: 20ch;
   margin-inline: auto;
 }
 
@@ -828,7 +833,7 @@ pre {
   scrollbar-color: var(--hairline) transparent;
 }
 
-/* Qualities and audiences: terms with one line each, no boxes. ------------------------------ */
+/* Qualities: terms with one line each, no boxes. -------------------------------------------- */
 
 .qualities {
   display: grid;
@@ -854,11 +859,6 @@ pre {
 
 .qualities p {
   color: var(--fg-secondary);
-}
-
-.audiences {
-  max-width: var(--content);
-  margin-inline: auto;
 }
 
 /* The argument that follows a list: Statement type, a little wider, its lead in ink. */
@@ -932,6 +932,7 @@ pre {
   color: var(--fg);
   font-weight: 500;
   font-size: 1.0625rem;
+  text-wrap: balance;
 }
 
 /* Install band. ----------------------------------------------------------------------------- */
@@ -1525,10 +1526,6 @@ pre {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .audiences {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .docs {
     grid-template-columns: 200px minmax(0, 1fr);
   }
@@ -1572,8 +1569,7 @@ pre {
   }
 
   .bento,
-  .qualities,
-  .audiences {
+  .qualities {
     grid-template-columns: minmax(0, 1fr);
   }
 

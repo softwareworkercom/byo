@@ -366,6 +366,7 @@ becomes a measured bottleneck.
 | Slow first launch | Single-file extraction | Set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to a fast local disk. |
 | Trim warning broke a feature | Reflection over a trimmed assembly | Keep `TrimMode=partial`. If it persists, add `[DynamicDependency]` or a `TrimmerRootAssembly`. |
 | Release workflow failed on `osx-x64` | macOS-13 runner deprecation | Update the matrix `os:` for `osx-x64`, or drop the RID in favor of Apple Silicon + Rosetta. |
+| A test passes on Windows but fails on macOS, expecting `/var/...` and getting `/private/var/...` | The macOS temp folder sits behind a symlink (`/var` → `/private/var`), and a child process reports its working directory with the link resolved | Put the folders a test starts processes in under `TemporaryStorageScope.Root`, which has its links resolved, not under `Path.GetTempPath()`. |
 
 ---
 

@@ -353,7 +353,7 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "The hero headline only, centred, max 14ch, sentence case with a full stop."
+        "purpose": "The hero headline only, centred, max 20ch, sentence case with a full stop; two short sentences set one to a line."
       },
       "headline": {
         "displayName": "Headline",
@@ -471,12 +471,12 @@
       {
         "name": "tablet",
         "value": "1068px",
-        "purpose": "Containers drop to 692px and 980px; bento to two columns with .span-2 and .span-3 at span 1 and .span-4, .span-6 and the last box tile at span 2; term list to two columns, audiences stay three; docs rail to 200px."
+        "purpose": "Containers drop to 692px and 980px; bento to two columns with .span-2 and .span-3 at span 1 and .span-4, .span-6 and the last box tile at span 2; term list to two columns; docs rail to 200px."
       },
       {
         "name": "phone",
         "value": "734px",
-        "purpose": "Gutter 16px; nav links 18px apart with Build a plugin hidden; bento, term list and audiences to one column; tiles 20px radius; flow pills 38px at 0.875rem with 0 12px padding; flow gap 8px; command panel stacks at 16px padding; docs rail becomes a horizontal strip."
+        "purpose": "Gutter 16px; nav links 18px apart with Build a plugin hidden; bento and term list to one column; tiles 20px radius; flow pills 38px at 0.875rem with 0 12px padding; flow gap 8px; command panel stacks at 16px padding; docs rail becomes a horizontal strip."
       },
       {
         "name": "narrow-phone",
@@ -498,7 +498,7 @@
       "actions": "flex wrap, centred, gap 16px 28px, margin-top 32px; hero and 404",
       "hero": "padding clamp(40px, 4.5vw, 72px) / clamp(64px, 8vw, 112px); flow figure margin-top clamp(40px, 4vw, 56px); frame min(100%, 560px); branch row min(100%, 640px), 3 columns, gap 12px; connectors 28px, stem 20px",
       "bento": "repeat(6, minmax(0, 1fr)) gap 16px; spans 3, 3, 2, 2, 2; .bento-box .tile > .tile-links margin-top auto",
-      "termList": "repeat(3, minmax(0, 1fr)) gap 40px 48px; .audiences max-width 980px",
+      "termList": "repeat(3, minmax(0, 1fr)) gap 40px 48px",
       "note": "max-width 58ch, margin-top clamp(40px, 5vw, 56px)",
       "closing": "margin-top clamp(40px, 5vw, 64px)",
       "pillList": "flex wrap, gap 8px, max-width 780px",
@@ -581,7 +581,7 @@
       "name": "Bento Tile",
       "kind": "card",
       "refersTo": "tile-grey",
-      "description": "Flat band-grey tile on the white band, 28px radius, no border, no shadow, no hover. Sentence-case title, grey paragraph, then one text link pushed to the tile floor.",
+      "description": "Flat white tile on the grey band (band-grey on a white band), 28px radius, no border, no shadow, no hover. Sentence-case title, grey paragraph, then one text link pushed to the tile floor.",
       "html": "<article class=\"ds-tile\"><h3>Never lose a command again.</h3><p>Save the exact commands that worked, and run them instantly whenever you need them.</p><div class=\"ds-tile-links\"><a class=\"ds-tile-link\" href=\"#\">Saved commands <svg viewBox=\"0 0 8 13\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M1.5 1.5 6.5 6.5 1.5 11.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></a></div></article>",
       "css": ".ds-tile { display: flex; flex-direction: column; gap: 12px; padding: clamp(28px, 3vw, 40px); background: var(--bg-alt, #f5f5f7); border-radius: 28px; min-width: 0; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--fg, #1d1d1f); } .ds-tile h3 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.17; letter-spacing: -0.022em; } .ds-tile p { margin: 0; font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; color: var(--fg-secondary, #6e6e73); } .ds-tile-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: auto; padding-top: 8px; } .ds-tile-link { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: var(--accent, #203b58); font-size: 1.0625rem; text-decoration: none; } .ds-tile-link svg { width: 8px; height: 13px; flex: none; transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-tile-link:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; } .ds-tile-link:hover svg { transform: translateX(2px); } .ds-tile-link:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; } @media (max-width: 734px) { .ds-tile { border-radius: 20px; } }"
     },
@@ -589,7 +589,7 @@
       "name": "Term List",
       "kind": "custom",
       "refersTo": "tile",
-      "description": "Bold terms with one grey line each and no boxes; a 3-column grid at 40px by 48px gaps, two columns under 1068px, one under 734px. Carries what agents need from a CLI and the three audiences.",
+      "description": "Bold terms with one grey line each and no boxes; a 3-column grid at 40px by 48px gaps, two columns under 1068px, one under 734px. Carries what AI agents do for you and what agents need from a CLI.",
       "html": "<ul class=\"ds-terms\"><li><strong>Discoverable</strong><p>Agents can understand commands and capabilities.</p></li><li><strong>Composable</strong><p>Commands can be combined into workflows.</p></li><li><strong>Automatable</strong><p>CLIs work naturally with scripts, CI/CD and automation.</p></li></ul>",
       "css": ".ds-terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 48px; margin: 0; padding: 0; list-style: none; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-terms li { display: grid; gap: 8px; align-content: start; } .ds-terms strong { font-size: 1.5rem; font-weight: 600; line-height: 1.17; letter-spacing: -0.022em; color: var(--fg, #1d1d1f); } .ds-terms p { margin: 0; font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; color: var(--fg-secondary, #6e6e73); } @media (max-width: 1068px) { .ds-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 734px) { .ds-terms { grid-template-columns: minmax(0, 1fr); } }"
     },
@@ -622,7 +622,7 @@
       "kind": "custom",
       "refersTo": "tile",
       "description": "A band of type alone: centred headline at max 18ch, one paragraph at max 46ch in ink-secondary, one tagline at 1.0625rem 500; 24px apart.",
-      "html": "<div class=\"ds-statement\"><h2>Build once. Let humans and AI use it.</h2><p>The next generation of software won't just be consumed through websites and APIs. It will be executed by people, automated by systems, and orchestrated by AI agents. Build the tools they'll need.</p><p class=\"ds-tagline\">From API to CLI. From CLI to AI.</p></div>",
+      "html": "<div class=\"ds-statement\"><h2>One platform. The whole spectrum.</h2><p>Every process sits somewhere between fully known and entirely new. Run the known exactly as written, hand the rest to an agent that reasons through it, and keep your commands, settings and secrets on your own machine.</p><p class=\"ds-tagline\">Precision where it matters. Intelligence where it counts.</p></div>",
       "css": ".ds-statement { display: grid; gap: 24px; justify-items: center; text-align: center; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--fg, #1d1d1f); } .ds-statement h2 { margin: 0; max-width: 18ch; font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.028em; text-wrap: balance; } .ds-statement p { margin: 0; max-width: 46ch; font-size: clamp(1.1875rem, 1rem + 0.6vw, 1.5rem); line-height: 1.35; letter-spacing: -0.014em; color: var(--fg-secondary, #6e6e73); } .ds-statement .ds-tagline { font-size: 1.0625rem; font-weight: 500; color: var(--fg, #1d1d1f); }"
     },
     {
@@ -676,7 +676,7 @@
   ],
   "narrative": {
     "northStar": "The Showroom",
-    "overview": "byocli.com is a product page for a command-line tool, built the way a hardware product page is built. The ground is white, broken into bands of white and pale grey with one black band at the end for getting started. Each band holds one idea: a large sentence-case headline that ends in a full stop, a one-line grey subhead, and then the idea itself carried by words set in a grid, a row of pills, flat tiles or a single paragraph of large type. The landing page is marketing only: it shows no commands, code, transcripts or file lists, and every section ends in one link into the documentation that holds the detail. The product shot is the hero's flow figure: your software, a dark window-shaped frame that stands for the CLI, and the three audiences it serves. That frame is the one dark object on the light page and the one thing lit like a product on a showroom floor, with a single soft shadow under it and nothing else casting one.\n\nThe treatment is quiet and exact. Inter carries everything a person reads; Geist Mono carries the three places a person would type, the install one-liner, the grammar line on the docs index and the documentation's code, with syntax colouring switched off so a command is one colour. The brand navy is the only colour that acts: buttons, links, the current docs page, the selection highlight, the focus halo. The brand green survives only in the logo and as the prompt of the install command, where it reads as the terminal's own colour rather than as a brand accent. Surfaces are pills, 28px tiles and a 14px window frame; there are no gradients in type or fills, no eyebrows above headlines, no card rows with icons and no metaphor world.\n\nDensity is generous between ideas and tight inside a component. Sections pad 72 to 128px, a section head sits centred at 760px, and the bento's five grey tiles on the white band vary in width (3+3, then 2+2+2 of 6 columns) so a row reads as a composed spread rather than a grid of equals. The documentation takes a reference-manual register: a plain-text left rail with the current page in navy, a white reading column, light grey code blocks with dark text, hairline tables. The not-found page borrows the landing page's section head and actions row and nothing else. The direction is the category standard executed at the highest grade; the earlier pegboard metaphor world was rejected and nothing of it carries over.",
+    "overview": "byocli.com is a product page for a command-line tool, built the way a hardware product page is built. The ground is white, broken into bands of white and pale grey with one black band at the end for getting started. Each band holds one idea: a large sentence-case headline that ends in a full stop, a one-line grey subhead, and then the idea itself carried by words set in a grid, a row of pills, flat tiles or a single paragraph of large type. The landing page is marketing only: it shows no commands, code, transcripts or file lists, and every section ends in one link into the documentation that holds the detail. The product shot is the hero's flow figure: your software, a dark window-shaped frame that stands for the CLI, and the three audiences it serves. That frame is the one dark object on the light page and the one thing lit like a product on a showroom floor, with a single soft shadow under it and nothing else casting one.\n\nThe treatment is quiet and exact. Inter carries everything a person reads; Geist Mono carries the three places a person would type, the install one-liner, the grammar line on the docs index and the documentation's code, with syntax colouring switched off so a command is one colour. The brand navy is the only colour that acts: buttons, links, the current docs page, the selection highlight, the focus halo. The brand green survives only in the logo and as the prompt of the install command, where it reads as the terminal's own colour rather than as a brand accent. Surfaces are pills, 28px tiles and a 14px window frame; there are no gradients in type or fills, no eyebrows above headlines, no card rows with icons and no metaphor world.\n\nDensity is generous between ideas and tight inside a component. Sections pad 72 to 128px, a section head sits centred at 760px, and the bento's five white tiles on the grey band vary in width (3+3, then 2+2+2 of 6 columns) so a row reads as a composed spread rather than a grid of equals. The documentation takes a reference-manual register: a plain-text left rail with the current page in navy, a white reading column, light grey code blocks with dark text, hairline tables. The not-found page borrows the landing page's section head and actions row and nothing else. The direction is the category standard executed at the highest grade; the earlier pegboard metaphor world was rejected and nothing of it carries over.",
     "keyCharacteristics": [
       "White ground with alternating pale grey bands and one black install band; each band carries exactly one headline and one idea, and ends in one link into the docs.",
       "The product is shown once, as the hero's flow figure: hairline pills and a dark window-shaped frame joined by 1px hairlines; the frame is the only dark object and the only shadow on the page.",

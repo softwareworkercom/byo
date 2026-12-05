@@ -22,7 +22,7 @@ The product being marketed is a terminal CLI (.NET 10, `byo`); this repository's
 
 ## Product Purpose
 
-BYO CLI turns ad-hoc terminal habits into saved, runnable, shareable automation. It lets a developer save shell commands by name, group them into multi-step workflows, keep configuration as settings, and collect sensitive values into a locally encrypted secrets store — then run any of it by name, on a schedule, or in the background.
+BYO CLI is one automation platform for both kinds of work in a process: deterministic execution for the steps that are known, and AI-powered reasoning for the ones that are not. It lets a developer save shell commands by name, group them into multi-step workflows, keep configuration as settings, and collect sensitive values into a locally encrypted secrets store — then run any of it by name, on a schedule, or in the background — and hand a task no saved command covers to an AI agent that reasons through it.
 
 Success is a developer who stops looking things up: the command they need is already saved, and the workflow they used to run by hand is one invocation.
 
@@ -30,7 +30,15 @@ The site's job is to make that shift legible to someone who has never heard of B
 
 ## Positioning
 
-The mechanism a neighbouring product could not truthfully copy: **everything stays local and inspectable.** Commands, settings, workflows, and secrets live as plain JSON in `~/byo` (`%USERPROFILE%\byo` on Windows), with secrets encrypted at rest. There is no account, no sync service, no hosted backend. This is a deliberate position, not a missing feature — it is why secrets can be collected by a workflow step at all.
+**The cornerstone, set by the user on 2026-12-05.** Every marketing surface (the landing page and the README) is built around these three lines, in this order:
+
+> Automate the Known. Master the Unknown.
+> Precision where it matters. Intelligence where it counts.
+> One automation platform combining deterministic execution and AI-powered reasoning to handle the entire spectrum of business processes.
+
+The known is deterministic execution: saved commands, workflows, schedules, background runs, settings and secrets, run exactly as written every time. The unknown is AI-powered reasoning: agents asked to do a task with `--task`, running on the user's own AI coding tool over ACP. On the site, headlines set the first line in sentence case ("Automate the known. Master the unknown.") under the pinned visual direction; the README follows suit.
+
+The mechanism a neighbouring product could not truthfully copy: **everything stays local and inspectable.** Commands, settings, workflows, and secrets live as plain JSON in `~/byo` (`%USERPROFILE%\byo` on Windows), with secrets encrypted at rest. There is no account, no sync service, no hosted backend. This is a deliberate position, not a missing feature — it is why secrets can be collected by a workflow step at all. The claim covers BYO's own data, not agent runs: an agent's prompt, instructions and tool results go to its AI provider, so copy must never say an agent run stays on the machine.
 
 The second differentiator: **workflows compose saved commands, and the whole thing extends through NuGet plugins.** A workflow step can display a message, prompt for a secret, or execute a saved command; token replacement (`{{Key}}`) resolves settings and secrets at run time. Plugins published as `BYO.Plugin.*` packages add new command groups to the CLI itself.
 
@@ -79,7 +87,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 - **Company:** Software Worker (`softwareworkercom` on GitHub and NuGet). Author: Leandro Monaco.
 - **Domain:** `www.byocli.com`. No live site exists yet, so nothing visual carries over.
 - **Existing assets:** [docs/Images/byo-logo.png](docs/Images/byo-logo.png) and [docs/Images/byo-icon.png](docs/Images/byo-icon.png). These are the only committed brand marks; the icon already ships as the NuGet package icon across all three projects.
-- **Voice, as written today:** direct, second-person, benefit-first, and short. "Never lose a command again." "Secrets stay local." Developer-to-developer, not marketing-to-buyer. The visual direction and the landing page scope are pinned below.
+- **Voice, as written today:** direct, second-person, benefit-first, and short. "Automate the known. Master the unknown." "Never lose a command again." "Secrets stay local." Developer-to-developer, not marketing-to-buyer. The visual direction and the landing page scope are pinned below.
 - **Visual direction, pinned by the user on 2026-10-06:** the category standard executed at Apple grade. The apple.com product page sets the bar, with Raycast, Warp, Linear and Vercel as supporting references: light ground, large sentence-case headlines, one accent (the brand navy), pill buttons, bento tiles and a window-shaped frame standing for the CLI. This replaced an earlier pegboard metaphor world, which the user rejected. The reference sites are the user's own bar for quality and stay in this file only: DESIGN.md, the stylesheet comments and the site copy never name Apple or any other company's website (user ruling, 2026-10-06).
 - **Landing page scope, set by the user on 2026-10-06:** marketing only. No commands, code, transcripts or file lists on the landing page; every section points to the documentation page that holds the detail. The install one-liner stays as the call to action. One exception, added by the user the same day: the hero frame is a typeable demo of the interactive shell, which prints only what the CLI itself prints. Technical detail belongs in the docs.
 
