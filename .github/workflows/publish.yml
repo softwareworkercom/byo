@@ -7,9 +7,10 @@ name: Publish NuGet packages
 # - Run the workflow manually from main with "release" checked to publish the stable version in version.json,
 #   such as 0.47.0. A version that is already on nuget.org is skipped.
 #
-# Setup (once): signed in to nuget.org as softwareworkercom, a Trusted Publishing policy for repository owner
-# "softwareworkercom", repository "byo", workflow file "publish.yml" and environment "production". The publish
-# job's environment below must match the policy's exactly, or nuget.org rejects the token exchange (HTTP 401).
+# Setup (once): a nuget.org Trusted Publishing policy owned by softwareworkercom for repository owner
+# "softwareworkercom", repository "byo", workflow file "publish.yml" and environment "production", and a
+# NUGET_USER repository variable holding the profile name of the nuget.org account that created the policy.
+# The publish job's environment below must match the policy's exactly, or the token exchange fails (HTTP 401).
 # See docs/release-and-distribution.md, "Publishing the NuGet packages".
 
 on:
@@ -95,15 +96,23 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # NuGet/login must name the nuget.org account that created the Trusted Publishing policy, not the policy's
+      # owner: the packages belong to the softwareworkercom organization, so this is a member's own profile name.
+      - name: Check the nuget.org account
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_USER" ]; then
+            echo "::error title=NUGET_USER is not set::Set the NUGET_USER repository variable (Settings > Secrets and variables > Actions > Variables) to the nuget.org profile name of the account that created the Trusted Publishing policy, then re-run this job."
+            exit 1
+          fi
+
       # The temporary key lasts an hour and is single-use per token, so it is requested right before the push.
       - name: NuGet login (OIDC to temporary API key)
         id: login
         uses: NuGet/login@v1
         with:
-          # The nuget.org profile name (not an email address) of the account that owns the packages and the
-          # Trusted Publishing policy. It is public on the package pages, so it needs no secret; set a NUGET_USER
-          # repository variable only to publish as a different account.
-          user: ${{ vars.NUGET_USER || 'softwareworkercom' }}
+          user: ${{ vars.NUGET_USER }} # a profile name, not an email address; not secret, so a variable
 
       - name: Push to nuget.org
         run: >-
