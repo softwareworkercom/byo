@@ -2,7 +2,7 @@
 
 A plugin is a NuGet package that adds your own command groups to `byo`. You write command handlers against `BYO.SDK`; command parsing, parameter binding, settings, secrets, token replacement and output are already done. `byo` discovers the handlers at startup, so your commands appear in `byo --help` alongside the built-in ones and work in the interactive shell, in scripts and in CI like any other command.
 
-> **Scope:** the SDK gives you the command model, parameter binding, and the services below. The command-line host is the `byo` CLI itself, so today you extend `byo` rather than producing a separate standalone executable.
+> **Scope:** the SDK gives you the command model, parameter binding, and the services below. The command-line host is the `byo` CLI itself, so today you extend `byo` rather than producing a separate standalone executable. A plugin can also ship AI agents that users run with `byo run --target agent`; see [Building an agent plugin](building-an-agent-plugin.md).
 
 ## Table of Contents
 
@@ -33,7 +33,7 @@ Create a class library whose name starts with `BYO.Plugin.` and reference the `B
 ```bash
 dotnet new classlib -n BYO.Plugin.Weather
 cd BYO.Plugin.Weather
-dotnet add package BYO.SDK --version 0.46.0
+dotnet add package BYO.SDK --version 0.47.0
 ```
 
 The `BYO.Plugin.` prefix is required: it is how `byo` tells plugin assemblies apart from their dependencies. The project file in [Packaging and distribution](#packaging-and-distribution) shows the resulting settings.
@@ -217,7 +217,7 @@ These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the bu
 | `CommandService` / `WorkflowService` | Reading and running the user's saved commands and workflows |
 | `RestService` | Declarative HTTP clients defined as interfaces with attributes |
 | `McpService` | Connecting to MCP servers, discovering tools, and calling them with authentication from Secrets — see [MCP](mcp.md#connecting-to-mcp-tools) |
-| `AgentService` | Installing AI agents, including Hub-and-Spoke packages, composed from a runtime, instructions, MCP servers, and a base agent, which users run with `byo run --target agent` — see [Installing agents from the SDK](agents.md#installing-agents-from-the-sdk) |
+| `AgentService` | Installing AI agents, including Hub-and-Spoke packages, composed from a runtime, instructions, MCP servers, and a base agent; to ship agents with your plugin, implement `IAgentProvider` instead (see [Building an agent plugin](building-an-agent-plugin.md)), which users run with `byo run --target agent` — see [Installing agents from the SDK](agents.md#installing-agents-from-the-sdk) |
 | `ResilienceService` | Retry, timeout, and circuit-breaker policies around calls you make |
 | `ExportService` | Writing `DataTable` results to a timestamped JSON file — see [ExportService](sdk-export-service.md) |
 
@@ -238,7 +238,7 @@ A plugin is an ordinary NuGet package with two hard requirements:
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="BYO.SDK" Version="0.46.0" />
+  <PackageReference Include="BYO.SDK" Version="0.47.0" />
 </ItemGroup>
 ```
 

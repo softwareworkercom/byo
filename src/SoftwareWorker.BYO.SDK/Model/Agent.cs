@@ -52,6 +52,14 @@ namespace SoftwareWorker.BYO.SDK.Model
         [JsonIgnore]
         public string? DirectoryPath { get; set; }
 
+        /// <summary>
+        /// The plugin assembly that registered the agent through an <c>IAgentProvider</c>, or null for an agent installed in
+        /// agents.json. Plugin agents cannot be deleted; uninstall the plugin, or install an agent with the same name to
+        /// override one.
+        /// </summary>
+        [JsonIgnore]
+        public string? Plugin { get; internal set; }
+
         /// <summary>Stored marker for a packaged agent, so a missing package folder is reported instead of ignored.</summary>
         [JsonInclude]
         [JsonPropertyName("package")]

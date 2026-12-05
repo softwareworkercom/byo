@@ -63,9 +63,8 @@ Typical output from the agent should include:
 byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
 byo agents model list --tool claude
 byo agents set --path ".github/agents/code-reviewer-agent" --bookmark "Review" --tool claude --model sonnet --mcpservers github
-byo settings set --key System:Agents:code-reviewer-agent:Prompt --value "Review the current branch."
 byo agents list
-byo run --target agent --bookmark "Review" --name code-reviewer-agent
+byo run --target agent --bookmark "Review" --name code-reviewer-agent --task "Review the current branch."
 ```
 
 See also: [AI Agents](agents.md), [MCP](mcp.md), and [run](run.md).

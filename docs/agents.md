@@ -2,7 +2,7 @@
 
 An AI agent in BYO is a named, composable definition: an ACP runtime, Markdown instructions, chosen MCP servers, and optionally a base agent it extends. An agent can also be a **Hub-and-Spoke package**: a folder whose hub holds the agent's instructions and whose spokes (playbooks, templates, scripts, tests) the agent reads when the hub tells it to.
 
-You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run --target agent` finds an agent by its bookmark and name and sends it one prompt through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Everything else about a run comes from [settings](#run-settings).
+You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run --target agent` finds an agent by its bookmark and name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Everything else about a run comes from [settings](#run-settings).
 
 ## Quick start
 
@@ -11,8 +11,7 @@ Install and sign in to the AI tool or ACP adapter the agent uses first. BYO does
 ```powershell
 byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
 byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --bookmark Factory --tool claude --mcpservers github
-byo settings set --key System:Agents:agent-architect:Prompt --value 'Design an agent that triages support tickets.'
-byo run --target agent --bookmark Factory --name agent-architect
+byo run --target agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
 ```
 
 ## Managing agents
@@ -41,7 +40,7 @@ byo run --target agent --bookmark Factory --name agent-architect
 | `--model` | Model ID the runtime selects when the agent runs; requires `--tool` or `--command`. See [Models](#models) |
 | `--mcpservers` | Comma-separated MCP server names, or `*` for every server |
 
-In an interactive terminal, `set` asks for a missing name or description. Replacing an existing agent asks for confirmation and replaces the whole definition: an option you leave out is cleared, not kept. Scripts cannot replace an agent; delete it first. The base agent must already exist. Missing MCP servers are accepted but reported, because the agent cannot run until they exist; `list` reports the same problems. `delete` is interactive, like deleting a command or workflow, and an agent that others extend cannot be deleted until they are deleted or changed. Deleting an agent removes its installed package, never its MCP servers or base agent.
+In an interactive terminal, `set` asks for a missing name or description. Replacing an existing agent asks for confirmation and replaces the whole definition: an option you leave out is cleared, not kept. Scripts cannot replace an agent; delete it first. The base agent must already exist. Missing MCP servers are accepted but reported, because the agent cannot run until they exist; `list` reports the same problems. `delete` is interactive, like deleting a command or workflow, and an agent that others extend cannot be deleted until they are deleted or changed. Deleting an agent removes its installed package, never its MCP servers or base agent. Agents that plugins register are listed with their plugin and cannot be deleted; uninstall the plugin to remove them, or set an agent with the same name to override one. See [Building an agent plugin](building-an-agent-plugin.md).
 
 ## Hub-and-Spoke packages
 
@@ -65,21 +64,27 @@ When a packaged agent runs, BYO tells it where its package is and to read spokes
 ## Running agents
 
 ```powershell
-byo run --target agent --bookmark Factory --name agent-architect
-byo run --target agent --name agent-architect
+byo run --target agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
+byo run --target agent --name release-reviewer --task "Review the $branch branch and list the blockers."
 byo run --target agent
 ```
 
 `--bookmark` and `--name` find the agent, as they do for commands and workflows. Names are unique, so `--name` alone also finds an agent in any bookmark; when `--bookmark` is given, the agent must be in it. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent bookmarks and names.
 
+### Asking for a task
+
+`--task` is the request: what you want the agent to do in this run. It is sent to the agent exactly as written, after the agent's role and instructions, so quoted template syntax such as `{{name}}` reaches it unchanged; use your shell's variables to fill in values.
+
+Without `--task`, the run uses the agent's `Prompt` or `PromptFile` [run setting](#run-settings), which suits scheduled and repeated runs. With neither, an interactive run asks what the agent should do, and a script fails with a message naming `--task`.
+
 ### Run settings
 
-`byo run` has no agent options. Each value below is read from `System:Agents:<agent>:<Option>`, then from the shared default `System:Agents:<Option>`, so you can set a default for every agent and override it for one. Blank values count as unset.
+`--task` is the only agent option on `byo run`. Everything else about a run is read from `System:Agents:<agent>:<Option>`, then from the shared default `System:Agents:<Option>`, so you can set a default for every agent and override it for one. Blank values count as unset.
 
 | Option | Description |
 | --- | --- |
-| `Prompt` | Prompt text. Set this or `PromptFile`; with neither, an interactive run asks for the prompt and a script fails |
-| `PromptFile` | UTF-8 file containing the prompt |
+| `Prompt` | The request to use when `--task` is not given, such as the task of a scheduled run. Set this or `PromptFile` |
+| `PromptFile` | UTF-8 file holding the request to use when `--task` is not given |
 | `Directory` | Existing session working directory; defaults to the current directory |
 | `Tool` | AI tool ID that runs the agent, replacing its composed runtime with the tool's built-in launcher |
 | `Model` | Model ID to select for the run, overriding the agent's saved model. See [Models](#models) |
@@ -94,7 +99,7 @@ byo settings set --key System:Agents:release-reviewer:Directory --value 'C:\Proj
 byo run --target agent --name release-reviewer --schedule 1d
 ```
 
-Settings values go through [token replacement](token-replacement.md), so a prompt can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line. Errors name the setting key that held the bad value.
+The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line; `--task` text is not replaced. Errors name the setting key that held the bad value.
 
 ## Composing agents
 
@@ -125,7 +130,7 @@ An agent with no runtime anywhere in its chain is portable: set its `Tool` run s
 
 ### Installing agents from the SDK
 
-Plugins and other SDK consumers install agents with `AgentService`, in `SoftwareWorker.BYO.SDK.Services`. For example, a plugin's setup command can register the MCP server it needs, then install a Hub-and-Spoke package it ships, or a plain agent:
+Plugins and other SDK consumers install agents with `AgentService`, in `SoftwareWorker.BYO.SDK.Services`. To ship agents with a plugin so they are available as soon as it is installed, register them with an `IAgentProvider` instead; see [Building an agent plugin](building-an-agent-plugin.md). For example, a plugin's setup command can register the MCP server it needs, then install a Hub-and-Spoke package it ships, or a plain agent:
 
 ```csharp
 using SoftwareWorker.BYO.SDK.Model;
@@ -156,7 +161,7 @@ AgentService.Install(new Agent
 }, overwrite: true);
 ```
 
-Users then run them with `byo run --target agent --bookmark Support --name ticket-triager`.
+Users then ask them for tasks with `byo run --target agent --bookmark Support --name ticket-triager --task 'Triage the new tickets.'`.
 
 | Member | Purpose |
 | --- | --- |

@@ -70,8 +70,8 @@ Typical flow:
 
 1. Add any MCP servers the agent needs with `byo agents mcp add`, keeping credentials in secrets.
 2. Create the agent with `byo agents set`, or install a Hub-and-Spoke package with `byo agents set --path`.
-3. Put the prompt and run options in settings under `System:Agents:<name>:` (`Prompt`, `PromptFile`, `Directory`, `Model`, `Permissions`, `Timeout`). List the models a tool offers with `byo agents model list --tool <id>`, and save one with `byo agents set --model`.
-4. Run it with `byo run --target agent --bookmark "<bookmark>" --name <name>`.
+3. Put run options in settings under `System:Agents:<name>:` (`Directory`, `Model`, `Permissions`, `Timeout`, and `Prompt` or `PromptFile` as the default request for scheduled runs). List the models a tool offers with `byo agents model list --tool <id>`, and save one with `byo agents set --model`.
+4. Ask it for a task with `byo run --target agent --bookmark "<bookmark>" --name <name> --task "<what to do>"`.
 
 ### Use a plugin when
 
@@ -79,6 +79,7 @@ Typical flow:
 - The capability should be discoverable in `byo --help`
 - Shelling out is not the right abstraction
 - The logic belongs in .NET code and should use SDK services
+- The plugin should ship AI agents for users to run: implement `IAgentProvider` (see `docs/building-an-agent-plugin.md`)
 
 Typical flow:
 
@@ -136,9 +137,9 @@ Agent output should usually include:
 
 1. `byo agents mcp add` commands for the MCP servers the agent needs, with `byo secrets set` for their credentials
 2. A `byo agents set` command, with `--path` for a Hub-and-Spoke package
-3. `byo settings set --key System:Agents:<name>:Prompt --value "..."` and any other run settings
+3. Any run settings the agent needs, with `Prompt` as the default request when it runs on a `--schedule`
 4. `byo agents list`
-5. `byo run --target agent --name <name>`, with `--schedule` when it should repeat
+5. `byo run --target agent --name <name> --task "..."` for a request now, or `--schedule` without `--task` to repeat the default request
 
 Remind the user that unattended runs deny agent operations unless `System:Agents:<name>:Permissions` is set to `allow`, and that only trusted agents should get that.
 
@@ -191,3 +192,4 @@ Before finishing, make sure the proposed solution includes:
 - `docs/mcp.md`
 - `docs/plugins.md`
 - `docs/building-a-plugin.md`
+- `docs/building-an-agent-plugin.md`

@@ -55,7 +55,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 - Token replacement resolves `{{Key}}` against settings and secrets when a command runs.
 - `--schedule` to repeat a command on a schedule and `--async` to run it in the background, available on executable commands.
 - Interactive selection: omitting `--name` on `byo run` lets the user pick from the bookmark hierarchy.
-- AI agents: `byo agents set`, `list` and `delete` manage agents (including Hub-and-Spoke agent packages installed with `--path`) in the same bookmark hierarchy, `byo agents mcp add` adds the MCP servers they use, `byo agents model list` lists the models an AI tool offers (saved with `--model`), and `byo run --target agent` runs one over ACP with an installed AI coding tool such as Claude Code, Copilot or Codex; run options come from `System:Agents:` settings. Verified against `byo --help` on 2026-12-05.
+- AI agents: `byo agents set`, `list` and `delete` manage agents (including Hub-and-Spoke agent packages installed with `--path`) in the same bookmark hierarchy, `byo agents mcp add` adds the MCP servers they use, `byo agents model list` lists the models an AI tool offers (saved with `--model`), and `byo run --target agent --task "..."` asks one to do a task over ACP with an installed AI coding tool such as Claude Code, Copilot or Codex; run options come from `System:Agents:` settings. Plugins can ship agents registered in code with `IAgentProvider`. Verified against `byo --help` on 2026-12-05.
 - Plugin discovery, install, and uninstall from NuGet.org (filtered to `BYO.Plugin.*` packages owned by `softwareworkercom`), from any other NuGet V3 feed such as Azure Artifacts or GitHub Packages, and from local `.nupkg` folders. Sources are configured in settings with credentials kept in secrets. Dependencies are fetched from the same sources.
 - `alias set` and `alias delete` to manage a custom name for the CLI, chosen by the user and deployed as a shell alias to the profiles of the shells installed on the machine.
 - `BYO.SDK` for plugin authors, including `ExportService` for writing `DataTable` results to a timestamped JSON export. `BYO.Integrations` ships API connectors (Jira, Confluence, GitHub, Azure DevOps, Google Calendar, Microsoft Graph, Stripe, Telegram, Toggl, Auth0, Bitwarden, HashiCorp Vault, Raindrop, AgentMail, Turso) for SDK consumers.
@@ -64,7 +64,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 
 - The site must be static. GitHub Pages hosting rules out anything requiring a server at request time.
 - Requires .NET 10 to build; the shipped binaries are self-contained per platform.
-- Version is **0.46.0** — pre-1.0. The site must not imply a stable 1.0 release or long production track record.
+- Version is **0.47.0** — pre-1.0. The site must not imply a stable 1.0 release or long production track record.
 - **Linux and macOS are explicitly under-tested.** The README currently opens with a call for testers on those platforms. Any cross-platform claim on the site must stay honest about this.
 - Terminology to use exactly as the product does: *commands*, *workflows*, *settings*, *secrets*, *bookmarks*, *plugins*, *steps*, *token replacement*, *interactive shell*, *agents*.
 

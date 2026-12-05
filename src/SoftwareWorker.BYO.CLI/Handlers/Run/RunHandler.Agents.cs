@@ -17,9 +17,10 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
 
         /// <summary>
         /// Finds the agent by <paramref name="name"/> and <paramref name="bookmark"/> (the --name and --bookmark options),
-        /// or lets the user browse to it, then runs it with the options in its System:Agents settings.
+        /// or lets the user browse to it, then asks it to do <paramref name="task"/> (the --task option) with the options in
+        /// its System:Agents settings.
         /// </summary>
-        private static async Task RunAgentAsync(List<Agent> agents, string? name, string? bookmark)
+        private static async Task RunAgentAsync(List<Agent> agents, string? name, string? bookmark, string? task)
         {
             var selected = FindAgent(agents, name, bookmark);
             if (selected == null)
@@ -50,7 +51,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             var tool = settings.Get("Tool");
             var launcher = AgentService.ResolveRuntime(agent, tool);
             var model = ResolveModel(agent, tool, settings.Get("Model"));
-            var prompt = await ReadPromptAsync(settings);
+            var prompt = await ReadPromptAsync(settings, task);
 
             using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
             ConsoleCancelEventHandler cancelHandler = (_, eventArgs) =>
@@ -111,8 +112,20 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
         internal static string? ResolveModel(ComposedAgent agent, string? toolSetting, string? modelSetting) =>
             modelSetting ?? (toolSetting == null ? agent.Runtime?.Model : null);
 
-        private static async Task<string> ReadPromptAsync(AgentRunSettings settings)
+        /// <summary>
+        /// What the run asks the agent to do: the --task request, else the agent's Prompt or PromptFile setting (the
+        /// default for scheduled and repeated runs), else the user is asked. The --task text is sent exactly as written:
+        /// token replacement would empty an unknown {{name}}, and requests often quote template syntax.
+        /// </summary>
+        internal static async Task<string> ReadPromptAsync(AgentRunSettings settings, string? task)
         {
+            if (task != null)
+            {
+                return string.IsNullOrWhiteSpace(task)
+                    ? throw new ArgumentException("--task cannot be blank. Describe what the agent should do.")
+                    : task;
+            }
+
             var text = settings.Get("Prompt");
             var file = settings.Get("PromptFile");
             if (text != null && file != null)
@@ -121,8 +134,8 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             }
 
             var prompt = text ?? (file != null ? await System.IO.File.ReadAllTextAsync(file)
-                : UserInterfaceService.IsInteractive ? UserInterfaceService.Ask<string>("Prompt:")
-                : throw new ArgumentException($"Set '{settings.KeyOf("Prompt")}' or '{settings.KeyOf("PromptFile")}', or run interactively to be asked for the prompt."));
+                : UserInterfaceService.IsInteractive ? UserInterfaceService.Ask<string>("What should the agent do?")
+                : throw new ArgumentException($"Supply --task with what the agent should do, or set '{settings.KeyOf("Prompt")}' or '{settings.KeyOf("PromptFile")}'."));
             ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
             return prompt;
         }
@@ -145,7 +158,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             {
                 UserInterfaceService.ShowWarning("ACP operation denied (or no compatible one-time permission option was offered).");
             }
-            return Task.FromResult(option.ValueKind == JsonValueKind.Undefined ? null : option.GetProperty("optionId").GetString());
+            return System.Threading.Tasks.Task.FromResult(option.ValueKind == JsonValueKind.Undefined ? null : option.GetProperty("optionId").GetString());
         }
 
         /// <summary>

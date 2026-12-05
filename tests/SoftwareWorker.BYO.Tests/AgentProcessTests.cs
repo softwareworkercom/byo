@@ -102,13 +102,15 @@ public sealed class AgentProcessTests : IDisposable
         SettingsService.Update("System:Agents:release-reviewer:Auth", "test-login");
         SettingsService.Update("System:Agents:Permissions", "allow");
         SettingsService.Update("System:Agents:Timeout", "30");
-        var agentRun = CommandsRouter.BuildRootCommand().Parse(["run", "--target", "agent", "--bookmark", "Release", "--name", "release-reviewer"]);
+        // --task is the request for this run, so it replaces the PromptFile setting, which stays the default for runs without one.
+        var agentRun = CommandsRouter.BuildRootCommand().Parse(["run", "--target", "agent", "--bookmark", "Release", "--name", "release-reviewer", "--task", "Review task-delta."]);
         Assert.Empty(agentRun.Errors);
         Assert.Equal(0, await agentRun.InvokeAsync());
         var agentOutput = console.Output;
         Assert.Contains("base-rubric-alpha", agentOutput);
         Assert.True(agentOutput.IndexOf("base-rubric-alpha", StringComparison.Ordinal) < agentOutput.LastIndexOf("leaf-checklist-beta", StringComparison.Ordinal));
-        Assert.True(agentOutput.LastIndexOf("leaf-checklist-beta", StringComparison.Ordinal) < agentOutput.LastIndexOf("prompt-gamma", StringComparison.Ordinal));
+        Assert.True(agentOutput.LastIndexOf("leaf-checklist-beta", StringComparison.Ordinal) < agentOutput.LastIndexOf("task-delta", StringComparison.Ordinal));
+        Assert.DoesNotContain("prompt-gamma", agentOutput);
         Assert.Contains("Complete [literal].", agentOutput);
         // The saved model was selected through the session config option before the prompt; whitespace is removed
         // because the console wraps the long report line.

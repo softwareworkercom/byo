@@ -52,7 +52,7 @@
     | { kind: 'enter'; out: () => Line[]; failed?: boolean; mode?: Mode; delay?: number }
     | { kind: 'wait'; ms: number };
 
-  const VERSION = '0.46.0';
+  const VERSION = '0.47.0';
   const HINTS = "Tab or Ctrl+Space: complete | Up/Down: history | Right: accept suggestion | Ctrl+D or 'exit': quit";
   const HOME = 'C:\\Users\\dev';
   const PS_PROMPT = `PS ${HOME}> `;
@@ -82,6 +82,7 @@
         { label: '--target', desc: 'What to run (command, workflow, or agent)' },
         { label: '--name', desc: 'Name of the command, workflow, or agent to run' },
         { label: '--bookmark', desc: 'Bookmark hierarchy path to locate the command, workflow, or agent' },
+        { label: '--task', desc: 'For an agent: what to ask it to do in this run (defaults to its Prompt or PromptFile setting)' },
       ],
       values: { '--target': ['agent', 'command', 'workflow'] },
     },

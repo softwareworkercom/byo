@@ -60,6 +60,11 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
                 $"[yellow]MCP servers:[/] {Markup.Escape(DescribeReferences(agent.McpServers))}"
             };
 
+            if (agent.Plugin != null)
+            {
+                lines.Add($"[yellow]Plugin:[/] {Markup.Escape(agent.Plugin)}");
+            }
+
             if (agent.DirectoryPath != null)
             {
                 lines.Add($"[yellow]Package:[/] Hub-and-Spoke, {Markup.Escape(agent.DirectoryPath)}");

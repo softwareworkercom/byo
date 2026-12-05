@@ -130,6 +130,7 @@ The `byo` CLI is built with the BYO SDK and is the reference for what you get. I
 A plugin is a NuGet package that adds your own command groups to `byo`. Write command handlers against `BYO.SDK`, pack, install, and your commands appear in `byo --help`, the interactive shell, scripts and CI alongside the built-in ones.
 
 - **[Building a plugin](docs/building-a-plugin.md)**: Quick start, the command model, parameters, SDK services, packaging and troubleshooting
+- **[Building an agent plugin](docs/building-an-agent-plugin.md)**: Ship AI agents in a plugin, registered in code, for users to run with `byo run --target agent`
 - **[AI agent skill](docs/ai-agent-skill.md)**: A reusable skill file that helps agents guide users to the right BYO commands, workflows, or plugins
 
 ## Documentation

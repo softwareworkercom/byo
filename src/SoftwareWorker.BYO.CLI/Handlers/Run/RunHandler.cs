@@ -12,11 +12,15 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
     [Parameter("target", "What to run (command, workflow, or agent)", true, "command|workflow|agent")]
     [Parameter("bookmark", "Bookmark hierarchy path to locate the command, workflow, or agent", false, null)]
     [Parameter("name", "Name of the command, workflow, or agent to run", false, null)]
+    [Parameter("task", "For an agent: what to ask it to do in this run (defaults to its Prompt or PromptFile setting)", false, null)]
     internal partial class RunHandler : BaseCommandHandler
     {
         public RunTargetEnum? Target { get; set; }
         public string? Name { get; set; }
         public string? Bookmark { get; set; }
+
+        /// <summary>The request for an agent run. Named after the option, so it hides System.Threading.Tasks.Task here.</summary>
+        public string? Task { get; set; }
 
         public override async Task ExecuteAsync()
         {
@@ -47,7 +51,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                         UserInterfaceService.ShowWarning("No agents found. Use 'byo agents set' to create an agent.");
                         return;
                     }
-                    await RunAgentAsync(agents, Name, Bookmark);
+                    await RunAgentAsync(agents, Name, Bookmark, Task);
                     break;
             }
         }
@@ -72,7 +76,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             if (commands.Count == 0)
             {
                 UserInterfaceService.ShowWarning("No saved commands found. Use 'byo commands create' to add a command.");
-                return Task.CompletedTask;
+                return System.Threading.Tasks.Task.CompletedTask;
             }
 
             ShellCommand? selectedCommand;
@@ -91,7 +95,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 {
                     var bookmarkLabel = string.IsNullOrWhiteSpace(bookmark) ? "/" : bookmark;
                     UserInterfaceService.ShowWarning($"Command '{name}' was not found in bookmark '{bookmarkLabel}'.");
-                    return Task.CompletedTask;
+                    return System.Threading.Tasks.Task.CompletedTask;
                 }
             }
             else
@@ -110,7 +114,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             if (selectedCommand == null)
             {
                 UserInterfaceService.ShowWarning("No command selected.");
-                return Task.CompletedTask;
+                return System.Threading.Tasks.Task.CompletedTask;
             }
 
             var resolvedExecutable = TokenService.ResolveTokens(selectedCommand.Executable);
@@ -123,7 +127,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 resolvedDirectory,
                 shell: selectedCommand.Shell);
 
-            return Task.CompletedTask;
+            return System.Threading.Tasks.Task.CompletedTask;
         }
 
         private static async Task RunWorkflowAsync(List<Workflow> workflows, string? name, string? bookmark)

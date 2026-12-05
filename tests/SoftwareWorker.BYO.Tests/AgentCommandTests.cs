@@ -31,7 +31,8 @@ public sealed class AgentCommandTests : IDisposable
             .GetCompletions(CompletionContext.Empty).Select(item => item.Label));
         Assert.All(["--prompt", "--file", "--directory", "--tool", "--auth", "--permissions", "--timeout"],
             name => Assert.DoesNotContain(run.Options, option => option.Name == name));
-        Assert.Empty(root.Parse(["run", "--target", "agent", "--bookmark", "Release", "--name", "reviewer"]).Errors);
+        Assert.Empty(root.Parse(["run", "--target", "agent", "--bookmark", "Release", "--name", "reviewer", "--task", "Review the 2.4 branch."]).Errors);
+        Assert.Contains(run.Options, option => option.Name == "--task");
     }
 
     [Fact]
@@ -207,7 +208,7 @@ public sealed class AgentCommandTests : IDisposable
     {
         using var console = new ConsoleScope(interactive: true);
         await new AgentDeleteHandler().ExecuteAsync();
-        Assert.Contains("No agents found.", console.Output);
+        Assert.Contains("No agents found that can be deleted.", console.Output);
 
         AgentService.Install(new Agent { Name = "alpha", Description = "Base" });
         AgentService.Install(new Agent { Name = "beta", Description = "Child", Extends = "alpha" });
@@ -229,6 +230,7 @@ public sealed class AgentCommandTests : IDisposable
     [Theory]
     [InlineData("both-prompts")]
     [InlineData("blank-prompt-file")]
+    [InlineData("blank-task")]
     [InlineData("no-prompt-in-script")]
     [InlineData("no-name-in-script")]
     [InlineData("bookmark-mismatch")]
@@ -254,6 +256,7 @@ public sealed class AgentCommandTests : IDisposable
         switch (scenario)
         {
             case "both-prompts": Set("reviewer", "PromptFile", "unused.md"); break;
+            case "blank-task": handler.Task = " "; break;
             case "blank-prompt-file": Set("reviewer", "Prompt", " "); File.WriteAllText(Path.Combine(_storage.Root, "blank.md"), " "); Set("reviewer", "PromptFile", Path.Combine(_storage.Root, "blank.md")); break;
             case "no-prompt-in-script": handler.Name = "portable"; Set("portable", "Tool", "claude"); break;
             case "no-name-in-script": handler.Name = null; break;
@@ -353,6 +356,39 @@ public sealed class AgentCommandTests : IDisposable
         });
         Assert.Null(await RunHandler.SelectPermissionAsync(request, "allow", CancellationToken.None));
         Assert.Contains("denied", console.Output);
+    }
+
+    [Fact]
+    public async Task Run_ShouldAskTheAgentToDoTheTaskAndFallBackToThePromptSettings()
+    {
+        using var console = new ConsoleScope();
+        var settings = new RunHandler.AgentRunSettings("reviewer");
+
+        // Without a task or a prompt setting, a script explains how to give the agent its request.
+        Assert.Contains("--task", (await Assert.ThrowsAsync<ArgumentException>(() => RunHandler.ReadPromptAsync(settings, null))).Message);
+
+        // The Prompt setting gets token replacement like every setting; the --task request wins and is sent as written,
+        // so template syntax in a request survives.
+        SettingsService.Update("Release:Branch", "release/2.4");
+        Set("reviewer", "Prompt", "Review {{Release:Branch}}.");
+        Assert.Equal("Review release/2.4.", await RunHandler.ReadPromptAsync(settings, null));
+        Assert.Equal("Fix the {{customer.name}} placeholder in {{Release:Branch}}.",
+            await RunHandler.ReadPromptAsync(settings, "Fix the {{customer.name}} placeholder in {{Release:Branch}}."));
+        await Assert.ThrowsAsync<ArgumentException>(() => RunHandler.ReadPromptAsync(settings, " "));
+    }
+
+    [Fact]
+    public async Task Run_ShouldNotNeedAPromptSettingWhenATaskIsGiven()
+    {
+        using var console = new ConsoleScope();
+        AgentService.Install(new Agent { Name = "reviewer", Description = "Reviewer", Runtime = new AgentRuntime { Command = "must-not-launch" } });
+        Set("reviewer", "Directory", Path.Combine(_storage.Root, "missing"));
+
+        // A missing working directory fails after the task is accepted and before anything launches.
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler
+        {
+            Target = RunTargetEnum.Agent, Name = "reviewer", Task = "Review the 2.4 release branch."
+        }.ExecuteAsync);
     }
 
     [Fact]

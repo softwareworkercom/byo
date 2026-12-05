@@ -59,6 +59,7 @@ export const docGroups: DocGroup[] = [
     label: 'SDK',
     items: [
       { slug: 'building-a-plugin', label: 'Building a plugin' },
+      { slug: 'building-an-agent-plugin', label: 'Building an agent plugin' },
       { slug: 'mcp', label: 'MCP' },
       { slug: 'sdk-export-service', label: 'ExportService' },
     ],

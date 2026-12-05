@@ -1,3 +1,4 @@
+using SoftwareWorker.BYO.SDK.Abstractions;
 using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
 using SoftwareWorker.BYO.SDK.Abstractions.Model.Command;
 using SoftwareWorker.BYO.SDK.Constants;
@@ -37,8 +38,10 @@ namespace SoftwareWorker.BYO.CLI.Engine
         {
             var commandsDict = new Dictionary<string, TrunkCommandData>();
 
-            // Get all handler types from module assemblies
-            var handlerTypes = FindAllHandlerTypes();
+            // Get all handler types from module assemblies, and the agent providers plugins ship alongside them
+            var agentProviderTypes = new List<Type>();
+            var handlerTypes = FindAllHandlerTypes(agentProviderTypes);
+            RegisterAgentProviders(agentProviderTypes);
 
             var scannedHandlerTypes = new Dictionary<string, Type>(StringComparer.Ordinal);
             foreach (var handlerType in handlerTypes)
@@ -158,7 +161,7 @@ namespace SoftwareWorker.BYO.CLI.Engine
         /// <summary>
         /// Finds all types that implement ICommandHandler in all application assemblies
         /// </summary>
-        private static List<Type> FindAllHandlerTypes()
+        private static List<Type> FindAllHandlerTypes(List<Type> agentProviderTypes)
         {
             var handlerTypes = new List<Type>();
             var processedAssemblyPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -212,6 +215,10 @@ namespace SoftwareWorker.BYO.CLI.Engine
                 }
 
                 handlerTypes.AddRange(GetHandlerTypesFromAssembly(assembly));
+                if (IsPluginAssembly(assembly))
+                {
+                    agentProviderTypes.AddRange(GetAgentProviderTypes(assembly));
+                }
             }
 
             // 2) Scan installed plugin folders for assemblies that are not yet loaded.
@@ -253,6 +260,7 @@ namespace SoftwareWorker.BYO.CLI.Engine
                     var assembly = LoadAssemblyForScan(dllFile, pluginLoadContexts);
                     var types = GetHandlerTypesFromAssembly(assembly);
                     handlerTypes.AddRange(types);
+                    agentProviderTypes.AddRange(GetAgentProviderTypes(assembly));
                 }
                 catch (Exception ex)
                 {
@@ -289,6 +297,56 @@ namespace SoftwareWorker.BYO.CLI.Engine
         }
 
         private const string PluginAssemblyPrefix = "BYO.Plugin.";
+
+        private static bool IsPluginAssembly(Assembly assembly) =>
+            assembly.GetName().Name?.StartsWith(PluginAssemblyPrefix, StringComparison.OrdinalIgnoreCase) == true;
+
+        /// <summary>
+        /// The concrete <see cref="IAgentProvider"/> types with a parameterless constructor in <paramref name="assembly"/>.
+        /// Types that fail to load are skipped; the handler scan of the same assembly reports them.
+        /// </summary>
+        internal static IReadOnlyList<Type> GetAgentProviderTypes(Assembly assembly)
+        {
+            Type?[] types;
+            try
+            {
+                types = assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException exception)
+            {
+                types = exception.Types;
+            }
+            catch (Exception)
+            {
+                return [];
+            }
+
+            return types
+                .Where(type => type is { IsClass: true, IsAbstract: false }
+                    && typeof(IAgentProvider).IsAssignableFrom(type)
+                    && type.GetConstructor(Type.EmptyTypes) != null)
+                .Select(type => type!)
+                .ToArray();
+        }
+
+        /// <summary>Creates each plugin's agent providers and hands them to the SDK, which reads their agents when first needed.</summary>
+        internal static void RegisterAgentProviders(IEnumerable<Type> providerTypes)
+        {
+            var providers = new List<(string Plugin, IAgentProvider Provider)>();
+            foreach (var type in providerTypes)
+            {
+                try
+                {
+                    providers.Add((type.Assembly.GetName().Name ?? type.Assembly.FullName ?? type.FullName!, (IAgentProvider)Activator.CreateInstance(type)!));
+                }
+                catch (Exception exception)
+                {
+                    UserInterfaceService.ShowWarning($"Warning: Could not create agent provider {type.FullName}: {exception.InnerException?.Message ?? exception.Message}");
+                }
+            }
+
+            AgentService.SetProviders(providers);
+        }
 
         private static bool IsPluginDependencyAssemblyToSkip(string dllFile)
         {

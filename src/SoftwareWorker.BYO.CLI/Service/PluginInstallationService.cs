@@ -1,3 +1,4 @@
+using SoftwareWorker.BYO.SDK.Abstractions;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.CLI.Helpers;
 using SoftwareWorker.BYO.CLI.Integrations.NuGet;
@@ -92,7 +93,7 @@ namespace SoftwareWorker.BYO.CLI.Service
                     ? string.Empty
                     : $" Details: {string.Join(" | ", scanErrors.Take(3))}";
                 return PluginInstallResult.Failure(
-                    $"Package '{packageId}' does not implement SoftwareWorker.BYO.Abstractions command handlers.{details}",
+                    $"Package '{packageId}' does not implement BYO command handlers or agent providers.{details}",
                     warnings);
             }
 
@@ -104,9 +105,12 @@ namespace SoftwareWorker.BYO.CLI.Service
 
             Directory.CreateDirectory(installedVersionDirectory);
 
-            foreach (var file in Directory.GetFiles(selectedDirectory, "*", SearchOption.TopDirectoryOnly))
+            // Subfolders are kept so a plugin can ship files beside its assembly, such as Hub-and-Spoke agent packages
+            // under agents/<name>/ and satellite resource assemblies.
+            foreach (var file in Directory.GetFiles(selectedDirectory, "*", SearchOption.AllDirectories))
             {
-                var destinationPath = Path.Combine(installedVersionDirectory, Path.GetFileName(file));
+                var destinationPath = Path.Combine(installedVersionDirectory, Path.GetRelativePath(selectedDirectory, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
                 File.Copy(file, destinationPath, overwrite: true);
             }
 
@@ -714,10 +718,13 @@ namespace SoftwareWorker.BYO.CLI.Service
                         types = ex.Types.Where(t => t != null).Cast<Type>().ToArray();
                     }
 
+                    // A plugin can add commands, register AI agents through an agent provider, or both.
                     var found = types
                         .Where(type => type.IsClass && !type.IsAbstract)
-                        .Where(type => typeof(BaseCommandHandler).IsAssignableFrom(type))
-                        .Select(type => type.FullName ?? type.Name)
+                        .Where(type => typeof(BaseCommandHandler).IsAssignableFrom(type) || typeof(IAgentProvider).IsAssignableFrom(type))
+                        .Select(type => typeof(IAgentProvider).IsAssignableFrom(type)
+                            ? $"{type.FullName ?? type.Name} (agent provider)"
+                            : type.FullName ?? type.Name)
                         .ToList();
 
                     handlers.AddRange(found);

@@ -10,11 +10,12 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
     {
         public override async Task ExecuteAsync()
         {
-            var agents = AgentService.GetList();
+            // Plugin agents are removed by uninstalling their plugin, so only installed agents can be picked.
+            var agents = AgentService.GetList().Where(agent => agent.Plugin == null).ToList();
 
             if (agents.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No agents found. Use 'byo agents set' to create an agent.");
+                UserInterfaceService.ShowWarning("No agents found that can be deleted. Use 'byo agents set' to create an agent; agents registered by plugins are removed by uninstalling the plugin.");
                 return;
             }
 

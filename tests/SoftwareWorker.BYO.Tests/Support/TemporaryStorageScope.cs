@@ -23,8 +23,9 @@ internal sealed class TemporaryStorageScope : IDisposable
 
     public TemporaryStorageScope(bool isolateEncryptionKey = false)
     {
-        Root = Path.Combine(Path.GetTempPath(), "byo-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Root);
+        var root = Path.Combine(Path.GetTempPath(), "byo-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        Root = ResolveLinks(root);
 
         SettingsFilePath = Path.Combine(Root, "settings.json");
         SecretsFilePath = Path.Combine(Root, "secrets.json");
@@ -40,6 +41,7 @@ internal sealed class TemporaryStorageScope : IDisposable
         McpService.McpFilePath = Path.Combine(Root, "mcp.json");
         AgentService.AgentsFilePath = Path.Combine(Root, "agents.json");
         AgentService.AgentsDirectoryPath = Path.Combine(Root, "agents");
+        AgentService.SetProviders([]);
 
         if (isolateEncryptionKey)
         {
@@ -48,6 +50,10 @@ internal sealed class TemporaryStorageScope : IDisposable
         }
     }
 
+    /// <summary>
+    /// The scope's folder, with symbolic links resolved: the form a process reports as its working directory, so tests
+    /// can compare a child process's directory with paths under it.
+    /// </summary>
     public string Root { get; }
 
     public string SettingsFilePath { get; }
@@ -81,6 +87,7 @@ internal sealed class TemporaryStorageScope : IDisposable
         McpService.McpFilePath = _originalMcpFilePath;
         AgentService.AgentsFilePath = _originalAgentsFilePath;
         AgentService.AgentsDirectoryPath = _originalAgentsDirectoryPath;
+        AgentService.SetProviders([]);
         KeyManagementService.SecretKeyName = _originalSecretKeyName;
 
         try
@@ -91,5 +98,22 @@ internal sealed class TemporaryStorageScope : IDisposable
         {
             // Best-effort cleanup of temporary files.
         }
+    }
+
+    /// <summary>
+    /// Resolves every symbolic link along an existing path. On macOS the temp folder sits behind one
+    /// (/var -> /private/var), and a process started there reports the resolved form as its working directory.
+    /// </summary>
+    private static string ResolveLinks(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var resolved = Path.GetPathRoot(full)!;
+        foreach (var part in full[resolved.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var next = Path.Combine(resolved, part);
+            resolved = new DirectoryInfo(next).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? next;
+        }
+
+        return resolved;
     }
 }

@@ -90,15 +90,23 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
             agent.Runtime = Tool == null && Command == null ? null : new AgentRuntime { Tool = Tool, Command = Command, Args = arguments?.ToList(), Model = string.IsNullOrWhiteSpace(Model) ? null : Model };
             agent.McpServers = SplitNames(McpServers);
 
-            var exists = AgentService.GetByName(agent.Name) != null;
-            if (exists)
+            var existing = AgentService.GetByName(agent.Name);
+            var exists = existing != null;
+            if (existing != null)
             {
+                // Installing over a plugin's agent overrides it; deleting the override brings the plugin's agent back.
+                var plugin = existing.Plugin;
                 if (!UserInterfaceService.IsInteractive)
                 {
-                    throw new InvalidOperationException($"Agent '{agent.Name}' already exists. Run 'byo agents set' interactively to update it, or delete it first.");
+                    throw new InvalidOperationException(plugin == null
+                        ? $"Agent '{agent.Name}' already exists. Run 'byo agents set' interactively to update it, or delete it first."
+                        : $"Agent '{agent.Name}' is registered by plugin '{plugin}'. Run 'byo agents set' interactively to override it with your own definition.");
                 }
 
-                if (!UserInterfaceService.Confirm($"An agent named '{Markup.Escape(agent.Name)}' already exists. Do you want to update all other properties?"))
+                var question = plugin == null
+                    ? $"An agent named '{Markup.Escape(agent.Name)}' already exists. Do you want to update all other properties?"
+                    : $"Agent '{Markup.Escape(agent.Name)}' is registered by plugin '{Markup.Escape(plugin)}'. Do you want to override it with your own definition?";
+                if (!UserInterfaceService.Confirm(question))
                 {
                     UserInterfaceService.ShowWarning("Agent update cancelled.");
                     return;

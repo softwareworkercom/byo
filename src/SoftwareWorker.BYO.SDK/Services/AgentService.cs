@@ -1,3 +1,4 @@
+using SoftwareWorker.BYO.SDK.Abstractions;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Helpers;
 using SoftwareWorker.BYO.SDK.Model;
@@ -56,17 +57,106 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <summary>The AI tools an <see cref="AgentRuntime.Tool"/> can name, with the ACP launcher BYO starts for each.</summary>
         public static IReadOnlyList<AgentTool> GetTools() => Tools;
 
-        /// <summary>Gets every installed agent definition, ordered by name.</summary>
+        /// <summary>
+        /// Gets every agent, ordered by name: those installed in agents.json and those plugins register, with
+        /// <see cref="Agent.Plugin"/> set. An installed agent hides a plugin agent with the same name.
+        /// </summary>
         public static List<Agent> GetList()
         {
-            return Load().Values.OrderBy(agent => agent.Name, StringComparer.Ordinal).ToList();
+            return LoadAll().Values.OrderBy(agent => agent.Name, StringComparer.Ordinal).ToList();
         }
 
-        /// <summary>Gets an installed agent definition by name (case-insensitive), or null when none has that name.</summary>
+        /// <summary>Gets an agent by name (case-insensitive), installed or registered by a plugin, or null when none has that name.</summary>
         public static Agent? GetByName(string name)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
-            return Load().GetValueOrDefault(name);
+            return LoadAll().GetValueOrDefault(name);
+        }
+
+        private static IReadOnlyList<(string Plugin, IAgentProvider Provider)> _providers = [];
+        private static Dictionary<string, Agent>? _registered;
+
+        /// <summary>
+        /// Replaces the plugin agent providers. The CLI calls this each time it scans plugins; their agents are read when
+        /// first needed and then kept for the process.
+        /// </summary>
+        internal static void SetProviders(IEnumerable<(string Plugin, IAgentProvider Provider)> providers)
+        {
+            _providers = providers.ToArray();
+            _registered = null;
+        }
+
+        /// <summary>
+        /// The agents plugins register, validated like installed ones. A provider that throws, an invalid agent, or a name
+        /// another plugin already registered is skipped with a warning, so one plugin cannot break the others.
+        /// </summary>
+        private static Dictionary<string, Agent> LoadRegistered()
+        {
+            if (_registered != null)
+            {
+                return _registered;
+            }
+
+            var registered = new Dictionary<string, Agent>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (plugin, provider) in _providers)
+            {
+                Agent[] agents;
+                try
+                {
+                    agents = provider.GetAgents()?.Where(agent => agent != null).ToArray() ?? [];
+                }
+                catch (Exception exception)
+                {
+                    UserInterfaceService.ShowWarning($"Plugin '{plugin}' could not register its agents: {exception.Message}");
+                    continue;
+                }
+
+                foreach (var agent in agents)
+                {
+                    var stored = Copy(agent);
+                    stored.IsPackage = false;
+                    stored.Plugin = plugin;
+                    stored.DirectoryPath = agent.DirectoryPath == null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(agent.DirectoryPath));
+                    try
+                    {
+                        Validate(stored);
+                        if (stored.Runtime?.Tool is { } tool && !Tools.Any(item => item.Id.Equals(tool, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            throw new ArgumentException($"Agent '{stored.Name}' uses unknown AI tool '{tool}'.");
+                        }
+                    }
+                    catch (ArgumentException exception)
+                    {
+                        UserInterfaceService.ShowWarning($"Plugin '{plugin}' registered an invalid agent, which was skipped: {exception.Message}");
+                        continue;
+                    }
+
+                    if (!registered.TryAdd(stored.Name, stored))
+                    {
+                        UserInterfaceService.ShowWarning($"Plugin '{plugin}' registered agent '{stored.Name}', which plugin '{registered[stored.Name].Plugin}' already registered; the first registration is used.");
+                    }
+                }
+            }
+
+            return _registered = registered;
+        }
+
+        /// <summary>Installed agents, then plugin agents whose names are not installed; every entry is a fresh copy.</summary>
+        private static Dictionary<string, Agent> LoadAll()
+        {
+            var agents = Load();
+            foreach (var (name, agent) in LoadRegistered())
+            {
+                if (!agents.ContainsKey(name))
+                {
+                    var copy = Copy(agent);
+                    copy.Plugin = agent.Plugin;
+                    copy.DirectoryPath = agent.DirectoryPath;
+                    agents.Add(name, copy);
+                }
+            }
+
+            return agents;
         }
 
         /// <summary>
@@ -150,13 +240,15 @@ namespace SoftwareWorker.BYO.SDK.Services
 
             if (stored.Extends != null)
             {
-                if (!agents.ContainsKey(stored.Extends))
+                // A base agent can be installed or registered by a plugin.
+                var all = LoadAll();
+                if (!all.ContainsKey(stored.Extends))
                 {
                     throw new KeyNotFoundException($"Agent '{stored.Name}' extends '{stored.Extends}', which is not installed. Install the base agent first.");
                 }
 
                 var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                for (var current = stored.Extends; current != null && visited.Add(current); current = agents.GetValueOrDefault(current)?.Extends)
+                for (var current = stored.Extends; current != null && visited.Add(current); current = all.GetValueOrDefault(current)?.Extends)
                 {
                     if (current.Equals(stored.Name, StringComparison.OrdinalIgnoreCase))
                     {
@@ -181,20 +273,26 @@ namespace SoftwareWorker.BYO.SDK.Services
             return Load()[stored.Name];
         }
 
-        /// <summary>Deletes an installed agent and its Hub-and-Spoke package. Agents that extend it must be deleted or changed first.</summary>
+        /// <summary>
+        /// Deletes an installed agent and its Hub-and-Spoke package. Agents that extend it must be deleted or changed first,
+        /// unless a plugin registers an agent with the same name, which takes its place. Plugin agents cannot be deleted.
+        /// </summary>
         /// <exception cref="KeyNotFoundException">The agent is not installed.</exception>
-        /// <exception cref="InvalidOperationException">Other agents extend it.</exception>
+        /// <exception cref="InvalidOperationException">Other agents extend it, or a plugin registers it.</exception>
         public static void Delete(string name)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             var agents = Load();
             if (!agents.Remove(name, out var agent))
             {
-                throw new KeyNotFoundException($"Agent '{name}' was not found.");
+                throw LoadRegistered().TryGetValue(name, out var registered)
+                    ? new InvalidOperationException($"Agent '{registered.Name}' is registered by plugin '{registered.Plugin}'. Uninstall the plugin to remove it.")
+                    : new KeyNotFoundException($"Agent '{name}' was not found.");
             }
 
-            var dependents = agents.Values
-                .Where(item => agent.Name.Equals(item.Extends, StringComparison.OrdinalIgnoreCase))
+            var dependents = LoadRegistered().ContainsKey(agent.Name) ? [] : LoadAll().Values
+                .Where(item => !item.Name.Equals(agent.Name, StringComparison.OrdinalIgnoreCase)
+                    && agent.Name.Equals(item.Extends, StringComparison.OrdinalIgnoreCase))
                 .Select(item => item.Name)
                 .Order(StringComparer.Ordinal)
                 .ToArray();
@@ -221,7 +319,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         public static ComposedAgent Compose(string name)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
-            var agents = Load();
+            var agents = LoadAll();
             var agent = agents.GetValueOrDefault(name) ?? throw new KeyNotFoundException($"Agent '{name}' was not found.");
             var lineage = new List<Agent> { agent };
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { agent.Name };
@@ -236,10 +334,11 @@ namespace SoftwareWorker.BYO.SDK.Services
                     ?? throw new KeyNotFoundException($"Agent '{lineage[0].Name}' extends '{baseName}', which is not installed."));
             }
 
-            var broken = lineage.FirstOrDefault(layer => layer.DirectoryPath != null && !File.Exists(GetHubPath(layer.Name)));
+            var broken = lineage.FirstOrDefault(layer => layer.DirectoryPath != null && !File.Exists(Path.Combine(layer.DirectoryPath, layer.Name + HubExtension)));
             if (broken != null)
             {
-                throw new KeyNotFoundException($"Agent '{broken.Name}' is a Hub-and-Spoke package, but its hub is missing from '{broken.DirectoryPath}'. Install the package again.");
+                var fix = broken.Plugin == null ? "Install the package again." : $"Reinstall plugin '{broken.Plugin}'.";
+                throw new KeyNotFoundException($"Agent '{broken.Name}' is a Hub-and-Spoke package, but its hub is missing from '{broken.DirectoryPath}'. {fix}");
             }
 
             return new ComposedAgent
