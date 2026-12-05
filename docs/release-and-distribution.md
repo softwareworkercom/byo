@@ -16,6 +16,10 @@ contributors.
 > # Windows (PowerShell)
 > iwr -useb https://github.com/softwareworkercom/byo/releases/latest/download/install.ps1 | iex
 > ```
+>
+> The `BYO.SDK` and `BYO.Integrations` packages that plugin authors reference are
+> published to nuget.org separately, by the **Publish NuGet packages** workflow
+> with Trusted Publishing. See [Publishing the NuGet packages](#publishing-the-nuget-packages).
 
 ---
 
@@ -25,6 +29,7 @@ contributors.
 |---|---|---|---|
 | `dotnet tool install -g byo` | **Not currently published** | nuget.org | The CLI project is not packable; use a GitHub Release binary instead. |
 | Self-contained binaries (GitHub Releases) | **Active** | github.com/softwareworkercom/byo/releases | For users without the .NET SDK/runtime. Published by the manually dispatched `release.yml` workflow. |
+| `BYO.SDK` and `BYO.Integrations` packages | **Active** | nuget.org | The libraries plugin authors build against. Published by `publish.yml` with Trusted Publishing: a prerelease on every push to `main`, a stable version on a manual run. |
 | winget / Homebrew | Future | — | Considered once download volume justifies the maintenance overhead. |
 
 Both channels coexist. The NuGet tool path is unchanged.
@@ -95,7 +100,7 @@ byo/
 ├── .github/
 │   ├── workflows/
 │   │   ├── ci.yml                       # Build + test matrix on PRs / main
-│   │   ├── publish.yml                  # Existing publishing workflow; verify before use
+│   │   ├── publish.yml                  # BYO.SDK + BYO.Integrations to nuget.org (Trusted Publishing)
 │   │   └── release.yml                  # Manually dispatched self-contained release
 │   ├── release.yml                      # Auto-release-notes config
 │   └── RELEASE_TEMPLATE.md              # Body template for each release
@@ -182,6 +187,50 @@ $env:BYO_VERSION     = '1.0.0'
 .\installers\install.ps1
 ```
 
+### Publishing the NuGet packages
+
+`BYO.SDK` and `BYO.Integrations` are published to nuget.org by
+`.github/workflows/publish.yml` using
+[Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
+No nuget.org API key is stored anywhere: the publish job asks GitHub for a
+short-lived OIDC token, `NuGet/login` exchanges it for an API key that lasts one
+hour, and the push uses that key.
+
+| Run | Trigger | Package version |
+|---|---|---|
+| Prerelease | Every push to `main` | `version.json` plus the commit, such as `0.47.0-g45323acdb7` |
+| Stable release | **Actions → Publish NuGet packages → Run workflow** on `main`, with **release** checked | `version.json` as is, such as `0.47.0` |
+
+The workflow has two jobs. **Build, test and pack** runs the tests and packs with
+read-only permissions; **Publish to nuget.org** downloads the packages and is the
+only job that can request an OIDC token. It runs in the `nuget` environment and
+only on `main`, so a manual run on another branch builds and tests without
+publishing. Pushes use `--skip-duplicate`, so a stable release publishes once per
+version: bump `version.json` in all three `src/` projects first (see
+[Versioning](#4-versioning-semver-200)).
+
+**One-time setup**
+
+1. On nuget.org, sign in as an owner of the packages, open your user menu →
+   **Trusted Publishing**, and add a policy (values are case-insensitive):
+
+   | Field | Value |
+   |---|---|
+   | Policy owner | The account or organization that owns `BYO.SDK` and `BYO.Integrations` |
+   | Repository Owner | `softwareworkercom` |
+   | Repository | `byo` |
+   | Workflow File | `publish.yml` (the file name only) |
+   | Environment | `nuget` |
+
+2. In the GitHub repository, open **Settings → Environments**, create `nuget`,
+   and under **Deployment branches and tags** allow only `main`. Add required
+   reviewers if each publish should be approved.
+3. Add a `NUGET_USER` secret, to the repository or to the `nuget` environment,
+   holding the nuget.org profile name of the account that created the policy (not
+   its email address).
+4. Delete the old `NUGET_API_KEY` repository secret and revoke that key on
+   nuget.org; the workflow no longer reads it.
+
 ---
 
 ## 8. Installation (end-user)
@@ -258,7 +307,8 @@ Remove-Item "$env:LOCALAPPDATA\Programs\byo" -Recurse -Force
 |---|---|
 | HTTPS-only downloads | ✅ All assets served via `github.com` over TLS. |
 | SHA256 checksums | ✅ `SHA256SUMS.txt` in every release; verified by both installers before any file is written to disk. |
-| Least-privilege workflows | ✅ `ci.yml` is `contents: read`; only the `release` job in `release.yml` is `contents: write`. |
+| Least-privilege workflows | ✅ `ci.yml` is `contents: read`; only the `release` job in `release.yml` is `contents: write`; only the publish job in `publish.yml` can request an OIDC token (`id-token: write`). |
+| Keyless NuGet publishing | ✅ `publish.yml` uses nuget.org Trusted Publishing: no stored API key, and each key it obtains expires after an hour. |
 | Reproducible builds | ✅ `Deterministic=true`, `ContinuousIntegrationBuild=true`, `EmbedUntrackedSources=true`. |
 | Code signing (Authenticode / cosign) | 🔜 Recommended next step. Use [Sigstore cosign](https://docs.sigstore.dev/) keyless OIDC signing: `cosign sign-blob --yes <file>`; attach `.sig` and certificate to the release. Authenticode signing requires a code-signing certificate (cost). |
 | macOS notarization | 🔜 Requires an Apple Developer account. Until then, document `xattr -d com.apple.quarantine $(which byo)` for users who hit Gatekeeper. |
@@ -366,6 +416,8 @@ becomes a measured bottleneck.
 | Slow first launch | Single-file extraction | Set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to a fast local disk. |
 | Trim warning broke a feature | Reflection over a trimmed assembly | Keep `TrimMode=partial`. If it persists, add `[DynamicDependency]` or a `TrimmerRootAssembly`. |
 | Release workflow failed on `osx-x64` | macOS-13 runner deprecation | Update the matrix `os:` for `osx-x64`, or drop the RID in favor of Apple Silicon + Rosetta. |
+| **NuGet login** fails in `publish.yml` | No nuget.org Trusted Publishing policy matches the run | Check the policy's repository owner, repository, workflow file (`publish.yml`, no path) and environment (`nuget`), and that `NUGET_USER` is the profile name of the policy's creator. |
+| `publish.yml` succeeds but nuget.org shows no new stable version | The version was already published, so `--skip-duplicate` skipped it | Bump `version.json` in all three `src/` projects and run the workflow again with **release** checked. |
 | A test passes on Windows but fails on macOS, expecting `/var/...` and getting `/private/var/...` | The macOS temp folder sits behind a symlink (`/var` → `/private/var`), and a child process reports its working directory with the link resolved | Put the folders a test starts processes in under `TemporaryStorageScope.Root`, which has its links resolved, not under `Path.GetTempPath()`. |
 
 ---
@@ -375,6 +427,7 @@ becomes a measured bottleneck.
 - [ ] `main` is protected; `ci.yml` is a required check.
 - [ ] Tags are signed (`git tag -s`) where possible.
 - [ ] Every release has a `SHA256SUMS.txt`.
+- [ ] NuGet packages publish through Trusted Publishing; no `NUGET_API_KEY` secret exists.
 - [ ] Installers verify checksums **before** writing any file.
 - [ ] `byo --version` prints version + commit + build date.
 - [ ] Release notes link to install one-liners.
