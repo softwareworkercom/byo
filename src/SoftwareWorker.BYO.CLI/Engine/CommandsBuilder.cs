@@ -127,6 +127,12 @@ namespace SoftwareWorker.BYO.CLI.Engine
             return asyncOption;
         }
 
+        /// <summary>
+        /// Runs the handler and returns the exit code <c>byo</c> ends with: the handler's <see cref="BaseCommandHandler.ExitCode"/>
+        /// when it ran, and 1 when it could not run (a missing required parameter in a non-interactive run, an exception the
+        /// handler did not catch, an invalid schedule or a background run that did not start). A scheduled run ends with 0
+        /// when it is stopped.
+        /// </summary>
         private static void SetAction(
             Command command,
             string handlerName,
@@ -154,11 +160,11 @@ namespace SoftwareWorker.BYO.CLI.Engine
                     if (!TryStartBackgroundProcess(backgroundTokens, out var backgroundProcessId, out var launchError))
                     {
                         UserInterfaceService.ShowError(launchError ?? "Unable to start the command in background mode.");
-                        return;
+                        return 1;
                     }
 
                     UserInterfaceService.ShowGrey($"Started in background (PID {backgroundProcessId}).");
-                    return;
+                    return 0;
                 }
 
                 // Non-interactive runs must supply every required parameter; interactive runs leave missing values to the handler
@@ -166,7 +172,7 @@ namespace SoftwareWorker.BYO.CLI.Engine
                 if (validationError != null)
                 {
                     UserInterfaceService.ShowError(validationError);
-                    return;
+                    return 1;
                 }
                 optionsDict = updatedOptions;
 
@@ -197,32 +203,37 @@ namespace SoftwareWorker.BYO.CLI.Engine
                     stopwatch.Stop();
 
                     UserInterfaceService.WriteLine();
-                    if (isSuccessful)
-                    {
-                        UserInterfaceService.ShowGreen($"Completed in {stopwatch.ElapsedMilliseconds} ms.");
-                    }
-                    else
+                    if (!isSuccessful)
                     {
                         UserInterfaceService.ShowError($"Failed after {stopwatch.ElapsedMilliseconds} ms.");
+                        return 1;
                     }
+
+                    if (handlerInstance.ExitCode != 0)
+                    {
+                        UserInterfaceService.ShowWarning($"Completed in {stopwatch.ElapsedMilliseconds} ms with exit code {handlerInstance.ExitCode}.");
+                        return handlerInstance.ExitCode;
+                    }
+
+                    UserInterfaceService.ShowGreen($"Completed in {stopwatch.ElapsedMilliseconds} ms.");
+                    return 0;
                 };
 
                 if (string.IsNullOrWhiteSpace(scheduleValue))
                 {
-                    await executeOnce();
-                    return;
+                    return await executeOnce();
                 }
 
                 if (!TryParseScheduleInterval(scheduleValue, out var scheduleInterval))
                 {
                     UserInterfaceService.ShowError("Invalid --schedule value. Use hh:mm:ss or short format like 30s, 5m, 1h, 1d, 1w, 1mo (maximum interval is approximately 49 days).");
-                    return;
+                    return 1;
                 }
 
                 using var recovery = await ScheduledCommandService.RegisterAsync(rawTokens);
                 if (recovery == null)
                 {
-                    return;
+                    return 1;
                 }
 
                 using var cancellation = new CancellationTokenSource();
@@ -269,6 +280,8 @@ namespace SoftwareWorker.BYO.CLI.Engine
                         Console.CancelKeyPress -= cancelHandler;
                     }
                 }
+
+                return 0;
             });
         }
 

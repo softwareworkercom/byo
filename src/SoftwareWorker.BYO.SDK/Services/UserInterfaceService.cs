@@ -3,6 +3,8 @@ using Spectre.Console.Rendering;
 using System.Data;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace SoftwareWorker.BYO.SDK.Services
 {
@@ -849,6 +851,32 @@ namespace SoftwareWorker.BYO.SDK.Services
         {
             AnsiConsole.WriteLine(text);
         }
+
+        /// <summary>
+        /// Writes text to standard output exactly as given, followed by a line break: no markup, styling or wrapping.
+        /// Use it for machine-readable results that scripts and agents parse. <see cref="WriteLine(string)"/> and the
+        /// Show methods wrap long lines at the console width, which is 80 columns when output is redirected, and a
+        /// line break inside a JSON string breaks the JSON.
+        /// </summary>
+        /// <param name="text">The text to write, which may span several lines</param>
+        public static void WriteRaw(string text)
+        {
+            var writer = AnsiConsole.Profile.Out.Writer;
+            writer.WriteLine(text);
+            writer.Flush();
+        }
+
+        /// <summary>
+        /// Writes a JSON document to standard output with <see cref="WriteRaw"/>, so long values are never wrapped.
+        /// </summary>
+        /// <param name="node">The document; <c>null</c> writes <c>null</c></param>
+        /// <param name="options">Serializer options, for example indentation or a relaxed encoder; indented by default</param>
+        public static void WriteJson(JsonNode? node, JsonSerializerOptions? options = null)
+        {
+            WriteRaw(node?.ToJsonString(options ?? IndentedJson) ?? "null");
+        }
+
+        private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
 
         /// <summary>
         /// Updates a status message in-place on the current console line.

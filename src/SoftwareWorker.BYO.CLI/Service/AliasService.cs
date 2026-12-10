@@ -1,7 +1,9 @@
+using Microsoft.Win32;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Services;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 
 namespace SoftwareWorker.BYO.CLI.Service
@@ -20,27 +22,18 @@ namespace SoftwareWorker.BYO.CLI.Service
             Add-Content -LiteralPath $PROFILE -Value "`nSet-Alias {alias} byo"
             """;
 
-        // cmd has no profile: the alias is a doskey macro, loaded through the Command Processor AutoRun value.
-        // An existing AutoRun command is kept and the macro file is chained after it.
+        // cmd has no profile: the alias is a doskey macro in this file, which cmd loads through the Command Processor
+        // AutoRun value (RegisterCmdMacroFile updates it once the script has written the macro).
+        private const string CmdMacroFileName = ".byo_aliases.doskey";
+
         private const string CmdDeployScriptTemplate = """
             @echo off
-            setlocal EnableDelayedExpansion
             set "MACROS=%USERPROFILE%\.byo_aliases.doskey"
             findstr /b /c:"{alias}=" "%MACROS%" >nul 2>&1 || >>"%MACROS%" echo {alias}=byo $*
-            set "KEY=HKCU\Software\Microsoft\Command Processor"
-            set "LOADER=doskey /macrofile="%MACROS%""
-            set "CURRENT="
-            set "TYPE=REG_SZ"
-            for /f "tokens=1,2,*" %%a in ('reg query "%KEY%" /v AutoRun 2^>nul') do if /i "%%a"=="AutoRun" (
-                set "TYPE=%%b"
-                set "CURRENT=%%c"
-            )
-            if defined CURRENT (
-                if not "!CURRENT:.byo_aliases.doskey=!"=="!CURRENT!" exit /b 0
-                set "LOADER=!CURRENT! & !LOADER!"
-            )
-            reg add "%KEY%" /v AutoRun /t !TYPE! /d "!LOADER:"=\"!" /f >nul
             """;
+
+        private const string CmdAutoRunKey = @"Software\Microsoft\Command Processor";
+        private const string CmdAutoRunValue = "AutoRun";
 
         // Git Bash on Windows and bash on Linux read ~/.bashrc. Terminals on macOS start login shells,
         // so use the login file bash already reads instead of creating one that would shadow ~/.profile.
@@ -167,6 +160,11 @@ namespace SoftwareWorker.BYO.CLI.Service
                 found = true;
                 var error = RunDeployScript(shell, executable, alias);
 
+                if (error == null && shell.ScriptExtension == ".cmd" && OperatingSystem.IsWindows())
+                {
+                    error = RegisterCmdMacroFile();
+                }
+
                 if (error == null)
                 {
                     deployed.Add(shell.Name);
@@ -259,6 +257,77 @@ namespace SoftwareWorker.BYO.CLI.Service
                     // best effort cleanup of the temp script
                 }
             }
+        }
+
+        /// <summary>
+        /// Makes cmd load the macro file through the Command Processor AutoRun value. Returns null on success, otherwise why
+        /// it was left unchanged. AutoRun runs before every cmd command, including the cmd.exe /c that runs npm.cmd and other
+        /// .cmd shims, so a loader for a missing file there makes every one of them exit 1.
+        /// </summary>
+        [SupportedOSPlatform("windows")]
+        private static string? RegisterCmdMacroFile()
+        {
+            // A redirected USERPROFILE (a test, a sandboxed agent session) must not be written into the real registry:
+            // the loader would point at a folder that is later deleted.
+            var profile = Environment.GetEnvironmentVariable("USERPROFILE");
+            var realProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
+            if (string.IsNullOrWhiteSpace(profile) || !SamePath(profile, realProfile))
+            {
+                return $"USERPROFILE ({profile}) is not your profile folder ({realProfile}), so cmd's AutoRun was left unchanged.";
+            }
+
+            try
+            {
+                using var key = Registry.CurrentUser.CreateSubKey(CmdAutoRunKey);
+                var current = key.GetValue(CmdAutoRunValue, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+                var merged = MergeCmdAutoRun(current, Path.Combine(profile, CmdMacroFileName));
+
+                if (!string.Equals(merged, current, StringComparison.Ordinal))
+                {
+                    var kind = current == null ? RegistryValueKind.String : key.GetValueKind(CmdAutoRunValue);
+                    key.SetValue(CmdAutoRunValue, merged, kind);
+                }
+
+                return null;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                return ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// The AutoRun command that loads <paramref name="macroFile"/>: any earlier byo loader is replaced (it may point at a
+        /// profile folder that no longer exists), other commands are kept, and the loader runs only when the file exists.
+        /// </summary>
+        internal static string MergeCmdAutoRun(string? current, string macroFile)
+        {
+            var loader = $"if exist \"{macroFile}\" doskey /macrofile=\"{macroFile}\"";
+
+            if (string.IsNullOrWhiteSpace(current))
+            {
+                return loader;
+            }
+
+            // Leave a command byo never touched exactly as the user wrote it.
+            if (!current.Contains(CmdMacroFileName, StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{current.Trim()} & {loader}";
+            }
+
+            var kept = current
+                .Split(" & ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(command => !command.Contains(CmdMacroFileName, StringComparison.OrdinalIgnoreCase));
+
+            return string.Join(" & ", [.. kept, loader]);
+        }
+
+        private static bool SamePath(string left, string right)
+        {
+            return string.Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(left)),
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(right)),
+                StringComparison.OrdinalIgnoreCase);
         }
 
         private static string[] PowerShellArguments()

@@ -20,6 +20,14 @@ namespace SoftwareWorker.BYO.SDK
         public IReadOnlyDictionary<string, string> DynamicParameters { get; private set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
+        /// The exit code <c>byo</c> ends with once <see cref="ExecuteAsync"/> returns: 0, the default, for success. Set it
+        /// when the command ran but its result is a failure that scripts and CI must be able to detect, for example a
+        /// check that found problems. BYO itself exits 1 when it cannot run the handler: a missing required parameter
+        /// in a non-interactive run, or an exception the handler did not catch.
+        /// </summary>
+        public int ExitCode { get; protected set; }
+
+        /// <summary>
         /// Executes the command with parameters automatically bound to properties.
         /// Override this method to implement your command logic.
         /// </summary>

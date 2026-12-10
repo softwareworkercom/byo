@@ -17,7 +17,7 @@ public sealed class CommandsBuilderTests
         var sample = Assert.Single(root.Subcommands);
         Assert.Equal("sample", sample.Name);
         Assert.Equal(["--name", "--mode", "--schedule", "--async"], sample.Options.Select(option => option.Name));
-        Assert.Equal(["throw", "dyn", "group", "missing", "plain"], sample.Subcommands.Select(command => command.Name));
+        Assert.Equal(["throw", "exit", "dyn", "group", "missing", "plain"], sample.Subcommands.Select(command => command.Name));
         Assert.Equal("leaf", Assert.Single(sample.Subcommands.Single(command => command.Name == "group").Subcommands).Name);
 
         Assert.True(sample.TreatUnmatchedTokensAsErrors);
@@ -66,6 +66,34 @@ public sealed class CommandsBuilderTests
         Assert.Contains("echo leafy", console.Output);
         Assert.Contains("InvalidOperationException: boom", console.Output);
         Assert.Contains("Failed after", console.Output);
+    }
+
+    [Fact]
+    public async Task Invoke_ShouldEndWithTheHandlersExitCode()
+    {
+        using var console = new ConsoleScope();
+
+        var failed = await BuildRoot().Parse(["sample", "exit", "--code", "3"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var succeeded = await BuildRoot().Parse(["sample", "exit"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, failed);
+        Assert.Equal(0, succeeded);
+        Assert.Contains("exiting with 3", console.Output);
+        Assert.Contains("with exit code 3.", console.Output);
+    }
+
+    [Fact]
+    public async Task Invoke_ShouldExitOne_WhenTheHandlerCannotRun()
+    {
+        using var console = new ConsoleScope();
+
+        var missingParameter = await BuildRoot().Parse(["sample", "--mode", "fast"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var throwing = await BuildRoot().Parse(["sample", "throw"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var badSchedule = await BuildRoot().Parse(["sample", "--name", "x", "--schedule", "bogus"]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, missingParameter);
+        Assert.Equal(1, throwing);
+        Assert.Equal(1, badSchedule);
     }
 
     [Fact]
@@ -156,6 +184,13 @@ public sealed class CommandsBuilderTests
             Commands =
             [
                 new CommandDefinition { Name = "throw", Description = "Throws", Handler = typeof(ThrowingHandler).FullName, Parameters = [] },
+                new CommandDefinition
+                {
+                    Name = "exit",
+                    Description = "Ends with an exit code",
+                    Handler = typeof(ExitCodeHandler).FullName,
+                    Parameters = [new ParameterAttribute("code", "Exit code", false, null)]
+                },
                 new CommandDefinition { Name = "dyn", Description = "Dynamic", Handler = typeof(DynamicHandler).FullName },
                 new CommandDefinition
                 {

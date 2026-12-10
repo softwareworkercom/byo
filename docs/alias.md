@@ -91,7 +91,7 @@ Each shell found on the machine gets the alias written in its own way:
 | --- | --- | --- |
 | PowerShell 7+ (`pwsh`) | On `PATH` (all platforms) | `Set-Alias <alias> byo` appended to `$PROFILE` (created if missing) |
 | Windows PowerShell 5.1 | On `PATH` (Windows only) | `Set-Alias <alias> byo` appended to its own `$PROFILE` |
-| cmd | Windows only | `<alias>=byo $*` macro in `%USERPROFILE%\.byo_aliases.doskey`, loaded through the Command Processor `AutoRun` registry value. An existing `AutoRun` command is kept and the macro file is chained after it |
+| cmd | Windows only | `<alias>=byo $*` macro in `%USERPROFILE%\.byo_aliases.doskey`, loaded through the Command Processor `AutoRun` registry value with `if exist "<file>" doskey /macrofile="<file>"`, so a missing file never breaks cmd. Other `AutoRun` commands are kept and the loader is chained after them; an earlier byo loader for another folder is replaced. When `USERPROFILE` is redirected away from your profile folder (a test or a sandboxed session), `AutoRun` is left unchanged |
 | bash | Git Bash on Windows, `bash` on `PATH` elsewhere | `alias <alias>="byo"` appended to `~/.bashrc`. On macOS the first existing of `~/.bash_profile`, `~/.bash_login` or `~/.profile` is used instead (`~/.bash_profile` when none exists) |
 | zsh | On `PATH` (Linux and macOS) | `alias <alias>="byo"` appended to `~/.zshrc` (or `$ZDOTDIR/.zshrc`) |
 | fish | On `PATH` (Linux and macOS) | `alias <alias> byo` appended to `~/.config/fish/config.fish` (or `$XDG_CONFIG_HOME/fish/config.fish`) |

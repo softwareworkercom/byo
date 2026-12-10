@@ -37,6 +37,23 @@ public sealed class UserInterfaceServiceTests
     }
 
     [Fact]
+    public void WriteRaw_AndWriteJson_ShouldNeverWrapLongLines()
+    {
+        using var console = new ConsoleScope(width: 20);
+        var value = new string('x', 50) + " [not markup]";
+
+        UserInterfaceService.WriteRaw(value);
+        UserInterfaceService.WriteJson(new System.Text.Json.Nodes.JsonObject { ["text"] = value });
+        UserInterfaceService.WriteJson(new System.Text.Json.Nodes.JsonArray(1, 2), new System.Text.Json.JsonSerializerOptions());
+        UserInterfaceService.WriteJson(null);
+        UserInterfaceService.WriteLine(value);
+
+        Assert.Equal(value, console.Terminal.Lines[0]);
+        Assert.Equal(["{", $"  \"text\": \"{value}\"", "}", "[1,2]", "null"], console.Terminal.Lines.Skip(1).Take(5));
+        Assert.True(console.Terminal.Lines.Count > 7, "WriteLine wraps the same text at the console width");
+    }
+
+    [Fact]
     public void ShowRule_Panel_Renderable_AndTable_ShouldRender()
     {
         using var console = new ConsoleScope();

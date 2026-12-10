@@ -25,6 +25,19 @@ public sealed class EchoHandler : BaseCommandHandler
     }
 }
 
+[Parameter("code", "Exit code to end with", false, null)]
+public sealed class ExitCodeHandler : BaseCommandHandler
+{
+    public int Code { get; set; }
+
+    public override Task ExecuteAsync()
+    {
+        UserInterfaceService.WriteLine($"exiting with {Code}");
+        ExitCode = Code;
+        return Task.CompletedTask;
+    }
+}
+
 public sealed class ThrowingHandler : BaseCommandHandler
 {
     public override Task ExecuteAsync() => throw new InvalidOperationException("boom");

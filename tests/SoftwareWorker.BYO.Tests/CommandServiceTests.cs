@@ -185,7 +185,8 @@ public sealed class CommandCliTests : IDisposable
 
         var commands = CommandService.GetList();
 
-        Assert.Equal(0, exitCode);
+        // A required parameter missing in a non-interactive run stops the command with exit code 1.
+        Assert.Equal(1, exitCode);
         Assert.DoesNotContain(commands, c => c.Name == commandName);
     }
 

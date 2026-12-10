@@ -18,6 +18,8 @@ A plugin is a NuGet package that adds your own command groups to `byo`. You writ
   - [Enumerated values](#enumerated-values)
   - [Type conversion](#type-conversion)
 - [Dynamic parameters](#dynamic-parameters)
+- [Exit codes](#exit-codes)
+- [Machine-readable output](#machine-readable-output)
 - [Services available to handlers](#services-available-to-handlers)
 - [Packaging and distribution](#packaging-and-distribution)
 - [Testing local builds with a Debug CLI](#testing-local-builds-with-a-debug-cli)
@@ -221,13 +223,44 @@ public class ProxyHandler : BaseCommandHandler
 
 Note that any `--key value` pair on the command line is also available to [token replacement](token-replacement.md) as `{{key}}`, independently of this attribute.
 
+## Exit codes
+
+`byo` ends with the handler's `ExitCode` once `ExecuteAsync` returns. It is 0 unless the handler sets it, so set it when the command ran but its result is a failure that a script or CI job must be able to detect, such as a check that found problems:
+
+```csharp
+public override Task ExecuteAsync()
+{
+    var problems = Check(Path);
+    foreach (var problem in problems)
+    {
+        UserInterfaceService.ShowError(problem);
+    }
+
+    ExitCode = problems.Count == 0 ? 0 : 1;
+    return Task.CompletedTask;
+}
+```
+
+A non-zero exit code is reported after the command as `Completed in <n> ms with exit code <code>.`. `byo` itself exits 1 when it cannot run the handler: a required parameter is missing in a non-interactive run, the handler throws an exception it does not catch, or `--schedule` has an invalid value. A command started with `--async` exits 0 once it is running in the background, and a scheduled command exits 0 when it is stopped. Unknown commands and options fail before any handler runs, also with exit code 1.
+
+## Machine-readable output
+
+`UserInterfaceService.WriteLine` and the `Show` methods write through Spectre.Console, which wraps long lines at the console width, 80 columns when output is redirected. That suits text a person reads, but a line break inside a JSON string breaks the JSON. When a script or an AI agent parses your command's result, write it with `WriteRaw` or `WriteJson`, which write to standard output exactly as given:
+
+```csharp
+UserInterfaceService.WriteJson(new JsonObject { ["status"] = "ready", ["items"] = items });
+UserInterfaceService.WriteRaw(diagram);   // any other text that must not be reflowed
+```
+
+`WriteJson` indents the document unless you pass your own `JsonSerializerOptions`. Keep messages, warnings and errors on the `Show` methods, so the result stays the only machine-readable text. `byo` follows the command with a `Completed in <n> ms.` line, so a script that parses the result reads the JSON document and ignores what follows it.
+
 ## Services available to handlers
 
 These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the built-in commands use:
 
 | Service | Use it for |
 | --- | --- |
-| `UserInterfaceService` | Output and prompts — `ShowGreen`, `ShowWarning`, `ShowError`, `Confirm`, `Ask<T>`, `SelectSingleItem`, and `IsInteractive` to branch on session type |
+| `UserInterfaceService` | Output and prompts — `ShowGreen`, `ShowWarning`, `ShowError`, `Confirm`, `Ask<T>`, `SelectSingleItem`, `IsInteractive` to branch on session type, and `WriteRaw` / `WriteJson` for [machine-readable output](#machine-readable-output) |
 | `SettingsService` | Reading and writing non-sensitive key/value settings |
 | `SecretsService` | Reading and writing encrypted secrets |
 | `TokenService` | Resolving `{{Token}}` values from settings, secrets, built-ins, and object payloads — see [Token Replacement](token-replacement.md) |
@@ -238,7 +271,7 @@ These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the bu
 | `ResilienceService` | Retry, timeout, and circuit-breaker policies around calls you make |
 | `ExportService` | Writing `DataTable` results to a timestamped JSON file — see [ExportService](sdk-export-service.md) |
 
-Prefer `UserInterfaceService` over `Console.WriteLine` for anything a user reads: it honors the CLI's styling and behaves correctly when output is redirected.
+Prefer `UserInterfaceService` over `Console.WriteLine` for all output: its `Show` methods honor the CLI's styling for anything a user reads, and `WriteRaw` / `WriteJson` keep a result that a script parses intact when output is redirected.
 
 ## Packaging and distribution
 
