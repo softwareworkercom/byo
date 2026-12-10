@@ -1,3 +1,4 @@
+using SoftwareWorker.BYO.CLI.Engine;
 using SoftwareWorker.BYO.SDK.Constants;
 using System.Runtime.CompilerServices;
 
@@ -19,5 +20,8 @@ internal static class TestEnvironment
         SystemConstants.PLUGINS_DIRECTORY = PluginsRoot;
         SystemConstants.PLUGINS_PACKAGES_DIRECTORY = Path.Combine(PluginsRoot, "packages");
         SystemConstants.PLUGINS_BINARIES_DIRECTORY = Path.Combine(PluginsRoot, "bin");
+
+        // Debug builds of the CLI also load the plugins built in the local plugins folder; the tests must not.
+        CommandsScanner.LocalPluginsDirectory = null;
     }
 }

@@ -20,6 +20,7 @@ A plugin is a NuGet package that adds your own command groups to `byo`. You writ
 - [Dynamic parameters](#dynamic-parameters)
 - [Services available to handlers](#services-available-to-handlers)
 - [Packaging and distribution](#packaging-and-distribution)
+- [Testing local builds with a Debug CLI](#testing-local-builds-with-a-debug-cli)
 - [Troubleshooting](#troubleshooting)
 
 ## Quick start
@@ -97,6 +98,8 @@ byo plugins install --package BYO.Plugin.Weather
 
 Use an absolute path for the folder. Plugins are installed from the first [package source](plugins.md#package-sources) that has them, so the folder is searched before NuGet.org and you can test before publishing. Once the package is on NuGet.org, or on a feed you have configured, the install command alone is enough.
 
+If you also build the CLI from source, a Debug build of it runs your plugin straight from its build output, with no pack or install step. See [Testing local builds with a Debug CLI](#testing-local-builds-with-a-debug-cli).
+
 ### 4) Run it
 
 ```bash
@@ -107,7 +110,7 @@ With the stand-in method above it prints `Sydney: 22°C, clear`. The command app
 
 ## How commands are discovered
 
-At startup `byo` scans its own assembly and every assembly under `~/byo/plugins/bin`, and collects every type that:
+At startup `byo` scans its own assembly and every assembly under `~/byo/plugins/bin`, plus, in a Debug build of the CLI, your [local plugin builds](#testing-local-builds-with-a-debug-cli). It collects every type that:
 
 - is a concrete class (not abstract, not an interface), **and**
 - derives from `SoftwareWorker.BYO.SDK.BaseCommandHandler`, **and**
@@ -262,11 +265,59 @@ Installed plugins live under `~/byo/plugins` (`packages` for the downloaded pack
 
 See the [plugins command group](plugins.md) for the full install and uninstall reference.
 
+## Testing local builds with a Debug CLI
+
+When you work on the CLI and your plugins together, a Debug build of the CLI loads plugins straight from their build output. Rebuild a plugin and run the command: there is nothing to pack or install. Release builds of the CLI, including the published `byo` tool, never do this.
+
+By default the Debug CLI looks in the `plugins` folder next to your `byo` checkout, the layout of a workspace that has `byo` as a submodule beside its plugins:
+
+```
+workspace/
+├── byo/                                   # the CLI: build and run src/SoftwareWorker.BYO.CLI in Debug
+└── plugins/
+    ├── byo-plugin-weather/
+    │   ├── BYO.Plugin.Weather.csproj
+    │   └── bin/Debug/net10.0/BYO.Plugin.Weather.dll
+    └── byo-plugin-tools/
+```
+
+Build the plugin in Debug, then run the CLI's Debug build:
+
+```bash
+dotnet build plugins/byo-plugin-weather
+dotnet run --project byo/src/SoftwareWorker.BYO.CLI -- weather forecast --city Sydney
+```
+
+To use another folder, set `ByoLocalPluginsDirectory` when you build the CLI. The folder is written into the Debug CLI assembly at build time, so rebuild the CLI after changing it:
+
+```bash
+dotnet build byo/src/SoftwareWorker.BYO.CLI -p:ByoLocalPluginsDirectory=/path/to/my-plugins
+```
+
+The Debug CLI treats each folder directly inside the plugins folder as one plugin:
+
+| Rule | Effect |
+| --- | --- |
+| Debug output only | Plugin assemblies come from the plugin's `bin/Debug/<target framework>`. A Release build of the plugin is ignored, and a plugin that has not been built is skipped. When several target frameworks are built, the most recently built one is used |
+| Only what the project builds | Only the `BYO.Plugin.*` assemblies that the plugin's project files build are scanned: the project's `AssemblyName`, or else the project file name. Other `BYO.Plugin.*.dll` files in the output are leftovers of earlier builds, such as an assembly from before the plugin was merged into another, and are ignored because they would register the same commands twice. A folder without a project file contributes every `BYO.Plugin.*.dll` in its Debug output |
+| Local replaces installed | A local plugin replaces the installed plugin assembly of the same name, whichever version is newer, so its commands and agents come from your build. Installed plugins with no local build still load |
+| Same isolation as installed | Each local plugin loads into its own `AssemblyLoadContext` and resolves its dependencies from its output folder, as an installed plugin does |
+
+A few things to keep in mind:
+
+- The Debug CLI runs `BYO.SDK` from source. A plugin built against an incompatible `BYO.SDK` package fails to load, as described in [Troubleshooting](#troubleshooting).
+- The folder is checked once, when the CLI starts. If it does not exist, the Debug CLI loads installed plugins only.
+- `byo plugins list`, `install` and `uninstall` work on installed plugins only, and the CLI's test project turns local plugins off, so tests do not depend on your workspace.
+
 ## Troubleshooting
 
 **`Could not load type 'SoftwareWorker.BYO.SDK.BaseCommandHandler'`, or your commands are missing from `--help`.**
 
 The plugin was compiled against a different `BYO.SDK` version than the CLI is running, and the types no longer line up. `byo` reports this as a warning at startup and skips the plugin rather than failing. Rebuild the plugin against the SDK version matching your CLI (`byo --version`) and reinstall it.
+
+**In a Debug build of the CLI, a plugin you install or upgrade makes no difference.**
+
+A local build of the same plugin replaces the installed one; see [Testing local builds with a Debug CLI](#testing-local-builds-with-a-debug-cli). Rebuild the local plugin, or run the installed `byo` tool to use the installed version.
 
 **Your handler is ignored but the assembly loads.**
 

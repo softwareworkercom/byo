@@ -86,6 +86,8 @@ byo plugins install --package BYO.Plugin.TriageAgents
 
 The install output lists `BYO.Plugin.TriageAgents.TriageAgents (agent provider)` under the detected handlers.
 
+If you also build the CLI from source, a Debug build of it registers your agents straight from the plugin's build output, with no pack or install step. See [Testing local builds with a Debug CLI](building-a-plugin.md#testing-local-builds-with-a-debug-cli).
+
 ### 4) Run it
 
 ```bash

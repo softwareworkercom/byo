@@ -215,6 +215,71 @@ public class CliTests
     }
 
     [Fact]
+    public void FindLocalPluginAssemblies_ShouldReturnOnlyTheAssembliesThePluginProjectsBuildInTheDebugOutput()
+    {
+        var localPlugins = Path.Combine(Path.GetTempPath(), "byo-tests", Guid.NewGuid().ToString("N"), "plugins");
+        string Output(string plugin, string file, string configuration = "Debug") =>
+            Path.Combine(localPlugins, plugin, "bin", configuration, "net10.0", file);
+
+        // A plugin named by its project file, with a dependency and a leftover of an earlier build (a split-off project).
+        var example = Output("byo-plugin-example", "BYO.Plugin.Example.dll");
+        var dependency = Output("byo-plugin-example", "Newtonsoft.Json.dll");
+        var leftover = Output("byo-plugin-example", "BYO.Plugin.Old.dll");
+        var releaseBuild = Output("byo-plugin-example", "BYO.Plugin.ReleaseOnly.dll", "Release");
+        var intermediate = Path.Combine(localPlugins, "byo-plugin-example", "obj", "Debug", "net10.0", "BYO.Plugin.Intermediate.dll");
+        var exampleProject = Path.Combine(localPlugins, "byo-plugin-example", "BYO.Plugin.Example.csproj");
+
+        // A plugin whose project sets its own AssemblyName.
+        var renamed = Output("byo-plugin-renamed", "BYO.Plugin.Custom.dll");
+        var renamedLeftover = Output("byo-plugin-renamed", "BYO.Plugin.Renamed.dll");
+        var renamedProject = Path.Combine(localPlugins, "byo-plugin-renamed", "BYO.Plugin.Renamed.csproj");
+
+        // A legacy project file, whose elements are in the MSBuild namespace.
+        var legacy = Output("byo-plugin-legacy", "BYO.Plugin.Legacy.dll");
+        var legacyProject = Path.Combine(localPlugins, "byo-plugin-legacy", "LegacyProject.csproj");
+
+        // A folder whose project is not a plugin contributes nothing, not even a plugin assembly left in its output.
+        var helper = Output("tools-helper", "Helper.dll");
+        var helperLeftover = Output("tools-helper", "BYO.Plugin.Stray.dll");
+        var helperProject = Path.Combine(localPlugins, "tools-helper", "Helper.csproj");
+
+        // A folder without a project file contributes every plugin assembly of its output.
+        var bare = Output("byo-plugin-bare", "BYO.Plugin.Bare.dll");
+        var notBuilt = Path.Combine(localPlugins, "byo-plugin-notbuilt", "BYO.Plugin.NotBuilt.cs");
+
+        foreach (var file in new[]
+                 {
+                     example, dependency, leftover, releaseBuild, intermediate, exampleProject,
+                     renamed, renamedLeftover, renamedProject, legacy, legacyProject,
+                     helper, helperLeftover, helperProject, bare, notBuilt
+                 })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, string.Empty);
+        }
+
+        File.WriteAllText(exampleProject, "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        File.WriteAllText(renamedProject, "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><AssemblyName>BYO.Plugin.Custom</AssemblyName></PropertyGroup></Project>");
+        File.WriteAllText(legacyProject, "<Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\"><PropertyGroup><AssemblyName>BYO.Plugin.Legacy</AssemblyName></PropertyGroup></Project>");
+        File.WriteAllText(helperProject, "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+
+        try
+        {
+            var assemblies = CommandsScanner.FindLocalPluginAssemblies(localPlugins);
+
+            Assert.Equal(
+                new[] { example, renamed, legacy, bare }.Select(Path.GetFullPath).Order(StringComparer.OrdinalIgnoreCase),
+                assemblies.Order(StringComparer.OrdinalIgnoreCase));
+            Assert.Empty(CommandsScanner.FindLocalPluginAssemblies(Path.Combine(localPlugins, "missing")));
+            Assert.Empty(CommandsScanner.FindLocalPluginAssemblies(null));
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(localPlugins)!, true);
+        }
+    }
+
+    [Fact]
     public void RemoveOtherInstalledVersions_ShouldKeepOnlyTheInstalledVersion()
     {
         var originalPluginsDirectory = SystemConstants.PLUGINS_BINARIES_DIRECTORY;
