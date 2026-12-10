@@ -14,8 +14,8 @@ public sealed class VaultTests
     [Fact(Skip = "Uses the Windows Credential Manager.", SkipUnless = nameof(IsWindows))]
     public void VaultProvider_ShouldUseTheWindowsVault_OnWindows()
     {
-        Assert.IsType<WindowsVault>(VaultProvider.Instance);
-        Assert.Same(VaultProvider.Instance, VaultProvider.Instance);
+        Assert.IsType<WindowsVault>(VaultProvider.Platform);
+        Assert.Same(VaultProvider.Platform, VaultProvider.Platform);
     }
 
     [Fact(Skip = "Uses the Windows Credential Manager.", SkipUnless = nameof(IsWindows))]

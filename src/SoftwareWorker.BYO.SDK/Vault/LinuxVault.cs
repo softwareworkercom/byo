@@ -4,12 +4,14 @@ namespace SoftwareWorker.BYO.SDK.Vault
 {
     internal class LinuxVault : IVault
     {
+        private const int SecretNotFoundExitCode = 1;
+
         public void SetSecret(string key, string secret)
         {
             RunWithInput($"store --label=\"app\" service app key {key}", secret);
         }
 
-        public string GetSecret(string key)
+        public string? GetSecret(string key)
         {
             return RunOutput($"lookup service app key {key}");
         }
@@ -29,10 +31,11 @@ namespace SoftwareWorker.BYO.SDK.Vault
                 UseShellExecute = false
             });
 
+            string error = p.StandardError.ReadToEnd();
             p.WaitForExit();
 
             if (p.ExitCode != 0)
-                throw new Exception("Keyring command failed");
+                throw Failure(p.ExitCode, error);
         }
 
         private void RunWithInput(string args, string input)
@@ -53,13 +56,17 @@ namespace SoftwareWorker.BYO.SDK.Vault
             p.StandardInput.Write(input);
             p.StandardInput.Close();
 
+            string error = p.StandardError.ReadToEnd();
             p.WaitForExit();
 
             if (p.ExitCode != 0)
-                throw new Exception("Keyring store failed");
+                throw Failure(p.ExitCode, error);
         }
 
-        private string RunOutput(string args)
+        /// <summary>
+        /// Returns what the command printed, or null when it reports that the keyring holds no such secret.
+        /// </summary>
+        private string? RunOutput(string args)
         {
             var p = Process.Start(new ProcessStartInfo
             {
@@ -75,10 +82,20 @@ namespace SoftwareWorker.BYO.SDK.Vault
 
             p.WaitForExit();
 
+            // secret-tool exits with 1 and prints nothing when no secret matches; a keyring failure prints a message.
+            if (p.ExitCode == SecretNotFoundExitCode && string.IsNullOrWhiteSpace(error))
+                return null;
+
             if (p.ExitCode != 0)
-                throw new Exception(error);
+                throw Failure(p.ExitCode, error);
 
             return output.Trim();
+        }
+
+        private static InvalidOperationException Failure(int exitCode, string error)
+        {
+            var detail = string.IsNullOrWhiteSpace(error) ? "no error message" : error.Trim();
+            return new InvalidOperationException($"secret-tool failed with exit code {exitCode}: {detail}");
         }
     }
 }

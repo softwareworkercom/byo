@@ -85,6 +85,7 @@ For larger values (> 446 bytes):
 **Key Management:**
 
 - The RSA private key is generated on first use and stored in the operating system credentials store for maximum security
+- The key is kept only in that store. If the store cannot be read or written, every command that uses a secret fails with an error that names the store; the key is never written to a file. On Linux the store needs `secret-tool` (package `libsecret-tools`) and a running Secret Service such as GNOME Keyring
 - The key is bound to the machine using hardware identifiers
 - Key derivation uses PBKDF2 with SHA-256 (600,000 iterations)
 - Each encryption operation uses a random salt for additional security

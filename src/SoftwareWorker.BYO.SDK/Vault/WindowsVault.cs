@@ -9,6 +9,7 @@ namespace SoftwareWorker.BYO.SDK.Vault
     {
         private const int CRED_TYPE_GENERIC = 1;
         private const int CRED_MAX_CREDENTIAL_BLOB_SIZE = 5 * 512;
+        private const int ERROR_NOT_FOUND = 1168;
         private const string Pkcs8Prefix = "pkcs8:";
         private const byte BinaryPkcs8Marker = 0x01;
 
@@ -67,10 +68,17 @@ namespace SoftwareWorker.BYO.SDK.Vault
             WriteCredential(key, Encoding.UTF8.GetBytes(secret));
         }
 
-        public string GetSecret(string key)
+        public string? GetSecret(string key)
         {
             if (!CredRead(key, CRED_TYPE_GENERIC, 0, out IntPtr ptr))
-                return null;
+            {
+                // Only a missing credential means "no secret"; any other failure is the Credential Manager itself.
+                var error = Marshal.GetLastWin32Error();
+                if (error == ERROR_NOT_FOUND)
+                    return null;
+
+                throw new Win32Exception(error);
+            }
 
             try
             {

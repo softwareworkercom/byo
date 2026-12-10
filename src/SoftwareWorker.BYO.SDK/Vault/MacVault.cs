@@ -4,12 +4,15 @@ namespace SoftwareWorker.BYO.SDK.Vault
 {
     internal class MacVault : IVault
     {
+        // errSecItemNotFound: "The specified item could not be found in the keychain."
+        private const int ItemNotFoundExitCode = 44;
+
         public void SetSecret(string key, string secret)
         {
             Run($"add-generic-password -a \"app\" -s \"{key}\" -w \"{secret}\" -U");
         }
 
-        public string GetSecret(string key)
+        public string? GetSecret(string key)
         {
             return RunOutput($"find-generic-password -a \"app\" -s \"{key}\" -w");
         }
@@ -29,13 +32,17 @@ namespace SoftwareWorker.BYO.SDK.Vault
                 UseShellExecute = false
             });
 
+            string error = p.StandardError.ReadToEnd();
             p.WaitForExit();
 
             if (p.ExitCode != 0)
-                throw new Exception("Keychain command failed");
+                throw Failure(p.ExitCode, error);
         }
 
-        private string RunOutput(string args)
+        /// <summary>
+        /// Returns what the command printed, or null when it reports that the keychain holds no such item.
+        /// </summary>
+        private string? RunOutput(string args)
         {
             var p = Process.Start(new ProcessStartInfo
             {
@@ -51,10 +58,19 @@ namespace SoftwareWorker.BYO.SDK.Vault
 
             p.WaitForExit();
 
+            if (p.ExitCode == ItemNotFoundExitCode)
+                return null;
+
             if (p.ExitCode != 0)
-                throw new Exception(error);
+                throw Failure(p.ExitCode, error);
 
             return output.Trim();
+        }
+
+        private static InvalidOperationException Failure(int exitCode, string error)
+        {
+            var detail = string.IsNullOrWhiteSpace(error) ? "no error message" : error.Trim();
+            return new InvalidOperationException($"The security command failed with exit code {exitCode}: {detail}");
         }
     }
 }

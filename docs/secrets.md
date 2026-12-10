@@ -44,6 +44,7 @@ byo secrets set --key DatabasePassword --value MySuperSecretPassword123
 
 - Prompts before replacing an existing key
 - Encrypts values at rest
+- Fails with an error when the operating system credentials store, which holds the encryption key, is unavailable. See [key management](export.md#secrets)
 
 ## secrets list
 
