@@ -86,7 +86,7 @@
       ],
       values: { '--target': ['agent', 'command', 'workflow'] },
     },
-    secrets: { desc: 'Encrypted secrets operations', subs: { delete: 'Delete a secret', list: 'Read secrets', reencrypt: 'Re-encrypt all secrets with a new key', set: 'Set a secret' } },
+    secrets: { desc: 'Encrypted secrets operations', subs: { delete: 'Delete a secret', export: 'Export secrets to an encrypted transfer file for another computer', import: "Import secrets from a transfer file made by 'secrets export'", list: 'Read secrets', reencrypt: 'Re-encrypt all secrets with a new key', set: 'Set a secret' } },
     settings: { desc: 'Settings operations', subs: { delete: 'Delete a setting', list: 'Read settings', set: 'Set a setting' } },
     workflows: { desc: 'Workflow management', subs: { delete: 'Delete a workflow', list: 'List all workflows', set: 'Create a new workflow with interactive steps' } },
   };

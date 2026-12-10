@@ -59,7 +59,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 
 - Save, list, and delete named shell commands, organized by a `--bookmark` hierarchy, with a target shell per command: Windows PowerShell (the Windows default), cross-platform PowerShell 7+, Cmd, WSL, or MXC.
 - Multi-step workflows built from step types including Message, Input As Secret, and Execute Command; steps run in sequence and can run asynchronously.
-- Settings as non-sensitive key/value pairs; secrets encrypted at rest. Secrets can be set directly via the `secrets` group (`set`, `list`, `delete`, `reencrypt`) or collected during a run by a workflow `InputAsSecret` step. Verified against `byo --help` on 2026-10-03; earlier drafts of this brief wrongly claimed there was no `secrets` group.
+- Settings as non-sensitive key/value pairs; secrets encrypted at rest. Secrets can be set directly via the `secrets` group (`set`, `list`, `delete`, `reencrypt`) or collected during a run by a workflow `InputAsSecret` step. `secrets export` and `secrets import` move chosen secrets to another computer in an encrypted file opened by a one-time code; there is still no sync service. Verified against `byo --help` on 2026-10-03; earlier drafts of this brief wrongly claimed there was no `secrets` group.
 - Token replacement resolves `{{Key}}` against settings and secrets when a command runs.
 - `--schedule` to repeat a command on a schedule and `--async` to run it in the background, available on executable commands.
 - Interactive selection: omitting `--name` on `byo run` lets the user pick from the bookmark hierarchy.

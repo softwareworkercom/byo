@@ -149,7 +149,7 @@ These flags are available on executable commands where applicable:
 
 - **[storage](docs/export.md)**: Learn where BYO CLI stores your data and understand the file formats
 
-Secrets can be set directly with `byo secrets set`, or collected during a run by a workflow `InputAsSecret` step. Either way they are encrypted at rest and referenced with token replacement.
+Secrets can be set directly with `byo secrets set`, or collected during a run by a workflow `InputAsSecret` step. Either way they are encrypted at rest and referenced with token replacement. To use them on another computer, on any operating system, move them with [`byo secrets export` and `byo secrets import`](docs/secrets.md#sharing-secrets-with-another-computer).
 
 All commands follow a consistent pattern: `byo <group> <action> [options]`
 

@@ -95,7 +95,7 @@ For larger values (> 446 bytes):
 - Secrets are encrypted at rest using a machine-bound RSA key
 - The `byo secrets list` command automatically decrypts and displays all secrets using the stored machine key
 - Secrets are decrypted when referenced during workflow execution via token replacement
-- The encryption key is machine-bound and cannot be transferred to another machine
+- The encryption key is machine-bound and cannot be transferred to another machine. To use secrets on another computer, move them with `byo secrets export` and `byo secrets import`; see [Sharing secrets with another computer](secrets.md#sharing-secrets-with-another-computer)
 - Access to secrets requires access to the local machine where the key is stored
 - To inspect the stored key, open the operating system vault (its credentials store) and look for `byo-key`:
   - **Windows:** Open **Credential Manager** from Start, then check **Windows Credentials** and **Generic Credentials**.
