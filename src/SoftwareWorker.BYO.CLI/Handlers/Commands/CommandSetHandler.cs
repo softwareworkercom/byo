@@ -5,8 +5,8 @@ using SoftwareWorker.BYO.SDK.Model.Enums;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Commands
 {
-    [TrunkCommand("commands", "Saved command management")]
-    [BranchCommand("set", "Create a new saved command")]
+    [Command("commands", "Saved command management")]
+    [Command("set", "Create a new saved command", Level = 2)]
     [Parameter("bookmark", "Bookmark hierarchy path (e.g. DevOps/Deploy)", false, null)]
     [Parameter("name", "Command name", true, null)]
     [Parameter("executable", "Command executable (use {{tokenName}} for tokens resolved from configuration)", true, null)]

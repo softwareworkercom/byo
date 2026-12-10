@@ -4,8 +4,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Commands
 {
-    [TrunkCommand("commands", "Saved command management")]
-    [BranchCommand("delete", "Delete a saved command")]
+    [Command("commands", "Saved command management")]
+    [Command("delete", "Delete a saved command", Level = 2)]
     internal class CommandDeleteHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

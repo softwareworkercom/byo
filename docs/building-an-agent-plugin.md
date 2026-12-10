@@ -37,7 +37,7 @@ Create a class library whose name starts with `BYO.Plugin.` and reference the `B
 ```bash
 dotnet new classlib -n BYO.Plugin.TriageAgents
 cd BYO.Plugin.TriageAgents
-dotnet add package BYO.SDK --version 0.47.0
+dotnet add package BYO.SDK --version 0.48.0
 ```
 
 ### 2) Register an agent

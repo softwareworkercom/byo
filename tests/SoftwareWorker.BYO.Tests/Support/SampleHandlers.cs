@@ -4,7 +4,7 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.Tests.Support;
 
-// These handlers deliberately carry no [TrunkCommand] attribute, so the command scanner never
+// These handlers deliberately carry no [Command] attribute, so the command scanner never
 // picks them up as real CLI commands; the command builder tests wire them in by type name.
 
 [Parameter("name", "Name", true, null)]

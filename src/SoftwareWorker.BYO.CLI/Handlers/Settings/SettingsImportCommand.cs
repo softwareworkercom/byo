@@ -6,8 +6,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Settings
 {
-    [TrunkCommand("settings", "Settings operations")]
-    [BranchCommand("import", "Import a setting value from a JSON file")]
+    [Command("settings", "Settings operations")]
+    [Command("import", "Import a setting value from a JSON file", Level = 2)]
     [Parameter("key", "The setting key to create or update", true, null)]
     [Parameter("path", "JSON path to the value to import", true, null)]
     [Parameter("file", "Path to the JSON file", true, null)]

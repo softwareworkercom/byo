@@ -8,8 +8,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
 {
-    [TrunkCommand("plugins", "Custom plugin management")]
-    [BranchCommand("list", "List the BYO CLI plugins available in the configured package sources")]
+    [Command("plugins", "Custom plugin management")]
+    [Command("list", "List the BYO CLI plugins available in the configured package sources", Level = 2)]
     internal sealed class PluginListHandler : BaseCommandHandler
     {
         private const string PackageIdPrefix = "BYO.Plugin.";

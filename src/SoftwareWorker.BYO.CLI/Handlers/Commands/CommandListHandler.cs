@@ -5,8 +5,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Commands
 {
-    [TrunkCommand("commands", "Saved command management")]
-    [BranchCommand("list", "List all saved commands")]
+    [Command("commands", "Saved command management")]
+    [Command("list", "List all saved commands", Level = 2)]
     internal class CommandListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

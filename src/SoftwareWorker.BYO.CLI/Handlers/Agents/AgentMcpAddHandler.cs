@@ -6,9 +6,9 @@ using System.Text.Json;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [TrunkCommand("agents", "AI agent management (run agents with 'byo run --target agent')")]
-    [BranchCommand("mcp", "MCP servers that agents and SDK consumers connect to")]
-    [LeafCommand("add", "Add an MCP server without connecting to it")]
+    [Command("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [Command("mcp", "MCP servers that agents and SDK consumers connect to", Level = 2)]
+    [Command("add", "Add an MCP server without connecting to it", Level = 3)]
     [Parameter("name", "Unique MCP server name", true, null)]
     [Parameter("type", "Transport type (defaults to stdio)", false, "stdio|http|sse")]
     [Parameter("url", "HTTP or SSE server URL", false, null)]

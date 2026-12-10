@@ -4,8 +4,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [TrunkCommand("agents", "AI agent management (run agents with 'byo run --target agent')")]
-    [BranchCommand("delete", "Delete an AI agent")]
+    [Command("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [Command("delete", "Delete an AI agent", Level = 2)]
     internal sealed class AgentDeleteHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

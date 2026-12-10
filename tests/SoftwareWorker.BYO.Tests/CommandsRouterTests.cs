@@ -7,7 +7,7 @@ namespace SoftwareWorker.BYO.Tests;
 public sealed class CommandsRouterTests
 {
     [Fact]
-    public void BuildRootCommand_ShouldContainTheBuiltInTrunkCommands()
+    public void BuildRootCommand_ShouldContainTheBuiltInTopLevelCommands()
     {
         var root = CommandsRouter.BuildRootCommand();
 

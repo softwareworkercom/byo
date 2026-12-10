@@ -7,9 +7,9 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [TrunkCommand("agents", "AI agent management (run agents with 'byo run --target agent')")]
-    [BranchCommand("model", "Models that AI tools offer agents")]
-    [LeafCommand("list", "List the models an AI tool offers, by asking it over ACP")]
+    [Command("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [Command("model", "Models that AI tools offer agents", Level = 2)]
+    [Command("list", "List the models an AI tool offers, by asking it over ACP", Level = 3)]
     [Parameter("tool", "AI tool ID to ask, such as claude or copilot", false, null)]
     [Parameter("name", "Agent whose runtime to ask, using its System:Agents run settings", false, null)]
     internal sealed class AgentModelListHandler : BaseCommandHandler

@@ -45,7 +45,7 @@ namespace SoftwareWorker.BYO.CLI.Helpers
 
             lines.Add(
                 "This usually means an installed plugin was built against a different version of BYO.SDK than the one currently installed. " +
-                "Try updating or reinstalling the plugin (byo plugin install <plugin>) to a version compatible with the current CLI.");
+                "Try updating or reinstalling the plugin (byo plugins install --package <plugin>) to a version compatible with the current CLI.");
 
             return string.Join("\n", lines);
         }

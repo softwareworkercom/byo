@@ -4,8 +4,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Settings
 {
-    [TrunkCommand("settings", "Settings operations")]
-    [BranchCommand("delete", "Delete a setting")]
+    [Command("settings", "Settings operations")]
+    [Command("delete", "Delete a setting", Level = 2)]
     [Parameter("key", "The key to delete", true, null)]
     public class SettingsDeleteCommand : BaseCommandHandler
     {

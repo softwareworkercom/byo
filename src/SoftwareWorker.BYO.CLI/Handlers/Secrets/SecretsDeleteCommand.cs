@@ -3,8 +3,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
-    [TrunkCommand("secrets", "Encrypted secrets operations")]
-    [BranchCommand("delete", "Delete a secret")]
+    [Command("secrets", "Encrypted secrets operations")]
+    [Command("delete", "Delete a secret", Level = 2)]
     [Parameter("key", "The key to delete", true, null)]
     public class SecretsDeleteCommand : BaseCommandHandler
     {

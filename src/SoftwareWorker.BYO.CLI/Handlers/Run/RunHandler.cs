@@ -8,7 +8,7 @@ using Spectre.Console;
 namespace SoftwareWorker.BYO.CLI.Handlers.Run
 {
     [AllowDynamicParameters]
-    [TrunkCommand("run", "Interactive execution")]
+    [Command("run", "Interactive execution")]
     [Parameter("target", "What to run (command, workflow, or agent)", true, "command|workflow|agent")]
     [Parameter("bookmark", "Bookmark hierarchy path to locate the command, workflow, or agent", false, null)]
     [Parameter("name", "Name of the command, workflow, or agent to run", false, null)]

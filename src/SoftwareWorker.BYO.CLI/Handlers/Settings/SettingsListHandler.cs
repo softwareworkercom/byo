@@ -5,8 +5,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Settings
 {
-    [TrunkCommand("settings", "Settings operations")]
-    [BranchCommand("list", "Read settings")]
+    [Command("settings", "Settings operations")]
+    [Command("list", "Read settings", Level = 2)]
     public class SettingsListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

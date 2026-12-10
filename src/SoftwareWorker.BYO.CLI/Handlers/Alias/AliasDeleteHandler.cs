@@ -5,8 +5,8 @@ using SoftwareWorker.BYO.SDK.Constants;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Alias
 {
-    [TrunkCommand("alias", "Shell alias management")]
-    [BranchCommand("delete", "Remove the shell alias for byo")]
+    [Command("alias", "Shell alias management")]
+    [Command("delete", "Remove the shell alias for byo", Level = 2)]
     internal class AliasDeleteHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

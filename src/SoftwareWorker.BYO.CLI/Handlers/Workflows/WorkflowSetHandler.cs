@@ -8,8 +8,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 {
-    [TrunkCommand("workflows", "Workflow management")]
-    [BranchCommand("set", "Create a new workflow with interactive steps")]
+    [Command("workflows", "Workflow management")]
+    [Command("set", "Create a new workflow with interactive steps", Level = 2)]
     [Parameter("bookmark", "Bookmark hierarchy path (e.g. DevOps/Deploy)", true, null)]
     [Parameter("name", "Workflow name", true, null)]
     public class WorkflowSetHandler : BaseCommandHandler

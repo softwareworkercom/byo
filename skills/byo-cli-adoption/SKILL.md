@@ -86,7 +86,7 @@ Typical flow:
 
 1. Create a class library whose package id starts with `BYO.Plugin.`
 2. Add `BYO.SDK` matching the installed CLI version.
-3. Implement a handler with `[TrunkCommand]` and optional `[BranchCommand]` or `[LeafCommand]`.
+3. Implement a handler with one `[Command]` per level of its command: `[Command("name", "description")]` for the top level, then `Level = 2` and so on, up to `Level = 5`.
 4. Pack the plugin.
 5. Configure a local package source if needed.
 6. Install it with `byo plugins install`.

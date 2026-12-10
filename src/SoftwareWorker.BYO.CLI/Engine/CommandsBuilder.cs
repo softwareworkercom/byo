@@ -1,5 +1,4 @@
 using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Abstractions.Model.Command;
 using SoftwareWorker.BYO.SDK.Services;
 using System.CommandLine;
 using System.CommandLine.Completions;
@@ -22,76 +21,37 @@ namespace SoftwareWorker.BYO.CLI.Engine
             @"^(?<value>\d+)\s*(?<unit>mo|[smhdw])$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        public static void LoadCommands(RootCommand rootCommand, List<TrunkCommand> trunkCommands)
+        public static void LoadCommands(RootCommand rootCommand, IEnumerable<CommandDefinition> commands)
         {
-            foreach (var trunkCommand in trunkCommands)
+            foreach (var definition in commands)
             {
-                var systemCommand = new Command(trunkCommand.Name, trunkCommand.Description);
-                var hasTrunkHandler = !string.IsNullOrWhiteSpace(trunkCommand.Handler);
-                var hasBranchCommands = trunkCommand.BranchCommands != null && trunkCommand.BranchCommands.Length > 0;
-
-                // Trunk command can be directly executable even when it also has subcommands.
-                if (hasTrunkHandler)
-                {
-                    var optionsMap = AddParametersToCommand(systemCommand, trunkCommand.Parameters);
-                    var scheduleOption = AddScheduleOption(systemCommand);
-                    var asyncOption = AddAsyncOption(systemCommand);
-                    ConfigureDynamicParameterHandling(systemCommand, trunkCommand.Handler);
-                    SetAction(systemCommand, trunkCommand.Handler, optionsMap, scheduleOption, asyncOption);
-                }
-
-                if (hasBranchCommands)
-                {
-                    // Has subcommands - 2-level or 3-level
-                    foreach (var subCmd in trunkCommand.BranchCommands.Cast<BranchCommand>())
-                    {
-                        // Check if this subcommand has actions (three-level) or is a direct handler (two-level)
-                        if (subCmd.LeafCommands != null && subCmd.LeafCommands.Length > 0)
-                        {
-                            // Three-level command: add a subcommand with nested action commands
-                            var subCommand = new Command(subCmd.Name, subCmd.Description);
-
-                            foreach (var action in subCmd.LeafCommands.Cast<LeafCommand>())
-                            {
-                                var actionCommand = CreateActionCommand(action);
-                                subCommand.Add(actionCommand);
-                            }
-
-                            systemCommand.Add(subCommand);
-                        }
-                        else
-                        {
-                            // Two-level command (legacy): add subcommand directly as executable
-                            var subCommand = CreateSubCommand(subCmd);
-                            systemCommand.Add(subCommand);
-                        }
-                    }
-                }
-
-                rootCommand.Add(systemCommand);
+                rootCommand.Add(CreateCommand(definition));
             }
         }
 
-        private static Command CreateActionCommand(LeafCommand action)
+        /// <summary>
+        /// Creates the command for one level, with every command under it. A level with a handler is executable, with its
+        /// parameters and the built-in options, even when it also has commands under it; one without a handler only
+        /// groups them.
+        /// </summary>
+        private static Command CreateCommand(CommandDefinition definition)
         {
-            var actionCommand = new Command(action.Name, action.Description);
-            var optionsMap = AddParametersToCommand(actionCommand, action.Parameters);
-            var scheduleOption = AddScheduleOption(actionCommand);
-            var asyncOption = AddAsyncOption(actionCommand);
-            ConfigureDynamicParameterHandling(actionCommand, action.Handler);
-            SetAction(actionCommand, action.Handler, optionsMap, scheduleOption, asyncOption);
-            return actionCommand;
-        }
+            var command = new Command(definition.Name, definition.Description);
+            if (!string.IsNullOrWhiteSpace(definition.Handler))
+            {
+                var optionsMap = AddParametersToCommand(command, definition.Parameters);
+                var scheduleOption = AddScheduleOption(command);
+                var asyncOption = AddAsyncOption(command);
+                ConfigureDynamicParameterHandling(command, definition.Handler);
+                SetAction(command, definition.Handler, optionsMap, scheduleOption, asyncOption);
+            }
 
-        private static Command CreateSubCommand(BranchCommand subCmd)
-        {
-            var subCommand = new Command(subCmd.Name, subCmd.Description);
-            var optionsMap = AddParametersToCommand(subCommand, subCmd.Parameters);
-            var scheduleOption = AddScheduleOption(subCommand);
-            var asyncOption = AddAsyncOption(subCommand);
-            ConfigureDynamicParameterHandling(subCommand, subCmd.Handler);
-            SetAction(subCommand, subCmd.Handler, optionsMap, scheduleOption, asyncOption);
-            return subCommand;
+            foreach (var child in definition.Commands)
+            {
+                command.Add(CreateCommand(child));
+            }
+
+            return command;
         }
 
         private static void ConfigureDynamicParameterHandling(Command command, string handlerName)
@@ -103,7 +63,7 @@ namespace SoftwareWorker.BYO.CLI.Engine
             }
         }
 
-        private static Dictionary<string, Option<string>> AddParametersToCommand(Command command, Parameter[] parameters)
+        private static Dictionary<string, Option<string>> AddParametersToCommand(Command command, ParameterAttribute[]? parameters)
         {
             var optionsMap = new Dictionary<string, Option<string>>();
 

@@ -1,4 +1,4 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Model.Command;
+using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.CLI.Service;
 using SoftwareWorker.BYO.CLI.Engine;
@@ -20,11 +20,11 @@ public class CliTests
     [Fact]
     public void BuildFromReflection_ShouldDiscoverCliCommands()
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
+        var commands = CommandsScanner.BuildFromReflection();
 
-        Assert.NotEmpty(trunkCommands);
-        Assert.Contains(trunkCommands, command => command.Name == "commands");
-        Assert.All(trunkCommands, command =>
+        Assert.NotEmpty(commands);
+        Assert.Contains(commands, command => command.Name == "commands");
+        Assert.All(commands, command =>
         {
             Assert.False(string.IsNullOrWhiteSpace(command.Name));
             Assert.False(string.IsNullOrWhiteSpace(command.Description));
@@ -34,9 +34,9 @@ public class CliTests
     [Fact]
     public void LoadCommands_ShouldParseAllExecutableCommandsWithBuiltInOptions()
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
-        var rootCommand = BuildRootCommand(trunkCommands);
-        var executableCommands = GetExecutableCommands(trunkCommands);
+        var commands = CommandsScanner.BuildFromReflection();
+        var rootCommand = BuildRootCommand(commands);
+        var executableCommands = GetExecutableCommands(commands);
 
         Assert.NotEmpty(executableCommands);
 
@@ -56,9 +56,9 @@ public class CliTests
     [Fact]
     public void Commands_ShouldRejectUnknownOptionByDefault()
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
-        var rootCommand = BuildRootCommand(trunkCommands);
-        var executable = GetExecutableCommands(trunkCommands).First();
+        var commands = CommandsScanner.BuildFromReflection();
+        var rootCommand = BuildRootCommand(commands);
+        var executable = GetExecutableCommands(commands).First();
 
         var parseResult = rootCommand.Parse([.. executable.Path, "--unknown-option", "value"]);
 
@@ -68,8 +68,8 @@ public class CliTests
     [Fact]
     public void BuildFromReflection_ShouldExposeRunTargetParameter()
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
-        var runCommand = trunkCommands.SingleOrDefault(command => command.Name == "run");
+        var commands = CommandsScanner.BuildFromReflection();
+        var runCommand = commands.SingleOrDefault(command => command.Name == "run");
 
         Assert.NotNull(runCommand);
         Assert.NotNull(runCommand!.Parameters);
@@ -88,13 +88,13 @@ public class CliTests
     [Fact]
     public void BuildFromReflection_ShouldExposePluginsInstallCommand()
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
-        var pluginsCommand = trunkCommands.SingleOrDefault(command => command.Name == "plugins");
+        var commands = CommandsScanner.BuildFromReflection();
+        var pluginsCommand = commands.SingleOrDefault(command => command.Name == "plugins");
 
         Assert.NotNull(pluginsCommand);
-        Assert.NotNull(pluginsCommand!.BranchCommands);
+        Assert.NotEmpty(pluginsCommand!.Commands);
 
-        var installCommand = pluginsCommand.BranchCommands!.SingleOrDefault(command => command.Name == "install");
+        var installCommand = pluginsCommand.Commands.SingleOrDefault(command => command.Name == "install");
         Assert.NotNull(installCommand);
         Assert.NotNull(installCommand!.Parameters);
 
@@ -113,13 +113,13 @@ public class CliTests
     [Fact]
     public void BuildFromReflection_ShouldExposePluginsListCommand()
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
-        var pluginsCommand = trunkCommands.SingleOrDefault(command => command.Name == "plugins");
+        var commands = CommandsScanner.BuildFromReflection();
+        var pluginsCommand = commands.SingleOrDefault(command => command.Name == "plugins");
 
         Assert.NotNull(pluginsCommand);
-        Assert.NotNull(pluginsCommand!.BranchCommands);
+        Assert.NotEmpty(pluginsCommand!.Commands);
 
-        var listCommand = pluginsCommand.BranchCommands!.SingleOrDefault(command => command.Name == "list");
+        var listCommand = pluginsCommand.Commands.SingleOrDefault(command => command.Name == "list");
         Assert.NotNull(listCommand);
         Assert.NotNull(listCommand!.Parameters);
 
@@ -129,13 +129,13 @@ public class CliTests
     [Fact]
     public void BuildFromReflection_ShouldExposePluginsUninstallCommand()
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
-        var pluginsCommand = trunkCommands.SingleOrDefault(command => command.Name == "plugins");
+        var commands = CommandsScanner.BuildFromReflection();
+        var pluginsCommand = commands.SingleOrDefault(command => command.Name == "plugins");
 
         Assert.NotNull(pluginsCommand);
-        Assert.NotNull(pluginsCommand!.BranchCommands);
+        Assert.NotEmpty(pluginsCommand!.Commands);
 
-        var uninstallCommand = pluginsCommand.BranchCommands!.SingleOrDefault(command => command.Name == "uninstall");
+        var uninstallCommand = pluginsCommand.Commands.SingleOrDefault(command => command.Name == "uninstall");
         Assert.NotNull(uninstallCommand);
         Assert.NotNull(uninstallCommand!.Parameters);
 
@@ -165,9 +165,9 @@ public class CliTests
             var destinationAssemblyPath = Path.Combine(pluginsDirectory, Path.GetFileName(sourceAssemblyPath));
             File.Copy(sourceAssemblyPath, destinationAssemblyPath, overwrite: true);
 
-            var trunkCommands = CommandsScanner.BuildFromReflection();
+            var commands = CommandsScanner.BuildFromReflection();
 
-            Assert.Contains(trunkCommands, command => command.Name == "plugins");
+            Assert.Contains(commands, command => command.Name == "plugins");
         }
         finally
         {
@@ -652,8 +652,8 @@ public class CliTests
     [InlineData("agent")]
     public void RunCommand_ShouldParseTargetValues(string target)
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
-        var rootCommand = BuildRootCommand(trunkCommands);
+        var commands = CommandsScanner.BuildFromReflection();
+        var rootCommand = BuildRootCommand(commands);
 
         var parseResult = rootCommand.Parse(["run", "--target", target]);
 
@@ -665,8 +665,8 @@ public class CliTests
     [InlineData("workflow")]
     public void RunCommand_ShouldParseNameAndBookmarkValues(string target)
     {
-        var trunkCommands = CommandsScanner.BuildFromReflection();
-        var rootCommand = BuildRootCommand(trunkCommands);
+        var commands = CommandsScanner.BuildFromReflection();
+        var rootCommand = BuildRootCommand(commands);
 
         var parseResult = rootCommand.Parse(["run", "--target", target, "--name", "deploy", "--bookmark", "DevOps/Prod"]);
 
@@ -728,49 +728,35 @@ public class CliTests
         Assert.DoesNotContain("async", dynamicParameters.Keys, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static RootCommand BuildRootCommand(List<TrunkCommand> trunkCommands)
+    private static RootCommand BuildRootCommand(List<CommandDefinition> commands)
     {
         var rootCommand = new RootCommand();
-        CommandsBuilder.LoadCommands(rootCommand, trunkCommands);
+        CommandsBuilder.LoadCommands(rootCommand, commands);
         return rootCommand;
     }
 
-    private static List<ExecutableCommand> GetExecutableCommands(List<TrunkCommand> trunkCommands)
+    private static List<ExecutableCommand> GetExecutableCommands(List<CommandDefinition> commands)
     {
-        var commands = new List<ExecutableCommand>();
-
-        foreach (var trunk in trunkCommands)
-        {
-            if (!string.IsNullOrWhiteSpace(trunk.Handler))
-            {
-                commands.Add(new ExecutableCommand([trunk.Name], trunk.Parameters));
-            }
-
-            if (trunk.BranchCommands == null)
-            {
-                continue;
-            }
-
-            foreach (var branch in trunk.BranchCommands)
-            {
-                if (branch.LeafCommands is { Length: > 0 })
-                {
-                    foreach (var leaf in branch.LeafCommands)
-                    {
-                        commands.Add(new ExecutableCommand([trunk.Name, branch.Name, leaf.Name], leaf.Parameters));
-                    }
-                }
-                else if (!string.IsNullOrWhiteSpace(branch.Handler))
-                {
-                    commands.Add(new ExecutableCommand([trunk.Name, branch.Name], branch.Parameters));
-                }
-            }
-        }
-
-        return commands;
+        var executableCommands = new List<ExecutableCommand>();
+        AddExecutableCommands(executableCommands, [], commands);
+        return executableCommands;
     }
 
-    private static IEnumerable<string> BuildDeclaredParameterArguments(IEnumerable<Parameter>? parameters)
+    private static void AddExecutableCommands(List<ExecutableCommand> executableCommands, IReadOnlyList<string> parentPath, List<CommandDefinition> commands)
+    {
+        foreach (var command in commands)
+        {
+            List<string> path = [.. parentPath, command.Name];
+            if (!string.IsNullOrWhiteSpace(command.Handler))
+            {
+                executableCommands.Add(new ExecutableCommand(path, command.Parameters));
+            }
+
+            AddExecutableCommands(executableCommands, path, command.Commands);
+        }
+    }
+
+    private static IEnumerable<string> BuildDeclaredParameterArguments(IEnumerable<ParameterAttribute>? parameters)
     {
         if (parameters == null)
         {
@@ -807,5 +793,5 @@ public class CliTests
                ?? throw new InvalidOperationException($"Method {name} not found.");
     }
 
-    private sealed record ExecutableCommand(IReadOnlyList<string> Path, IEnumerable<Parameter>? Parameters);
+    private sealed record ExecutableCommand(IReadOnlyList<string> Path, IEnumerable<ParameterAttribute>? Parameters);
 }

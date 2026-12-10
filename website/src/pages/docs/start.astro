@@ -13,8 +13,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace BYO.Plugin.Weather.Handlers
 {
-    [TrunkCommand("weather", "Weather operations")]
-    [BranchCommand("forecast", "Show the forecast for a city")]
+    [Command("weather", "Weather operations")]
+    [Command("forecast", "Show the forecast for a city", Level = 2)]
     [Parameter("city", "City to look up", true, null)]
     [Parameter("units", "Unit system", false, "metric|imperial")]
     public class WeatherForecastHandler : BaseCommandHandler
@@ -204,11 +204,11 @@ const listCommand =
             <h3>Create the project.</h3>
             <p>
               The <code>BYO.Plugin.</code> prefix is required; it is how <code>byo</code> tells plugin assemblies from
-              their dependencies. Replace 0.47.0 with the version <code>byo --version</code> printed.
+              their dependencies. Replace 0.48.0 with the version <code>byo --version</code> printed.
             </p>
             <pre class="cmd"><code><span class="prompt">$ </span>dotnet new classlib -n BYO.Plugin.Weather
 <span class="prompt">$ </span>cd BYO.Plugin.Weather
-<span class="prompt">$ </span>dotnet add package BYO.SDK --version 0.47.0</code></pre>
+<span class="prompt">$ </span>dotnet add package BYO.SDK --version 0.48.0</code></pre>
             <p class="check"><strong>Check:</strong> a class library with a BYO.SDK package reference.</p>
           </div>
         </li>

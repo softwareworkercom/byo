@@ -1,6 +1,6 @@
 using SoftwareWorker.BYO.CLI.Engine;
 using SoftwareWorker.BYO.CLI.Handlers.Settings;
-using SoftwareWorker.BYO.SDK.Abstractions.Model.Command;
+using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
 using SoftwareWorker.BYO.Tests.Support;
 using System.CommandLine;
 using System.CommandLine.Completions;
@@ -56,7 +56,7 @@ public sealed class CommandsBuilderTests
     }
 
     [Fact]
-    public async Task Invoke_ShouldRunLeafCommands_AndReportHandlerFailures()
+    public async Task Invoke_ShouldRunNestedCommands_AndReportHandlerFailures()
     {
         using var console = new ConsoleScope();
 
@@ -143,42 +143,42 @@ public sealed class CommandsBuilderTests
 
     private static RootCommand BuildRoot()
     {
-        var trunk = new TrunkCommand
+        var sample = new CommandDefinition
         {
             Name = "sample",
-            Description = "Sample trunk command",
+            Description = "Sample command",
             Handler = typeof(EchoHandler).FullName,
             Parameters =
             [
-                new Parameter { Name = "name", Description = "Name", IsRequired = true },
-                new Parameter { Name = "mode", Description = "Mode", DefaultValue = "fast|slow" }
+                new ParameterAttribute("name", "Name", true, null),
+                new ParameterAttribute("mode", "Mode", false, "fast|slow")
             ],
-            BranchCommands =
+            Commands =
             [
-                new BranchCommand { Name = "throw", Description = "Throws", Handler = typeof(ThrowingHandler).FullName, Parameters = [] },
-                new BranchCommand { Name = "dyn", Description = "Dynamic", Handler = typeof(DynamicHandler).FullName },
-                new BranchCommand
+                new CommandDefinition { Name = "throw", Description = "Throws", Handler = typeof(ThrowingHandler).FullName, Parameters = [] },
+                new CommandDefinition { Name = "dyn", Description = "Dynamic", Handler = typeof(DynamicHandler).FullName },
+                new CommandDefinition
                 {
                     Name = "group",
                     Description = "Group",
-                    LeafCommands =
+                    Commands =
                     [
-                        new LeafCommand
+                        new CommandDefinition
                         {
                             Name = "leaf",
                             Description = "Leaf",
                             Handler = typeof(EchoHandler).FullName,
-                            Parameters = [new Parameter { Name = "name", Description = "Name" }]
+                            Parameters = [new ParameterAttribute("name", "Name", false, null)]
                         }
                     ]
                 },
-                new BranchCommand { Name = "missing", Description = "Missing handler", Handler = "No.Such.Handler" },
-                new BranchCommand { Name = "plain", Description = "Not a handler", Handler = typeof(NotAHandler).FullName }
+                new CommandDefinition { Name = "missing", Description = "Missing handler", Handler = "No.Such.Handler" },
+                new CommandDefinition { Name = "plain", Description = "Not a handler", Handler = typeof(NotAHandler).FullName }
             ]
         };
 
         var root = new RootCommand();
-        CommandsBuilder.LoadCommands(root, [trunk]);
+        CommandsBuilder.LoadCommands(root, [sample]);
         return root;
     }
 }

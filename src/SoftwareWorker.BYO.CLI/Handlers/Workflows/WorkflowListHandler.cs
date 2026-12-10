@@ -7,8 +7,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 {
-    [TrunkCommand("workflows", "Workflow management")]
-    [BranchCommand("list", "List all workflows")]
+    [Command("workflows", "Workflow management")]
+    [Command("list", "List all workflows", Level = 2)]
     internal class WorkflowListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

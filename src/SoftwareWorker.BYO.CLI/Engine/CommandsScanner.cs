@@ -1,6 +1,5 @@
 using SoftwareWorker.BYO.SDK.Abstractions;
 using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Abstractions.Model.Command;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.SDK;
@@ -33,13 +32,11 @@ namespace SoftwareWorker.BYO.CLI.Engine
         }
 
         /// <summary>
-        /// Scans assemblies and builds CliCommands from handlers decorated with TrunkCommandAttribute
+        /// Scans assemblies and builds the command tree from handlers decorated with CommandAttribute
         /// </summary>
-        /// <returns>CliCommands object populated from reflection</returns>
-        public static List<TrunkCommand> BuildFromReflection()
+        /// <returns>The top-level commands, each with the commands under it</returns>
+        public static List<CommandDefinition> BuildFromReflection()
         {
-            var commandsDict = new Dictionary<string, TrunkCommandData>();
-
             // Get all handler types from module assemblies, and the agent providers plugins ship alongside them
             var agentProviderTypes = new List<Type>();
             var handlerTypes = FindAllHandlerTypes(agentProviderTypes);
@@ -56,108 +53,100 @@ namespace SoftwareWorker.BYO.CLI.Engine
 
             _scannedHandlerTypes = scannedHandlerTypes;
 
+            return BuildCommandTree(handlerTypes);
+        }
+
+        /// <summary>
+        /// Builds the command tree from handler types decorated with <see cref="CommandAttribute"/>. Each handler declares
+        /// one path of up to <see cref="CommandAttribute.LastLevel"/> levels (see <see cref="TryGetCommandPath"/>) and runs
+        /// at its last level; handlers that share the start of a path share those groups. A handler whose path is invalid is
+        /// left out with a warning.
+        /// </summary>
+        internal static List<CommandDefinition> BuildCommandTree(IEnumerable<Type> handlerTypes)
+        {
+            var commands = new List<CommandDefinition>();
+
             foreach (var handlerType in handlerTypes)
             {
-                var commandAttr = handlerType.GetCustomAttribute<TrunkCommandAttribute>()!;
-                var subCommandAttr = handlerType.GetCustomAttribute<BranchCommandAttribute>();
-                var actionAttr = handlerType.GetCustomAttribute<LeafCommandAttribute>();
-
-                // Get or create command entry
-                if (!commandsDict.TryGetValue(commandAttr.Name, out var trunkCommandData))
+                if (!TryGetCommandPath(handlerType, out var path, out var error))
                 {
-                    trunkCommandData = new TrunkCommandData
-                    {
-                        Description = commandAttr.Description,
-                        BranchCommands = new Dictionary<string, BranchCommandData>()
-                    };
-                    commandsDict[commandAttr.Name] = trunkCommandData;
+                    UserInterfaceService.ShowWarning($"Warning: Ignored handler {handlerType.FullName}: {error}");
+                    continue;
                 }
 
-                // Check if this is a 1-level command (no branch attribute)
-                if (subCommandAttr == null)
+                // A group keeps the description of the first handler that declares it.
+                var command = GetOrAddCommand(commands, path[0]);
+                foreach (var level in path.Skip(1))
                 {
-                    // This is a 1-level command: trunk command is directly executable
-                    trunkCommandData.Handler = handlerType.FullName;
-                    trunkCommandData.Parameters = BuildParameters(handlerType);
+                    command = GetOrAddCommand(command.Commands, level);
                 }
-                else
-                {
-                    // Get or create subcommand entry
-                    if (!trunkCommandData.BranchCommands.TryGetValue(subCommandAttr.Name, out var subCommandData))
-                    {
-                        subCommandData = new BranchCommandData
-                        {
-                            Description = subCommandAttr.Description,
-                            LeafCommands = new List<LeafCommand>()
-                        };
-                        trunkCommandData.BranchCommands[subCommandAttr.Name] = subCommandData;
-                    }
 
-                    // If there's an action attribute, this is a three-level command
-                    if (actionAttr != null)
-                    {
-                        var action = new LeafCommand
-                        {
-                            Name = actionAttr.Name,
-                            Description = actionAttr.Description,
-                            Handler = handlerType.FullName,
-                            Parameters = BuildParameters(handlerType)
-                        };
-                        subCommandData.LeafCommands.Add(action);
-                    }
-                    else
-                    {
-                        // This is a two-level command (legacy behavior)
-                        subCommandData.Handler = handlerType.FullName;
-                        subCommandData.Parameters = BuildParameters(handlerType);
-                    }
-                }
+                command.Handler = handlerType.FullName;
+                command.Parameters = handlerType.GetCustomAttributes<ParameterAttribute>().ToArray();
             }
 
-            // Convert to CliCommands
-            var trunkCommands = commandsDict
-                    .OrderBy(kvp => kvp.Key)
-                    .Select(kvp => new TrunkCommand
-                    {
-                        Name = kvp.Key,
-                        Description = kvp.Value.Description,
-                        Handler = kvp.Value.Handler,
-                        Parameters = kvp.Value.Parameters,
-                        BranchCommands = kvp.Value.BranchCommands.Any()
-                            ? kvp.Value.BranchCommands
-                                .OrderBy(sc => sc.Key)
-                                .Select(sc => new BranchCommand
-                                {
-                                    Name = sc.Key,
-                                    Description = sc.Value.Description,
-                                    Handler = sc.Value.Handler,
-                                    Parameters = sc.Value.Parameters,
-                                    LeafCommands = sc.Value.LeafCommands.Any()
-                                        ? sc.Value.LeafCommands.OrderBy(a => a.Name).ToArray()
-                                        : null
-                                })
-                                .ToArray()
-                            : null
-                    })
-                    .ToList();
-
-            return trunkCommands;
+            SortByName(commands);
+            return commands;
         }
 
-        private class TrunkCommandData
+        /// <summary>
+        /// Reads the command path a handler declares: its <see cref="CommandAttribute"/>s in level order. The levels must
+        /// run 1, 2, 3 and so on with no gap or repeat, up to <see cref="CommandAttribute.LastLevel"/>.
+        /// </summary>
+        private static bool TryGetCommandPath(Type handlerType, out List<CommandAttribute> path, out string? error)
         {
-            public string Description { get; set; }
-            public string Handler { get; set; }
-            public Parameter[] Parameters { get; set; }
-            public Dictionary<string, BranchCommandData> BranchCommands { get; set; }
+            path = [];
+
+            try
+            {
+                var commands = handlerType.GetCustomAttributes<CommandAttribute>().OrderBy(command => command.Level).ToList();
+                if (commands.Count == 0)
+                {
+                    error = "it has no [Command].";
+                    return false;
+                }
+
+                var levels = commands.Select(command => command.Level).ToList();
+                if (commands.Count > CommandAttribute.LastLevel ||
+                    !levels.SequenceEqual(Enumerable.Range(CommandAttribute.FirstLevel, commands.Count)))
+                {
+                    error = $"its [Command] levels are {string.Join(", ", levels)}; they must run from " +
+                        $"{CommandAttribute.FirstLevel} up to at most {CommandAttribute.LastLevel} with no gap or repeat.";
+                    return false;
+                }
+
+                path = commands;
+                error = null;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Attributes that cannot be read, such as ones from a newer BYO.SDK, cost this handler only, not the CLI.
+                error = $"its command attributes could not be read: {ex.Message}";
+                return false;
+            }
         }
 
-        private class BranchCommandData
+        private static CommandDefinition GetOrAddCommand(List<CommandDefinition> commands, CommandAttribute level)
         {
-            public string Description { get; set; }
-            public string Handler { get; set; }
-            public Parameter[] Parameters { get; set; }
-            public List<LeafCommand> LeafCommands { get; set; }
+            var command = commands.FirstOrDefault(existing => existing.Name == level.Name);
+            if (command == null)
+            {
+                command = new CommandDefinition { Name = level.Name, Description = level.Description };
+                commands.Add(command);
+            }
+
+            return command;
+        }
+
+        private static void SortByName(List<CommandDefinition> commands)
+        {
+            commands.Sort((left, right) => Comparer<string>.Default.Compare(left.Name, right.Name));
+
+            foreach (var command in commands)
+            {
+                SortByName(command.Commands);
+            }
         }
 
         /// <summary>
@@ -1052,7 +1041,7 @@ namespace SoftwareWorker.BYO.CLI.Engine
                     .Where(t => t.IsClass
                              && !t.IsAbstract
                              && typeof(BaseCommandHandler).IsAssignableFrom(t)
-                             && t.GetCustomAttribute<TrunkCommandAttribute>() != null)
+                             && t.IsDefined(typeof(CommandAttribute), inherit: false))
                     .ToList();
 
                 foreach (var type in types)
@@ -1080,6 +1069,11 @@ namespace SoftwareWorker.BYO.CLI.Engine
                     UserInterfaceService.ShowWarning(
                         $"Warning: Ignored incompatible handler types in assembly {assembly.GetName().Name}: {string.Join("; ", incompatibleHandlers)}");
                 }
+            }
+            catch (Exception ex) when (PluginCompatibilityHelper.IsCompatibilityException(ex))
+            {
+                // Typically a plugin built against an older BYO.SDK, whose command attributes no longer exist.
+                UserInterfaceService.ShowError(PluginCompatibilityHelper.BuildErrorMessage(ex, assembly));
             }
             catch (Exception ex)
             {
@@ -1113,24 +1107,6 @@ namespace SoftwareWorker.BYO.CLI.Engine
                 error = ex.Message;
                 return false;
             }
-        }
-
-        /// <summary>
-        /// Builds parameter array from ParameterAttribute decorations
-        /// </summary>
-        private static Parameter[] BuildParameters(Type handlerType)
-        {
-            var parameterAttrs = handlerType.GetCustomAttributes<ParameterAttribute>();
-
-            return parameterAttrs
-                .Select(attr => new Parameter
-                {
-                    Name = attr.Name,
-                    Description = attr.Description,
-                    IsRequired = attr.IsRequired,
-                    DefaultValue = attr.DefaultValue
-                })
-                .ToArray();
         }
     }
 }

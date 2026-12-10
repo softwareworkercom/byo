@@ -4,8 +4,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 {
-    [TrunkCommand("workflows", "Workflow management")]
-    [BranchCommand("delete", "Delete a workflow")]
+    [Command("workflows", "Workflow management")]
+    [Command("delete", "Delete a workflow", Level = 2)]
     internal class WorkflowDeleteHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

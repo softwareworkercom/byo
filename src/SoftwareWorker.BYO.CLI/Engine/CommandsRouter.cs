@@ -48,10 +48,10 @@ namespace SoftwareWorker.BYO.CLI.Engine
 
         internal static RootCommand BuildRootCommand()
         {
-            var trunkCommands = CommandsScanner.BuildFromReflection();
+            var commands = CommandsScanner.BuildFromReflection();
 
             var rootCommand = new RootCommand();
-            CommandsBuilder.LoadCommands(rootCommand, trunkCommands);
+            CommandsBuilder.LoadCommands(rootCommand, commands);
             return rootCommand;
         }
     }

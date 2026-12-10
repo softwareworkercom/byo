@@ -3,8 +3,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
-    [TrunkCommand("secrets", "Encrypted secrets operations")]
-    [BranchCommand("reencrypt", "Re-encrypt all secrets with a new key")]
+    [Command("secrets", "Encrypted secrets operations")]
+    [Command("reencrypt", "Re-encrypt all secrets with a new key", Level = 2)]
     public class SecretsReencryptCommand : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

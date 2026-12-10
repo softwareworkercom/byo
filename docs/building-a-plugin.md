@@ -34,7 +34,7 @@ Create a class library whose name starts with `BYO.Plugin.` and reference the `B
 ```bash
 dotnet new classlib -n BYO.Plugin.Weather
 cd BYO.Plugin.Weather
-dotnet add package BYO.SDK --version 0.47.0
+dotnet add package BYO.SDK --version 0.48.0
 ```
 
 The `BYO.Plugin.` prefix is required: it is how `byo` tells plugin assemblies apart from their dependencies. The project file in [Packaging and distribution](#packaging-and-distribution) shows the resulting settings.
@@ -50,8 +50,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace BYO.Plugin.Weather.Handlers
 {
-    [TrunkCommand("weather", "Weather operations")]
-    [BranchCommand("forecast", "Show the forecast for a city")]
+    [Command("weather", "Weather operations")]
+    [Command("forecast", "Show the forecast for a city", Level = 2)]
     [Parameter("city", "City to look up", true, null)]
     [Parameter("units", "Unit system", false, "metric|imperial")]
     public class WeatherForecastHandler : BaseCommandHandler
@@ -114,7 +114,7 @@ At startup `byo` scans its own assembly and every assembly under `~/byo/plugins/
 
 - is a concrete class (not abstract, not an interface), **and**
 - derives from `SoftwareWorker.BYO.SDK.BaseCommandHandler`, **and**
-- is decorated with `[TrunkCommand]`.
+- is decorated with `[Command]`.
 
 Each plugin is loaded into its own `AssemblyLoadContext` so its dependencies stay isolated from the CLI's. Only the plugin's own entry assembly is scanned for handlers, which is why the assembly name must start with `BYO.Plugin.` — see [Packaging and distribution](#packaging-and-distribution).
 
@@ -122,17 +122,31 @@ No registration call, manifest, or startup hook is required. The attributes are 
 
 ## The command model
 
-Commands are a three-level tree, which is what produces the `byo <group> <action> [options]` grammar. How many levels you get depends on which attributes you apply:
+Commands form a tree up to five levels deep, which is what produces the `byo <group> <action> [options]` grammar. A handler declares its command with one `[Command]` per level. Each takes a name and a description, and `Level` says where it sits: 1, the default, is the top command right under `byo`, and each level below it is one more, up to 5.
 
 | Attributes on the handler | Resulting command |
 | --- | --- |
-| `[TrunkCommand]` | `byo <trunk>` — the group itself is executable |
-| `[TrunkCommand]` + `[BranchCommand]` | `byo <trunk> <branch>` |
-| `[TrunkCommand]` + `[BranchCommand]` + `[LeafCommand]` | `byo <trunk> <branch> <leaf>` |
+| `[Command]` | `byo <level 1>` |
+| `[Command]` + `[Command(Level = 2)]` | `byo <level 1> <level 2>` |
+| `[Command]` + `[Command(Level = 2)]` + `[Command(Level = 3)]` | `byo <level 1> <level 2> <level 3>` |
+| ... up to `[Command(Level = 5)]` | `byo <level 1> <level 2> <level 3> <level 4> <level 5>` |
 
-Each attribute takes a name and a description. The description is what appears in `--help` and in the interactive shell's completion menu, so write it as a short sentence.
+The description is what appears in `--help` and in the interactive shell's completion menu, so write it as a short sentence.
 
-Handlers that share a trunk name are merged into one group. To add three actions to a `weather` group, you write three handler classes that all carry `[TrunkCommand("weather", ...)]` with different `[BranchCommand]` names — exactly how the built-in `settings set`, `settings list`, and `settings delete` are composed.
+```csharp
+[Command("cloud", "Cloud operations")]
+[Command("vm", "Virtual machines", Level = 2)]
+[Command("disk", "Disks", Level = 3)]
+[Command("snapshot", "Disk snapshots", Level = 4)]
+[Command("create", "Create a snapshot", Level = 5)]
+public class SnapshotCreateHandler : BaseCommandHandler
+```
+
+This handler runs as `byo cloud vm disk snapshot create`: a handler runs at the deepest level it declares. The levels of one handler must run 1, 2, 3 and so on, each once. At startup `byo` skips a handler that leaves a gap, repeats a level or goes past level 5, and prints a warning that names it. A handler's levels are its own; a class does not inherit them from its base class.
+
+Handlers that share the start of a path are merged into the same groups. To add three actions to a `weather` group, you write three handler classes that all carry `[Command("weather", ...)]` with different `[Command(..., Level = 2)]` names — exactly how the built-in `settings set`, `settings list`, and `settings delete` are composed. The same applies further down: a group can hold executable commands and further groups, and a group can run a handler of its own while still having commands under it.
+
+Plugins built against a BYO.SDK from before `[Command]` use the older `[TrunkCommand]`, `[BranchCommand]` and `[LeafCommand]` attributes. The CLI no longer loads them, and it reports the plugin and the SDK version it was built against at startup. Rebuild such a plugin against the current BYO.SDK and replace each of those attributes with `[Command]` at the matching level: trunk 1, branch 2, leaf 3.
 
 ## Parameters
 
@@ -191,7 +205,7 @@ if (string.IsNullOrEmpty(City))
 Add `[AllowDynamicParameters]` when a command should accept options you cannot declare ahead of time — passing arbitrary flags through to another tool, for instance. Undeclared `--key value` pairs are then collected into the inherited `DynamicParameters` dictionary (case-insensitive) instead of being rejected:
 
 ```csharp
-[TrunkCommand("proxy", "Forward arguments to an upstream tool")]
+[Command("proxy", "Forward arguments to an upstream tool")]
 [AllowDynamicParameters]
 public class ProxyHandler : BaseCommandHandler
 {
@@ -241,7 +255,7 @@ A plugin is an ordinary NuGet package with two hard requirements:
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="BYO.SDK" Version="0.47.0" />
+  <PackageReference Include="BYO.SDK" Version="0.48.0" />
 </ItemGroup>
 ```
 
@@ -321,7 +335,7 @@ A local build of the same plugin replaces the installed one; see [Testing local 
 
 **Your handler is ignored but the assembly loads.**
 
-Check that the class is concrete (not abstract, not an interface), derives from `BaseCommandHandler`, and carries `[TrunkCommand]`. All three are required for discovery. Declaring it `public` is not strictly required, but it is the safer default for a type instantiated from another assembly.
+Check that the class is concrete (not abstract, not an interface), derives from `BaseCommandHandler`, and carries `[Command]`. All three are required for discovery. If `byo` printed a warning that it ignored the handler, fix the `[Command]` levels it names. Declaring it `public` is not strictly required, but it is the safer default for a type instantiated from another assembly.
 
 **A parameter is always empty.**
 

@@ -4,8 +4,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
-    [TrunkCommand("secrets", "Encrypted secrets operations")]
-    [BranchCommand("list", "Read secrets")]
+    [Command("secrets", "Encrypted secrets operations")]
+    [Command("list", "Read secrets", Level = 2)]
     public class SecretsListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

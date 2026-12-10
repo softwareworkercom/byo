@@ -5,8 +5,8 @@ using SoftwareWorker.BYO.CLI.Service;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
 {
-    [TrunkCommand("plugins", "Custom plugin management")]
-    [BranchCommand("install", "Install a BYO CLI plugin from the configured package sources")]
+    [Command("plugins", "Custom plugin management")]
+    [Command("install", "Install a BYO CLI plugin from the configured package sources", Level = 2)]
     [Parameter("package", "NuGet package id to install", true, null)]
     [Parameter("version", "NuGet package version (latest stable when omitted)", false, null)]
     internal sealed class PluginInstallHandler : BaseCommandHandler

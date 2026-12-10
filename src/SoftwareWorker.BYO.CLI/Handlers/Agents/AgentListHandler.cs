@@ -7,8 +7,8 @@ using System.Text.Json;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [TrunkCommand("agents", "AI agent management (run agents with 'byo run --target agent')")]
-    [BranchCommand("list", "List all AI agents")]
+    [Command("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [Command("list", "List all AI agents", Level = 2)]
     internal sealed class AgentListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

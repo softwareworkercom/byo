@@ -7,8 +7,8 @@ using System.Text.Json;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [TrunkCommand("agents", "AI agent management (run agents with 'byo run --target agent')")]
-    [BranchCommand("set", "Create a new AI agent, or install a Hub-and-Spoke agent package with --path")]
+    [Command("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [Command("set", "Create a new AI agent, or install a Hub-and-Spoke agent package with --path", Level = 2)]
     [Parameter("bookmark", "Bookmark hierarchy path (e.g. DevOps/Deploy)", false, null)]
     [Parameter("name", "Agent name (lowercase letters, digits, and single hyphens); taken from the hub with --path", false, null)]
     [Parameter("description", "What the agent does (maximum 1024 characters); taken from the hub with --path", false, null)]

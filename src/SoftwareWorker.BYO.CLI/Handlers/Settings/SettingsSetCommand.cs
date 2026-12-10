@@ -5,8 +5,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Settings
 {
-    [TrunkCommand("settings", "Settings operations")]
-    [BranchCommand("set", "Set a setting")]
+    [Command("settings", "Settings operations")]
+    [Command("set", "Set a setting", Level = 2)]
     [Parameter("key", "The key to update", true, null)]
     [Parameter("value", "The new value", true, null)]
     public class SettingsSetCommand : BaseCommandHandler

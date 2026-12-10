@@ -4,8 +4,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
-    [TrunkCommand("secrets", "Encrypted secrets operations")]
-    [BranchCommand("set", "Set a secret")]
+    [Command("secrets", "Encrypted secrets operations")]
+    [Command("set", "Set a secret", Level = 2)]
     [Parameter("key", "The key to update", true, null)]
     [Parameter("value", "The new value", true, null)]
     public class SecretsSetCommand : BaseCommandHandler

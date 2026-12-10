@@ -5,8 +5,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
 {
-    [TrunkCommand("plugins", "Custom plugin management")]
-    [BranchCommand("uninstall", "Uninstall BYO CLI Plugin")]
+    [Command("plugins", "Custom plugin management")]
+    [Command("uninstall", "Uninstall BYO CLI Plugin", Level = 2)]
     [Parameter("package", "NuGet package id to uninstall", true, null)]
     [Parameter("version", "NuGet package version to uninstall (all versions when omitted)", false, null)]
     internal sealed class PluginUninstallHandler : BaseCommandHandler
