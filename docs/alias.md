@@ -21,7 +21,7 @@ The alias is stored in settings under `System:Alias` and written to the profile 
 
 ```bash
 acme commands list
-acme run --target workflow
+acme run workflow
 ```
 
 `byo` keeps working alongside your name. The [interactive shell](shell.md) shows your name in its prompt, `acme>` instead of `byo>`.

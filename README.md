@@ -113,7 +113,7 @@ byo --help
 A plugin is a NuGet package that adds your own command groups to `byo`. Write command handlers against `BYO.SDK`, pack, install, and your commands appear in `byo --help`, the interactive shell, scripts and CI alongside the built-in ones.
 
 - **[Building a plugin](docs/building-a-plugin.md)**: Quick start, the command model, parameters, SDK services, packaging and troubleshooting
-- **[Building an agent plugin](docs/building-an-agent-plugin.md)**: Ship AI agents in a plugin, registered in code, for users to run with `byo run --target agent`
+- **[Building an agent plugin](docs/building-an-agent-plugin.md)**: Ship AI agents in a plugin, registered in code, for users to run with `byo run agent`
 - **[AI agent skill](docs/ai-agent-skill.md)**: A reusable skill file that helps agents guide users to the right BYO commands, workflows, or plugins
 
 ## Documentation
@@ -143,7 +143,7 @@ These flags are available on executable commands where applicable:
 ### SDK guides
 
 - **[MCP](docs/mcp.md#connecting-to-mcp-tools)**: Connect to configured servers, discover tools, and call them from SDK handlers
-- **[AI Agents](docs/agents.md#installing-agents-from-the-sdk)**: Install composable agents and Hub-and-Spoke packages that users run with `byo run --target agent`
+- **[AI Agents](docs/agents.md#installing-agents-from-the-sdk)**: Install composable agents and Hub-and-Spoke packages that users run with `byo run agent`
 
 ### Data Storage
 

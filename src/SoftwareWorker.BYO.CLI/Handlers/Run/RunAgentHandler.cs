@@ -1,19 +1,46 @@
+using SoftwareWorker.BYO.SDK;
+using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Model;
 using SoftwareWorker.BYO.SDK.Services;
-using Spectre.Console;
 using System.Globalization;
 using System.Text.Json;
+using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Run
 {
     /// <summary>
-    /// <c>byo run --target agent</c>: finds an agent by <c>--bookmark</c> and <c>--name</c> and runs one prompt with it over
-    /// ACP. Everything else about the run comes from the <c>System:Agents:</c> settings, not from options.
+    /// <c>byo run agent</c>: finds an agent by <c>--bookmark</c> and <c>--name</c> and runs one prompt with it over
+    /// ACP. Everything else about the run comes from the <c>System:Agents:</c> settings, not from options. Any other
+    /// <c>--key value</c> pair is a token value for those settings (the <c>--task</c> text itself is sent as written).
     /// </summary>
-    internal partial class RunHandler
+    [AllowDynamicParameters]
+    [Command("run", "Run a saved command, workflow, or AI agent")]
+    [Command("agent", "Ask an AI agent to do a task", Level = 2)]
+    [Parameter("bookmark", "Bookmark hierarchy path to locate the agent", false, null)]
+    [Parameter("name", "Name of the agent to run", false, null)]
+    [Parameter("task", "What to ask the agent to do in this run (defaults to its Prompt or PromptFile setting)", false, null)]
+    internal sealed class RunAgentHandler : BaseCommandHandler
     {
         private const int DefaultTimeoutSeconds = 300;
+
+        public string? Name { get; set; }
+        public string? Bookmark { get; set; }
+
+        /// <summary>The request for the run. Named after the option, so it hides System.Threading.Tasks.Task here.</summary>
+        public string? Task { get; set; }
+
+        public override async Task ExecuteAsync()
+        {
+            var agents = AgentService.GetList();
+            if (agents.Count == 0)
+            {
+                UserInterfaceService.ShowWarning("No agents found. Use 'byo agents set' to create an agent.");
+                return;
+            }
+
+            await RunAgentAsync(agents, Name, Bookmark, Task);
+        }
 
         /// <summary>
         /// Finds the agent by <paramref name="name"/> and <paramref name="bookmark"/> (the --name and --bookmark options),
@@ -89,7 +116,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                     throw new ArgumentException("Supply --name, and optionally --bookmark, to find the agent to run.");
                 }
 
-                var chosen = SelectItemInBookmark(agents, bookmark, agent => agent.Bookmark,
+                var chosen = RunSelection.SelectItemInBookmark(agents, bookmark, agent => agent.Bookmark,
                     agent => $"{agent.Name} ({agent.Description})", "agent to run", "agents");
                 if (chosen == null)
                 {

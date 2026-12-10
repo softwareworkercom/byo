@@ -235,7 +235,7 @@ public sealed class WorkflowCliTests : IDisposable
 
         var exitCode = CommandsRouter.Route([
             "run",
-            "--target", "workflow",
+            "workflow",
             "--name", workflowName,
             "--bookmark", "DevOps/Deploy"
         ]);
@@ -248,7 +248,7 @@ public sealed class WorkflowCliTests : IDisposable
     {
         var exitCode = CommandsRouter.Route([
             "run",
-            "--target", "workflow",
+            "workflow",
             "--name", "missing-workflow",
             "--bookmark", "DevOps/Deploy"
         ]);
@@ -261,7 +261,7 @@ public sealed class WorkflowCliTests : IDisposable
     {
         var exitCode = CommandsRouter.Route([
             "run",
-            "--target", "workflow",
+            "workflow",
             "--name", "any-workflow"
         ]);
 

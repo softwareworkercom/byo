@@ -167,7 +167,20 @@ public class InteractiveShellTests
     {
         var provider = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), InteractiveShell.Builtins);
 
-        var labels = provider.GetCompletions("run --target ", 13).Items.Select(i => i.Label);
+        const string line = "commands set --shell ";
+        var labels = provider.GetCompletions(line, line.Length).Items.Select(i => i.Label);
+
+        Assert.Equal(
+            new[] { "Cmd", "CrossPlatformPowerShell", "Mxc", "Wsl", "WindowsPowerShell" }.Order(),
+            labels.Order());
+    }
+
+    [Fact]
+    public void GetCompletions_ForRun_ShouldOfferTheThreeKindsOfThingToRun()
+    {
+        var provider = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), InteractiveShell.Builtins);
+
+        var labels = provider.GetCompletions("run ", 4).Items.Select(i => i.Label);
 
         Assert.Equal(["agent", "command", "workflow"], labels);
     }
@@ -182,7 +195,8 @@ public class InteractiveShellTests
         WorkflowService.Create("Nested workflow", [], "Dev");
         var provider = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), InteractiveShell.Builtins);
 
-        var labels = provider.GetCompletions("run --target command --bookmark ", 32).Items.Select(item => item.Label);
+        const string line = "run command --bookmark ";
+        var labels = provider.GetCompletions(line, line.Length).Items.Select(item => item.Label);
 
         Assert.Equal(["/", "Ops/Deploy"], labels);
     }
@@ -196,8 +210,8 @@ public class InteractiveShellTests
         WorkflowService.Create("Root workflow", []);
         WorkflowService.Create("Nested workflow", [], "Ops");
         var provider = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), InteractiveShell.Builtins);
-        const string commandLine = "run --target command --bookmark Ops --name ";
-        const string workflowLine = "run --target workflow --bookmark Ops --name ";
+        const string commandLine = "run command --bookmark Ops --name ";
+        const string workflowLine = "run workflow --bookmark Ops --name ";
 
         var commandNames = provider.GetCompletions(commandLine, commandLine.Length).Items.Select(item => item.Label);
         var workflowNames = provider.GetCompletions(workflowLine, workflowLine.Length).Items.Select(item => item.Label);

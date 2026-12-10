@@ -76,7 +76,7 @@ public sealed class AgentProcessTests : IDisposable
         Assert.DoesNotContain(credential, File.ReadAllText(_storage.SecretsFilePath));
         Assert.Null(Environment.GetEnvironmentVariable("BYO_AGENT_TOKEN"));
 
-        // 'byo run --target agent' finds the agent by bookmark and name, composes it from its base, launches its stored
+        // 'byo run agent' finds the agent by bookmark and name, composes it from its base, launches its stored
         // runtime, and takes everything else from the System:Agents settings.
         var promptFile = Path.Combine(_storage.Root, "prompt with spaces.md");
         File.WriteAllText(promptFile, "Review prompt-gamma.");
@@ -103,7 +103,7 @@ public sealed class AgentProcessTests : IDisposable
         SettingsService.Update("System:Agents:Permissions", "allow");
         SettingsService.Update("System:Agents:Timeout", "30");
         // --task is the request for this run, so it replaces the PromptFile setting, which stays the default for runs without one.
-        var agentRun = CommandsRouter.BuildRootCommand().Parse(["run", "--target", "agent", "--bookmark", "Release", "--name", "release-reviewer", "--task", "Review task-delta."]);
+        var agentRun = CommandsRouter.BuildRootCommand().Parse(["run", "agent", "--bookmark", "Release", "--name", "release-reviewer", "--task", "Review task-delta."]);
         Assert.Empty(agentRun.Errors);
         Assert.Equal(0, await agentRun.InvokeAsync());
         var agentOutput = console.Output;

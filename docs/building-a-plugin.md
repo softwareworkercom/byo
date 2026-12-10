@@ -2,7 +2,7 @@
 
 A plugin is a NuGet package that adds your own command groups to `byo`. You write command handlers against `BYO.SDK`; command parsing, parameter binding, settings, secrets, token replacement and output are already done. `byo` discovers the handlers at startup, so your commands appear in `byo --help` alongside the built-in ones and work in the interactive shell, in scripts and in CI like any other command.
 
-> **Scope:** the SDK gives you the command model, parameter binding, and the services below. The command-line host is the `byo` CLI itself, so today you extend `byo` rather than producing a separate standalone executable. A plugin can also ship AI agents that users run with `byo run --target agent`; see [Building an agent plugin](building-an-agent-plugin.md).
+> **Scope:** the SDK gives you the command model, parameter binding, and the services below. The command-line host is the `byo` CLI itself, so today you extend `byo` rather than producing a separate standalone executable. A plugin can also ship AI agents that users run with `byo run agent`; see [Building an agent plugin](building-an-agent-plugin.md).
 
 ## Table of Contents
 
@@ -174,7 +174,7 @@ The SDK never prompts for parameters. What it checks depends on whether the comm
 - **Non-interactive** (piped, redirected, CI) — missing required parameters produce `Missing required parameter(s): --city.` and the command does not run.
 - **Interactive** — nothing is checked. The handler runs with whatever was supplied, and a missing value leaves its property at its default (`null` for the `string?` properties above).
 
-So a handler that serves both a person at a terminal and an automated caller resolves missing values itself, as the [quick start handler](#2-add-a-handler) does for `--city`: ask with `UserInterfaceService.Ask<T>`, offer a list with `UserInterfaceService.SelectSingleItem`, or show an error. The built-in commands work the same way — `run` asks what to run when `--target` is missing, and lets you browse the bookmark hierarchy when `--name` is missing.
+So a handler that serves both a person at a terminal and an automated caller resolves missing values itself, as the [quick start handler](#2-add-a-handler) does for `--city`: ask with `UserInterfaceService.Ask<T>`, offer a list with `UserInterfaceService.SelectSingleItem`, or show an error. The built-in commands work the same way — `run command`, `run workflow` and `run agent` let you browse the bookmark hierarchy when `--name` is missing.
 
 > **Upgrading a plugin:** earlier SDK versions had a fifth `isPromptable` argument on `[Parameter]` and could prompt for missing parameters. Both are gone. Remove the argument, ask for any value you still want to collect in `ExecuteAsync`, and rebuild the plugin against the new SDK: a build made against the older SDK fails to load, even if it never passed the argument.
 
@@ -267,7 +267,7 @@ These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the bu
 | `CommandService` / `WorkflowService` | Reading and running the user's saved commands and workflows |
 | `RestService` | Declarative HTTP clients defined as interfaces with attributes |
 | `McpService` | Connecting to MCP servers, discovering tools, and calling them with authentication from Secrets — see [MCP](mcp.md#connecting-to-mcp-tools) |
-| `AgentService` | Installing AI agents, including Hub-and-Spoke packages, composed from a runtime, instructions, MCP servers, and a base agent; to ship agents with your plugin, implement `IAgentProvider` instead (see [Building an agent plugin](building-an-agent-plugin.md)), which users run with `byo run --target agent` — see [Installing agents from the SDK](agents.md#installing-agents-from-the-sdk) |
+| `AgentService` | Installing AI agents, including Hub-and-Spoke packages, composed from a runtime, instructions, MCP servers, and a base agent; to ship agents with your plugin, implement `IAgentProvider` instead (see [Building an agent plugin](building-an-agent-plugin.md)), which users run with `byo run agent` — see [Installing agents from the SDK](agents.md#installing-agents-from-the-sdk) |
 | `ResilienceService` | Retry, timeout, and circuit-breaker policies around calls you make |
 | `ExportService` | Writing `DataTable` results to a timestamped JSON file — see [ExportService](sdk-export-service.md) |
 

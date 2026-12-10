@@ -61,7 +61,7 @@ Keys that start with `System:` configure BYO itself:
 |------|---------|
 | `System:Alias`, `System:SkipAliasPrompt` | Your custom CLI name. See [alias](alias.md) |
 | `System:Plugins:Sources`, `System:Plugins:UseNuGetOrg` | Where plugins are installed from. See [package sources](plugins.md#package-sources) |
-| `System:Agents:<agent>:<Option>`, `System:Agents:<Option>` | How `byo run --target agent` runs an agent: `Prompt`, `PromptFile`, `Directory`, `Tool`, `Model`, `Auth`, `Permissions`, `Timeout`. See [Run settings](agents.md#run-settings) |
+| `System:Agents:<agent>:<Option>`, `System:Agents:<Option>` | How `byo run agent` runs an agent: `Prompt`, `PromptFile`, `Directory`, `Tool`, `Model`, `Auth`, `Permissions`, `Timeout`. See [Run settings](agents.md#run-settings) |
 
 ## settings import
 

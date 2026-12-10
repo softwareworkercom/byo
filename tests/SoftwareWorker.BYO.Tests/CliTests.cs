@@ -66,23 +66,27 @@ public class CliTests
     }
 
     [Fact]
-    public void BuildFromReflection_ShouldExposeRunTargetParameter()
+    public void BuildFromReflection_ShouldExposeRunCommandWorkflowAndAgent()
     {
         var commands = CommandsScanner.BuildFromReflection();
         var runCommand = commands.SingleOrDefault(command => command.Name == "run");
 
+        // run only groups its three subcommands; the kind of thing to run is a command, not a --target option.
         Assert.NotNull(runCommand);
-        Assert.NotNull(runCommand!.Parameters);
+        Assert.Null(runCommand!.Handler);
+        Assert.Equal(["agent", "command", "workflow"], runCommand.Commands.Select(command => command.Name).Order());
 
-        var targetParameter = runCommand.Parameters.SingleOrDefault(parameter => parameter.Name == "target");
-        Assert.NotNull(targetParameter);
-        Assert.Equal("command|workflow|agent", targetParameter!.DefaultValue?.ToString());
+        foreach (var kind in runCommand.Commands)
+        {
+            Assert.NotNull(kind.Parameters);
+            Assert.DoesNotContain(kind.Parameters, parameter => parameter.Name == "target");
+            Assert.Contains(kind.Parameters, parameter => parameter.Name == "name");
+            Assert.Contains(kind.Parameters, parameter => parameter.Name == "bookmark");
+        }
 
-        var nameParameter = runCommand.Parameters.SingleOrDefault(parameter => parameter.Name == "name");
-        Assert.NotNull(nameParameter);
-
-        var bookmarkParameter = runCommand.Parameters.SingleOrDefault(parameter => parameter.Name == "bookmark");
-        Assert.NotNull(bookmarkParameter);
+        Assert.Contains(runCommand.Commands.Single(command => command.Name == "agent").Parameters!, parameter => parameter.Name == "task");
+        Assert.DoesNotContain(runCommand.Commands.Single(command => command.Name == "command").Parameters!, parameter => parameter.Name == "task");
+        Assert.DoesNotContain(runCommand.Commands.Single(command => command.Name == "workflow").Parameters!, parameter => parameter.Name == "task");
     }
 
     [Fact]
@@ -650,12 +654,12 @@ public class CliTests
     [InlineData("command")]
     [InlineData("workflow")]
     [InlineData("agent")]
-    public void RunCommand_ShouldParseTargetValues(string target)
+    public void RunCommand_ShouldParseEachKindOfThingToRun(string target)
     {
         var commands = CommandsScanner.BuildFromReflection();
         var rootCommand = BuildRootCommand(commands);
 
-        var parseResult = rootCommand.Parse(["run", "--target", target]);
+        var parseResult = rootCommand.Parse(["run", target]);
 
         Assert.Empty(parseResult.Errors);
     }
@@ -668,7 +672,7 @@ public class CliTests
         var commands = CommandsScanner.BuildFromReflection();
         var rootCommand = BuildRootCommand(commands);
 
-        var parseResult = rootCommand.Parse(["run", "--target", target, "--name", "deploy", "--bookmark", "DevOps/Prod"]);
+        var parseResult = rootCommand.Parse(["run", target, "--name", "deploy", "--bookmark", "DevOps/Prod"]);
 
         Assert.Empty(parseResult.Errors);
     }

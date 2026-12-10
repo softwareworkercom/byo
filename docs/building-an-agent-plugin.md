@@ -1,6 +1,6 @@
 # Building an agent plugin
 
-A plugin can ship AI agents that users run with `byo run --target agent`. You define the agents in code with an `IAgentProvider`, and BYO registers them when it loads the plugin: there is no setup command for users to run and nothing is written to their `agents.json`. When the plugin is uninstalled, its agents go with it.
+A plugin can ship AI agents that users run with `byo run agent`. You define the agents in code with an `IAgentProvider`, and BYO registers them when it loads the plugin: there is no setup command for users to run and nothing is written to their `agents.json`. When the plugin is uninstalled, its agents go with it.
 
 This guide builds `BYO.Plugin.TriageAgents`, which ships a ticket triage agent, from an empty folder to a working run. It assumes you know the basics of [building a plugin](building-a-plugin.md) and of [AI agents](agents.md).
 
@@ -24,7 +24,7 @@ This guide builds `BYO.Plugin.TriageAgents`, which ships a ticket triage agent, 
 1. Your plugin contains a public class that implements `SoftwareWorker.BYO.SDK.Abstractions.IAgentProvider` and has a parameterless constructor.
 2. Every `byo` command scans installed `BYO.Plugin.*` assemblies for command handlers. The same scan finds your provider; no registration call, manifest or attribute is needed.
 3. The first time a command needs agents, BYO calls `GetAgents()` once and validates what it returns.
-4. Your agents then behave like installed ones: `byo agents list` shows them with their plugin, `byo run --target agent` runs them, and `byo agents model list --name` asks their runtime for models.
+4. Your agents then behave like installed ones: `byo agents list` shows them with their plugin, `byo run agent` runs them, and `byo agents model list --name` asks their runtime for models.
 
 A plugin can register agents, add [commands](building-a-plugin.md), or both. A plugin that only registers agents needs no command handler.
 
@@ -92,7 +92,7 @@ If you also build the CLI from source, a Debug build of it registers your agents
 
 ```bash
 byo agents list
-byo run --target agent --bookmark Support --name ticket-triager --task 'Triage the tickets opened today.'
+byo run agent --bookmark Support --name ticket-triager --task 'Triage the tickets opened today.'
 ```
 
 `byo agents list` shows the agent in the `Support` bookmark with `Plugin: BYO.Plugin.TriageAgents`. `--task` is what the user asks the agent to do in that run; your instructions describe how it works, and the task says what to do now. For scheduled runs, users put a default request in the agent's `Prompt` setting instead. The working directory, permission policy and other run options come from [run settings](agents.md#run-settings), which users set for your agent as for any other. The run needs what the runtime's tool requires installed and signed in on the user's machine. Here that is Claude Code's ACP adapter, `npm install -g @agentclientprotocol/claude-agent-acp`, because Claude Code alone does not speak ACP; [Runtimes](agents.md#runtimes) lists what every tool needs, so tell your users which one your agents use.

@@ -2,7 +2,7 @@
 
 An AI agent in BYO is a named, composable definition: an ACP runtime, Markdown instructions, chosen MCP servers, and optionally a base agent it extends. An agent can also be a **Hub-and-Spoke package**: a folder whose hub holds the agent's instructions and whose spokes (playbooks, templates, scripts, tests) the agent reads when the hub tells it to.
 
-You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run --target agent` finds an agent by its bookmark and name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Everything else about a run comes from [settings](#run-settings).
+You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run agent` finds an agent by its bookmark and name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Everything else about a run comes from [settings](#run-settings).
 
 ## Quick start
 
@@ -13,7 +13,7 @@ npm install -g @agentclientprotocol/claude-agent-acp
 byo agents model list --tool claude    # checks that the adapter starts and you are signed in
 byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
 byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --bookmark Factory --tool claude --mcpservers github
-byo run --target agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
+byo run agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
 ```
 
 ## Managing agents
@@ -66,9 +66,9 @@ When a packaged agent runs, BYO tells it where its package is and to read spokes
 ## Running agents
 
 ```powershell
-byo run --target agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
-byo run --target agent --name release-reviewer --task "Review the $branch branch and list the blockers."
-byo run --target agent
+byo run agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
+byo run agent --name release-reviewer --task "Review the $branch branch and list the blockers."
+byo run agent
 ```
 
 `--bookmark` and `--name` find the agent, as they do for commands and workflows. Names are unique, so `--name` alone also finds an agent in any bookmark; when `--bookmark` is given, the agent must be in it. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent bookmarks and names.
@@ -98,7 +98,7 @@ Without `--task`, the run uses the agent's `Prompt` or `PromptFile` [run setting
 byo settings set --key System:Agents:Permissions --value deny
 byo settings set --key System:Agents:release-reviewer:PromptFile --value 'C:\Prompts\release-review.md'
 byo settings set --key System:Agents:release-reviewer:Directory --value 'C:\Projects\Example'
-byo run --target agent --name release-reviewer --schedule 1d
+byo run agent --name release-reviewer --schedule 1d
 ```
 
 The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line; `--task` text is not replaced. Errors name the setting key that held the bad value.
@@ -163,7 +163,7 @@ AgentService.Install(new Agent
 }, overwrite: true);
 ```
 
-Users then ask them for tasks with `byo run --target agent --bookmark Support --name ticket-triager --task 'Triage the new tickets.'`.
+Users then ask them for tasks with `byo run agent --bookmark Support --name ticket-triager --task 'Triage the new tickets.'`.
 
 | Member | Purpose |
 | --- | --- |

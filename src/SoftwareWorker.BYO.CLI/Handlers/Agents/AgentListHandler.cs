@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [Command("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [Command("agents", "AI agent management (run agents with 'byo run agent')")]
     [Command("list", "List all AI agents", Level = 2)]
     internal sealed class AgentListHandler : BaseCommandHandler
     {

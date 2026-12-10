@@ -181,7 +181,7 @@ with `byo commands set`.
 
 **Behavior notes:**
 
-- Command execution supports token replacement the same way as `byo run --target command`.
+- Command execution supports token replacement the same way as `byo run command`.
 
 **Good use cases:**
 

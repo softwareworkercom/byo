@@ -86,9 +86,9 @@ Supported forms:
 Examples:
 
 ```bash
-byo run --target command --name "Demo API Bearer Check" --Tenant prod --context:region westus
-byo run --target command --name "Recent Errors" --DateTimeWindow 7d
-byo run --target command --name "Recent Errors" --UtcDateTimeWindow 7d
+byo run command --name "Demo API Bearer Check" --Tenant prod --context:region westus
+byo run command --name "Recent Errors" --DateTimeWindow 7d
+byo run command --name "Recent Errors" --UtcDateTimeWindow 7d
 ```
 
 Those values can satisfy matching tokens such as `{{Tenant}}`, `{{context:region}}`, `{{DateTimeWindow}}`, and `{{UtcDateTimeWindow}}`.
@@ -163,6 +163,6 @@ byo commands set --name "Demo API Bearer Check" --bookmark "Examples/GettingStar
 Run a saved command with a time window override:
 
 ```bash
-byo run --target command --name "Recent Errors" --DateTimeWindow 7d
+byo run command --name "Recent Errors" --DateTimeWindow 7d
 ```
 

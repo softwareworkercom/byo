@@ -90,7 +90,7 @@ The secret is not shown by `byo settings list`. It is stored encrypted by the `I
 ## 5) Run the workflow
 
 ```bash
-byo run --target workflow --name "Data.gov.au API Smoke Test" --bookmark "Examples/GettingStarted"
+byo run workflow --name "Data.gov.au API Smoke Test" --bookmark "Examples/GettingStarted"
 ```
 
 The workflow runs immediately and executes both commands in sequence.
@@ -101,6 +101,6 @@ You can choose a saved command or workflow from the bookmark hierarchy by
 omitting `--name`:
 
 ```bash
-byo run --target command
-byo run --target workflow
+byo run command
+byo run workflow
 ```

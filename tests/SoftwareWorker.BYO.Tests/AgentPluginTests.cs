@@ -158,9 +158,9 @@ public sealed class AgentPluginTests : IDisposable
         // A missing working directory fails after the plugin agent is found and before anything launches.
         SettingsService.Update("System:Agents:triager:Prompt", "Triage the new tickets.");
         SettingsService.Update("System:Agents:triager:Directory", Path.Combine(_storage.Root, "missing"));
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler
         {
-            Target = RunTargetEnum.Agent, Bookmark = "Support", Name = "triager"
+            Bookmark = "Support", Name = "triager"
         }.ExecuteAsync);
     }
 

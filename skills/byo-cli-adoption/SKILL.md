@@ -58,7 +58,7 @@ Typical flow:
 1. Save any repeatable shell commands first.
 2. Create the workflow with `byo workflows set`.
 3. Add steps in the order the task should run.
-4. Run it with `byo run --target workflow`.
+4. Run it with `byo run workflow`.
 
 ### Use an agent when
 
@@ -72,7 +72,7 @@ Typical flow:
 2. Add any MCP servers the agent needs with `byo agents mcp add`, keeping credentials in secrets.
 3. Create the agent with `byo agents set`, or install a Hub-and-Spoke package with `byo agents set --path`.
 4. Put run options in settings under `System:Agents:<name>:` (`Directory`, `Model`, `Permissions`, `Timeout`, and `Prompt` or `PromptFile` as the default request for scheduled runs). List the models a tool offers with `byo agents model list --tool <id>`, and save one with `byo agents set --model`.
-5. Ask it for a task with `byo run --target agent --bookmark "<bookmark>" --name <name> --task "<what to do>"`.
+5. Ask it for a task with `byo run agent --bookmark "<bookmark>" --name <name> --task "<what to do>"`.
 
 ### Use a plugin when
 
@@ -108,7 +108,7 @@ Agent output should usually include:
 2. Optional `byo secrets set` commands for sensitive values
 3. A `byo commands set` command
 4. `byo commands list`
-5. `byo run --target command --name "..."`
+5. `byo run command --name "..."`
 
 ### Track 2: turn a manual procedure into a workflow
 
@@ -124,7 +124,7 @@ Agent output should usually include:
 2. A `byo workflows set` command
 3. The exact workflow steps to add
 4. A `byo workflows list` check
-5. A `byo run --target workflow --name "..."` command
+5. A `byo run workflow --name "..."` command
 
 ### Track 3: run an AI agent from BYO
 
@@ -140,7 +140,7 @@ Agent output should usually include:
 2. A `byo agents set` command, with `--path` for a Hub-and-Spoke package
 3. Any run settings the agent needs, with `Prompt` as the default request when it runs on a `--schedule`
 4. `byo agents list`
-5. `byo run --target agent --name <name> --task "..."` for a request now, or `--schedule` without `--task` to repeat the default request
+5. `byo run agent --name <name> --task "..."` for a request now, or `--schedule` without `--task` to repeat the default request
 
 Remind the user that unattended runs deny agent operations unless `System:Agents:<name>:Permissions` is set to `allow`, and that only trusted agents should get that.
 

@@ -593,23 +593,11 @@ public sealed class CliHandlerTests : IDisposable
     {
         using var console = new ConsoleScope();
 
-        await new RunHandler { Target = RunTargetEnum.Command }.ExecuteAsync();
-        await new RunHandler { Target = RunTargetEnum.Workflow }.ExecuteAsync();
+        await new RunCommandHandler().ExecuteAsync();
+        await new RunWorkflowHandler().ExecuteAsync();
 
         Assert.Contains("No commands found. Use 'byo commands create' first.", console.Output);
         Assert.Contains("No workflows found. Use 'byo workflows create' first.", console.Output);
-    }
-
-    [Fact]
-    public async Task Run_ShouldPromptForTheTarget_WhenItIsNotProvided()
-    {
-        using var console = new ConsoleScope(interactive: true);
-        console.PushKeys(ConsoleKey.DownArrow, ConsoleKey.Enter);
-
-        await new RunHandler().ExecuteAsync();
-
-        Assert.Contains("Select what to run:", console.Output);
-        Assert.Contains("No workflows found.", console.Output);
     }
 
     [Fact]
@@ -619,8 +607,8 @@ public sealed class CliHandlerTests : IDisposable
         CommandService.Create("A", "echo a");
         WorkflowService.Create("W", [MessageStep("w")]);
 
-        await new RunHandler { Target = RunTargetEnum.Command, Name = "Nope" }.ExecuteAsync();
-        await new RunHandler { Target = RunTargetEnum.Workflow, Name = "Nope", Bookmark = "Ops" }.ExecuteAsync();
+        await new RunCommandHandler { Name = "Nope" }.ExecuteAsync();
+        await new RunWorkflowHandler { Name = "Nope", Bookmark = "Ops" }.ExecuteAsync();
 
         Assert.Contains("Command 'Nope' was not found in bookmark '/'.", console.Output);
         Assert.Contains("Workflow 'Nope' was not found in bookmark 'Ops'.", console.Output);
@@ -629,7 +617,8 @@ public sealed class CliHandlerTests : IDisposable
     [Fact]
     public void Run_ShouldAllowDynamicParameters_ForCommandLineOverrides()
     {
-        Assert.NotNull(typeof(RunHandler).GetCustomAttributes(typeof(AllowDynamicParametersAttribute), inherit: true).SingleOrDefault());
+        Assert.All([typeof(RunCommandHandler), typeof(RunWorkflowHandler), typeof(RunAgentHandler)],
+            handler => Assert.NotNull(handler.GetCustomAttributes(typeof(AllowDynamicParametersAttribute), inherit: true).SingleOrDefault()));
     }
 
     [Fact]
@@ -639,8 +628,8 @@ public sealed class CliHandlerTests : IDisposable
         CommandService.Create("Say", "echo run-handler-command", shell: LocalShell);
         WorkflowService.Create("W", [MessageStep("run-handler-workflow")], "Ops");
 
-        await new RunHandler { Target = RunTargetEnum.Command, Name = "say" }.ExecuteAsync();
-        await new RunHandler { Target = RunTargetEnum.Workflow, Name = "w", Bookmark = "/Ops/" }.ExecuteAsync();
+        await new RunCommandHandler { Name = "say" }.ExecuteAsync();
+        await new RunWorkflowHandler { Name = "w", Bookmark = "/Ops/" }.ExecuteAsync();
 
         Assert.Contains("run-handler-command", console.Output);
         Assert.Contains("run-handler-workflow", console.Output);
@@ -654,9 +643,9 @@ public sealed class CliHandlerTests : IDisposable
         WorkflowService.Create("W", [MessageStep("picked-workflow")]);
 
         console.PushKeys(ConsoleKey.Enter, ConsoleKey.Enter);
-        await new RunHandler { Target = RunTargetEnum.Command }.ExecuteAsync();
+        await new RunCommandHandler().ExecuteAsync();
         console.PushKeys(ConsoleKey.Enter, ConsoleKey.Enter);
-        await new RunHandler { Target = RunTargetEnum.Workflow }.ExecuteAsync();
+        await new RunWorkflowHandler().ExecuteAsync();
 
         Assert.Contains("bookmark", console.Output);
         Assert.Contains("picked-command", console.Output);
@@ -672,7 +661,7 @@ public sealed class CliHandlerTests : IDisposable
         CommandService.Create("Beta", "echo selected-command", folderPath: "Ops", shell: LocalShell);
 
         console.PushKeys(ConsoleKey.DownArrow, ConsoleKey.Enter, ConsoleKey.DownArrow, ConsoleKey.Enter);
-        await new RunHandler { Target = RunTargetEnum.Command }.ExecuteAsync();
+        await new RunCommandHandler().ExecuteAsync();
 
         Assert.Contains("(root)", console.Output);
         Assert.Contains("Ops", console.Output);
@@ -686,7 +675,7 @@ public sealed class CliHandlerTests : IDisposable
         WorkflowService.Create("Beta Workflow", [MessageStep("selected-workflow")], "Ops");
 
         console.PushKeys(ConsoleKey.DownArrow, ConsoleKey.Enter, ConsoleKey.DownArrow, ConsoleKey.Enter);
-        await new RunHandler { Target = RunTargetEnum.Workflow }.ExecuteAsync();
+        await new RunWorkflowHandler().ExecuteAsync();
 
         Assert.Contains("Alpha Workflow", console.Output);
         Assert.Contains("Beta Workflow", console.Output);

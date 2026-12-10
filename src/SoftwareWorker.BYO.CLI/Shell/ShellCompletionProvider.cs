@@ -142,7 +142,7 @@ namespace SoftwareWorker.BYO.CLI.Shell
             }
 
             var commandPath = state.CommandPath.Select(command => command.Name).ToList();
-            var isRun = commandPath.Count == 2 && string.Equals(commandPath[1], "run", StringComparison.OrdinalIgnoreCase);
+            var isRun = commandPath.Count == 3 && string.Equals(commandPath[1], "run", StringComparison.OrdinalIgnoreCase);
             var isCommandSet = commandPath.Count == 3 &&
                 string.Equals(commandPath[1], "commands", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(commandPath[2], "set", StringComparison.OrdinalIgnoreCase);
@@ -157,7 +157,8 @@ namespace SoftwareWorker.BYO.CLI.Shell
                 return null;
             }
 
-            var target = isCommandSet ? "command" : isWorkflowSet ? "workflow" : isAgentSet ? "agent" : GetOptionValue(precedingTokens, "--target");
+            // The kind of item the command works on: the last word of "run <kind>", and the kind named by "<kind>s set".
+            var target = isRun ? commandPath[2] : isCommandSet ? "command" : isWorkflowSet ? "workflow" : "agent";
             var bookmark = GetOptionValue(precedingTokens, "--bookmark");
             IEnumerable<ShellCompletionItem> Complete(IEnumerable<string> values) => values
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -172,11 +173,11 @@ namespace SoftwareWorker.BYO.CLI.Shell
             if (string.Equals(state.PendingOption.Name, "--bookmark", StringComparison.Ordinal))
             {
                 var bookmarks = new List<string>();
-                if (string.IsNullOrWhiteSpace(target) || string.Equals(target, "command", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(target, "command", StringComparison.OrdinalIgnoreCase))
                 {
                     bookmarks.AddRange(CommandService.GetList().Select(command => command.Bookmark ?? string.Empty));
                 }
-                if (string.IsNullOrWhiteSpace(target) || string.Equals(target, "workflow", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(target, "workflow", StringComparison.OrdinalIgnoreCase))
                 {
                     bookmarks.AddRange(WorkflowService.GetList().Select(workflow => workflow.Bookmark ?? string.Empty));
                 }
@@ -210,7 +211,7 @@ namespace SoftwareWorker.BYO.CLI.Shell
             }
 
             var names = new List<string>();
-            if (string.IsNullOrWhiteSpace(target) || string.Equals(target, "command", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(target, "command", StringComparison.OrdinalIgnoreCase))
             {
                 names.AddRange(CommandService.GetList()
                     .Where(command => string.Equals(
@@ -219,7 +220,7 @@ namespace SoftwareWorker.BYO.CLI.Shell
                         StringComparison.OrdinalIgnoreCase))
                     .Select(command => command.Name ?? command.Executable));
             }
-            if (string.IsNullOrWhiteSpace(target) || string.Equals(target, "workflow", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(target, "workflow", StringComparison.OrdinalIgnoreCase))
             {
                 names.AddRange(WorkflowService.GetList()
                     .Where(workflow => string.Equals(

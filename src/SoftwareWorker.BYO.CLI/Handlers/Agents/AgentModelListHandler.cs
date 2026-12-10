@@ -7,7 +7,7 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [Command("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [Command("agents", "AI agent management (run agents with 'byo run agent')")]
     [Command("model", "Models that AI tools offer agents", Level = 2)]
     [Command("list", "List the models an AI tool offers, by asking it over ACP", Level = 3)]
     [Parameter("tool", "AI tool ID to ask, such as claude or copilot", false, null)]
@@ -34,7 +34,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
                 // The same launcher and settings a run of the agent would use.
                 var agent = AgentService.Compose(AgentService.GetByName(Name)?.Name
                     ?? throw new KeyNotFoundException($"Agent '{Name}' was not found. Use 'byo agents list' to see your agents."));
-                var settings = new RunHandler.AgentRunSettings(agent.Name);
+                var settings = new RunAgentHandler.AgentRunSettings(agent.Name);
                 launcher = AgentService.ResolveRuntime(agent, settings.Get("Tool"));
                 directory = settings.Get("Directory");
                 auth = settings.Get("Auth");
@@ -45,8 +45,8 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
                     ? UserInterfaceService.SelectSingleItem("AI tool", AgentService.GetTools(), item => Markup.Escape($"{item.Id} ({item.DisplayName})")).Id
                     : throw new ArgumentException("Supply --tool with an AI tool ID, or --name with an agent."));
                 launcher = AgentService.ResolveTool(tool);
-                directory = SettingsService.Get(RunHandler.AgentRunSettings.DefaultKey("Directory"), showErrorIfNotFound: false);
-                auth = SettingsService.Get(RunHandler.AgentRunSettings.DefaultKey("Auth"), showErrorIfNotFound: false);
+                directory = SettingsService.Get(RunAgentHandler.AgentRunSettings.DefaultKey("Directory"), showErrorIfNotFound: false);
+                auth = SettingsService.Get(RunAgentHandler.AgentRunSettings.DefaultKey("Auth"), showErrorIfNotFound: false);
             }
 
             UserInterfaceService.ShowGrey($"Asking {launcher.DisplayName} ({launcher.Command}) for its models...");

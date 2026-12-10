@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace SoftwareWorker.BYO.SDK.Model
 {
     /// <summary>
-    /// A named AI agent installed in BYO and run with <c>byo run --target agent --name &lt;name&gt;</c>. An agent is
+    /// A named AI agent installed in BYO and run with <c>byo run agent --name &lt;name&gt;</c>. An agent is
     /// composed from an ACP runtime, Markdown instructions, servers from the MCP configuration, and optionally another
     /// installed agent it extends. It can also be a Hub-and-Spoke package: a folder whose hub <c>&lt;name&gt;.md</c>
     /// supplies the name, description and instructions, and whose spokes (playbooks, templates, scripts, tests) the agent

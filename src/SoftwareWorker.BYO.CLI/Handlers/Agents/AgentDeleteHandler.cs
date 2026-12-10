@@ -4,7 +4,7 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
-    [Command("agents", "AI agent management (run agents with 'byo run --target agent')")]
+    [Command("agents", "AI agent management (run agents with 'byo run agent')")]
     [Command("delete", "Delete an AI agent", Level = 2)]
     internal sealed class AgentDeleteHandler : BaseCommandHandler
     {

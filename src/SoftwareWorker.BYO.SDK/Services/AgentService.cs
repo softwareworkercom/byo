@@ -10,7 +10,7 @@ namespace SoftwareWorker.BYO.SDK.Services
 {
     /// <summary>
     /// Installs, reads, and composes AI agents. Definitions are stored in <c>~/byo/agents.json</c>, and Hub-and-Spoke
-    /// packages in <c>~/byo/agents/&lt;name&gt;</c>. Installed agents run with <c>byo run --target agent --name &lt;name&gt;</c>.
+    /// packages in <c>~/byo/agents/&lt;name&gt;</c>. Installed agents run with <c>byo run agent --name &lt;name&gt;</c>.
     /// </summary>
     public static partial class AgentService
     {

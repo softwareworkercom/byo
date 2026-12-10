@@ -3,7 +3,6 @@ using SoftwareWorker.BYO.CLI.Handlers.Agents;
 using SoftwareWorker.BYO.CLI.Handlers.Run;
 using SoftwareWorker.BYO.CLI.Shell;
 using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Model.Enums;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.Tests.Support;
 using System.CommandLine;
@@ -12,7 +11,7 @@ using System.Text.Json;
 
 namespace SoftwareWorker.BYO.Tests;
 
-/// <summary>Managing agents with <c>byo agents</c> and running them with <c>byo run --target agent</c>.</summary>
+/// <summary>Managing agents with <c>byo agents</c> and running them with <c>byo run agent</c>.</summary>
 public sealed class AgentCommandTests : IDisposable
 {
     private readonly TemporaryStorageScope _storage = new(isolateEncryptionKey: true);
@@ -27,12 +26,22 @@ public sealed class AgentCommandTests : IDisposable
         var model = Assert.Single(agents.Subcommands, command => command.Name == "model");
         Assert.Equal(["list"], model.Subcommands.Select(command => command.Name));
         var run = Assert.Single(root.Subcommands, command => command.Name == "run");
-        Assert.Equal(["agent", "command", "workflow"], run.Options.Single(option => option.Name == "--target")
-            .GetCompletions(CompletionContext.Empty).Select(item => item.Label));
+        Assert.Equal(["agent", "command", "workflow"], run.Subcommands.Select(command => command.Name).Order());
+        Assert.DoesNotContain(run.Options, option => option.Name == "--target");
+        var agent = Assert.Single(run.Subcommands, command => command.Name == "agent");
         Assert.All(["--prompt", "--file", "--directory", "--tool", "--auth", "--permissions", "--timeout"],
-            name => Assert.DoesNotContain(run.Options, option => option.Name == name));
-        Assert.Empty(root.Parse(["run", "--target", "agent", "--bookmark", "Release", "--name", "reviewer", "--task", "Review the 2.4 branch."]).Errors);
-        Assert.Contains(run.Options, option => option.Name == "--task");
+            name => Assert.DoesNotContain(agent.Options, option => option.Name == name));
+        Assert.Empty(root.Parse(["run", "agent", "--bookmark", "Release", "--name", "reviewer", "--task", "Review the 2.4 branch."]).Errors);
+        Assert.Contains(agent.Options, option => option.Name == "--task");
+
+        // Every kind takes extra --Key value pairs as token values (an agent's Prompt setting can use them).
+        Assert.Empty(root.Parse(["run", "command", "--name", "Deploy", "--Tenant", "prod"]).Errors);
+        Assert.Empty(root.Parse(["run", "workflow", "--name", "Deploy", "--Tenant", "prod"]).Errors);
+        Assert.Empty(root.Parse(["run", "agent", "--name", "reviewer", "--Branch", "release/2.4"]).Errors);
+
+        // The old --target form is gone, and run alone only groups its subcommands.
+        Assert.NotEmpty(root.Parse(["run", "--target", "agent"]).Errors);
+        Assert.NotEmpty(root.Parse(["run"]).Errors);
     }
 
     [Fact]
@@ -44,9 +53,9 @@ public sealed class AgentCommandTests : IDisposable
         var completion = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), new Dictionary<string, string>());
         IEnumerable<string> Complete(string line) => completion.GetCompletions(line, line.Length).Items.Select(item => item.Label);
 
-        Assert.Equal(["release-reviewer", "ticket-triager"], Complete("run --target agent --name "));
-        Assert.Equal(["release-reviewer"], Complete("run --target agent --bookmark Release --name "));
-        Assert.Equal(["/", "Release"], Complete("run --target agent --bookmark "));
+        Assert.Equal(["release-reviewer", "ticket-triager"], Complete("run agent --name "));
+        Assert.Equal(["release-reviewer"], Complete("run agent --bookmark Release --name "));
+        Assert.Equal(["/", "Release"], Complete("run agent --bookmark "));
         Assert.Equal(["/", "Release"], Complete("agents set --bookmark "));
         Assert.Equal(["ticket-triager"], Complete("agents set --bookmark / --name "));
     }
@@ -75,7 +84,7 @@ public sealed class AgentCommandTests : IDisposable
         Assert.Equal(("claude", "opus"), (AgentService.GetByName("team-base")!.Runtime!.Tool, AgentService.GetByName("team-base")!.Runtime!.Model));
         Assert.Contains("Agent added successfully!", console.Output);
         Assert.Contains("'missing-server'", console.Output);
-        Assert.Contains("byo run --target agent --bookmark 'Release/Checks' --name reviewer", console.Output);
+        Assert.Contains("byo run agent --bookmark 'Release/Checks' --name reviewer", console.Output);
     }
 
     [Fact]
@@ -252,7 +261,7 @@ public sealed class AgentCommandTests : IDisposable
         });
         AgentService.Install(new Agent { Name = "portable", Description = "No runtime" });
         Set("reviewer", "Prompt", "Hello");
-        var handler = new RunHandler { Target = RunTargetEnum.Agent, Name = "reviewer" };
+        var handler = new RunAgentHandler { Name = "reviewer" };
         switch (scenario)
         {
             case "both-prompts": Set("reviewer", "PromptFile", "unused.md"); break;
@@ -288,11 +297,11 @@ public sealed class AgentCommandTests : IDisposable
         SetDefault("Directory", missing);
 
         // The agent's own Timeout wins over the broken default, so the run gets as far as the working directory.
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler { Target = RunTargetEnum.Agent, Name = "reviewer" }.ExecuteAsync);
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "reviewer" }.ExecuteAsync);
 
         Set("reviewer", "Timeout", " ");
         Assert.Contains("System:Agents:Timeout", (await Assert.ThrowsAsync<ArgumentException>(
-            new RunHandler { Target = RunTargetEnum.Agent, Name = "reviewer" }.ExecuteAsync)).Message);
+            new RunAgentHandler { Name = "reviewer" }.ExecuteAsync)).Message);
     }
 
     [Fact]
@@ -307,14 +316,14 @@ public sealed class AgentCommandTests : IDisposable
         Set("reviewer", "Directory", Path.Combine(_storage.Root, "missing"));
 
         // A missing working directory fails after the agent is found and before anything launches.
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler { Target = RunTargetEnum.Agent, Name = "reviewer" }.ExecuteAsync);
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "reviewer" }.ExecuteAsync);
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler
         {
-            Target = RunTargetEnum.Agent, Name = "REVIEWER", Bookmark = "/Ops/"
+            Name = "REVIEWER", Bookmark = "/Ops/"
         }.ExecuteAsync);
-        Assert.Contains("bookmark 'Dev'", (await Assert.ThrowsAsync<KeyNotFoundException>(new RunHandler
+        Assert.Contains("bookmark 'Dev'", (await Assert.ThrowsAsync<KeyNotFoundException>(new RunAgentHandler
         {
-            Target = RunTargetEnum.Agent, Name = "reviewer", Bookmark = "Dev"
+            Name = "reviewer", Bookmark = "Dev"
         }.ExecuteAsync)).Message);
     }
 
@@ -322,7 +331,7 @@ public sealed class AgentCommandTests : IDisposable
     public async Task Run_ShouldWarnWhenNoAgentsAreInstalled()
     {
         using var console = new ConsoleScope();
-        await new RunHandler { Target = RunTargetEnum.Agent }.ExecuteAsync();
+        await new RunAgentHandler().ExecuteAsync();
         Assert.Contains("No agents found. Use 'byo agents set' to create an agent.", console.Output);
     }
 
@@ -342,7 +351,7 @@ public sealed class AgentCommandTests : IDisposable
                 new { optionId = "allow", kind = "allow_once" }
             }
         });
-        Assert.Equal(expected, await RunHandler.SelectPermissionAsync(request, policy, CancellationToken.None));
+        Assert.Equal(expected, await RunAgentHandler.SelectPermissionAsync(request, policy, CancellationToken.None));
         Assert.Contains("[red]Untrusted operation[/]", console.Output);
     }
 
@@ -354,7 +363,7 @@ public sealed class AgentCommandTests : IDisposable
         {
             toolCall = new { title = "Operation" }, options = new[] { new { optionId = "always", kind = "allow_always" } }
         });
-        Assert.Null(await RunHandler.SelectPermissionAsync(request, "allow", CancellationToken.None));
+        Assert.Null(await RunAgentHandler.SelectPermissionAsync(request, "allow", CancellationToken.None));
         Assert.Contains("denied", console.Output);
     }
 
@@ -362,19 +371,19 @@ public sealed class AgentCommandTests : IDisposable
     public async Task Run_ShouldAskTheAgentToDoTheTaskAndFallBackToThePromptSettings()
     {
         using var console = new ConsoleScope();
-        var settings = new RunHandler.AgentRunSettings("reviewer");
+        var settings = new RunAgentHandler.AgentRunSettings("reviewer");
 
         // Without a task or a prompt setting, a script explains how to give the agent its request.
-        Assert.Contains("--task", (await Assert.ThrowsAsync<ArgumentException>(() => RunHandler.ReadPromptAsync(settings, null))).Message);
+        Assert.Contains("--task", (await Assert.ThrowsAsync<ArgumentException>(() => RunAgentHandler.ReadPromptAsync(settings, null))).Message);
 
         // The Prompt setting gets token replacement like every setting; the --task request wins and is sent as written,
         // so template syntax in a request survives.
         SettingsService.Update("Release:Branch", "release/2.4");
         Set("reviewer", "Prompt", "Review {{Release:Branch}}.");
-        Assert.Equal("Review release/2.4.", await RunHandler.ReadPromptAsync(settings, null));
+        Assert.Equal("Review release/2.4.", await RunAgentHandler.ReadPromptAsync(settings, null));
         Assert.Equal("Fix the {{customer.name}} placeholder in {{Release:Branch}}.",
-            await RunHandler.ReadPromptAsync(settings, "Fix the {{customer.name}} placeholder in {{Release:Branch}}."));
-        await Assert.ThrowsAsync<ArgumentException>(() => RunHandler.ReadPromptAsync(settings, " "));
+            await RunAgentHandler.ReadPromptAsync(settings, "Fix the {{customer.name}} placeholder in {{Release:Branch}}."));
+        await Assert.ThrowsAsync<ArgumentException>(() => RunAgentHandler.ReadPromptAsync(settings, " "));
     }
 
     [Fact]
@@ -385,9 +394,9 @@ public sealed class AgentCommandTests : IDisposable
         Set("reviewer", "Directory", Path.Combine(_storage.Root, "missing"));
 
         // A missing working directory fails after the task is accepted and before anything launches.
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunHandler
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler
         {
-            Target = RunTargetEnum.Agent, Name = "reviewer", Task = "Review the 2.4 release branch."
+            Name = "reviewer", Task = "Review the 2.4 release branch."
         }.ExecuteAsync);
     }
 
@@ -397,10 +406,10 @@ public sealed class AgentCommandTests : IDisposable
         AgentService.Install(new Agent { Name = "reviewer", Description = "Reviewer", Runtime = new AgentRuntime { Tool = "claude", Model = "opus" } });
         var agent = AgentService.Compose("reviewer");
 
-        Assert.Equal("opus", RunHandler.ResolveModel(agent, null, null));
-        Assert.Equal("sonnet", RunHandler.ResolveModel(agent, null, "sonnet"));
-        Assert.Null(RunHandler.ResolveModel(agent, "copilot", null));
-        Assert.Equal("gpt-5", RunHandler.ResolveModel(agent, "copilot", "gpt-5"));
+        Assert.Equal("opus", RunAgentHandler.ResolveModel(agent, null, null));
+        Assert.Equal("sonnet", RunAgentHandler.ResolveModel(agent, null, "sonnet"));
+        Assert.Null(RunAgentHandler.ResolveModel(agent, "copilot", null));
+        Assert.Equal("gpt-5", RunAgentHandler.ResolveModel(agent, "copilot", "gpt-5"));
     }
 
     [Theory]
@@ -428,10 +437,10 @@ public sealed class AgentCommandTests : IDisposable
     }
 
     private static void Set(string agent, string option, string value) =>
-        SettingsService.Update(RunHandler.AgentRunSettings.AgentKey(agent, option), value);
+        SettingsService.Update(RunAgentHandler.AgentRunSettings.AgentKey(agent, option), value);
 
     private static void SetDefault(string option, string value) =>
-        SettingsService.Update(RunHandler.AgentRunSettings.DefaultKey(option), value);
+        SettingsService.Update(RunAgentHandler.AgentRunSettings.DefaultKey(option), value);
 
     private string CreatePackage(string name, string description, string body)
     {
