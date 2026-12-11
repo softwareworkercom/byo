@@ -3,9 +3,9 @@ name: Publish NuGet packages
 # Publishes BYO.SDK and BYO.Integrations to nuget.org with Trusted Publishing: the publish job exchanges a
 # short-lived GitHub OIDC token for a temporary nuget.org API key, so no API key is stored in the repository.
 #
-# - Every push to main publishes a prerelease, such as 0.48.0-gabc1234567.
+# - Every push to main publishes a prerelease, such as 0.49.0-gabc1234567.
 # - Run the workflow manually from main with "release" checked to publish the stable version in version.json,
-#   such as 0.48.0. A version that is already on nuget.org is skipped.
+#   such as 0.49.0. A version that is already on nuget.org is skipped.
 #
 # Setup (once): a nuget.org Trusted Publishing policy owned by softwareworkercom for repository owner
 # "softwareworkercom", repository "byo", workflow file "publish.yml" and environment "production", and a

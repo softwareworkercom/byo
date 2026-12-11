@@ -36,7 +36,7 @@ Create a class library whose name starts with `BYO.Plugin.` and reference the `B
 ```bash
 dotnet new classlib -n BYO.Plugin.Weather
 cd BYO.Plugin.Weather
-dotnet add package BYO.SDK --version 0.48.0
+dotnet add package BYO.SDK --version 0.49.0
 ```
 
 The `BYO.Plugin.` prefix is required: it is how `byo` tells plugin assemblies apart from their dependencies. The project file in [Packaging and distribution](#packaging-and-distribution) shows the resulting settings.
@@ -288,7 +288,7 @@ A plugin is an ordinary NuGet package with two hard requirements:
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="BYO.SDK" Version="0.48.0" />
+  <PackageReference Include="BYO.SDK" Version="0.49.0" />
 </ItemGroup>
 ```
 

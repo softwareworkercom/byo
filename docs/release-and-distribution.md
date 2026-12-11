@@ -204,8 +204,8 @@ hour, and the push uses that key.
 
 | Run | Trigger | Package version |
 |---|---|---|
-| Prerelease | Every push to `main` | `version.json` plus the commit, such as `0.48.0-g45323acdb7` |
-| Stable release | **Actions → Publish NuGet packages → Run workflow** on `main`, with **release** checked | `version.json` as is, such as `0.48.0` |
+| Prerelease | Every push to `main` | `version.json` plus the commit, such as `0.49.0-g45323acdb7` |
+| Stable release | **Actions → Publish NuGet packages → Run workflow** on `main`, with **release** checked | `version.json` as is, such as `0.49.0` |
 
 The workflow has two jobs. **Build, test and pack** runs the tests and packs with
 read-only permissions; **Publish to nuget.org** downloads the packages and is the
