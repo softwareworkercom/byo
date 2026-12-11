@@ -158,17 +158,17 @@ namespace SoftwareWorker.BYO.CLI.Engine
             var processedAssemblyPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var pluginLoadContexts = new Dictionary<string, PluginAssemblyLoadContext>(StringComparer.OrdinalIgnoreCase);
 
+            // Debug builds load only the plugins built in the local plugins folder (see LocalPluginsDirectory), never the
+            // installed ones, so a debug run always uses your builds and an installed plugin cannot get in the way.
+            var loadInstalledPlugins = LocalPluginsDirectory == null;
+            var localPluginAssemblies = FindLocalPluginAssemblies(LocalPluginsDirectory);
+
             // Only the newest installed version of each plugin package contributes commands. An older version folder is
             // left behind when it could not be removed, and an upgrade made from the interactive shell leaves the old
             // assembly loaded in this process; neither must shadow the new version.
-            var latestPluginVersionDirectories = GetLatestPluginVersionDirectories(SystemConstants.PLUGINS_BINARIES_DIRECTORY);
-
-            // Debug builds also load the plugins built in a local plugins folder (see LocalPluginsDirectory). A local
-            // plugin replaces an installed one of the same name, so the same handlers are never registered twice.
-            var localPluginAssemblies = FindLocalPluginAssemblies(LocalPluginsDirectory);
-            var localPluginNames = localPluginAssemblies
-                .Select(path => Path.GetFileNameWithoutExtension(path))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var latestPluginVersionDirectories = loadInstalledPlugins
+                ? GetLatestPluginVersionDirectories(SystemConstants.PLUGINS_BINARIES_DIRECTORY)
+                : new Dictionary<string, string>();
 
             // 1) Inspect assemblies already loaded into the current AppDomain first.
             //    This is essential for single-file publishes, where the managed
@@ -206,8 +206,9 @@ namespace SoftwareWorker.BYO.CLI.Engine
                         continue;
                     }
 
-                    if (IsInSupersededPluginVersion(normalizedPath, SystemConstants.PLUGINS_BINARIES_DIRECTORY, latestPluginVersionDirectories) ||
-                        IsShadowedByLocalPlugin(normalizedPath, localPluginNames))
+                    // An installed plugin can already be loaded here, by an install made from the interactive shell.
+                    if ((!loadInstalledPlugins && IsInstalledPluginAssembly(normalizedPath)) ||
+                        IsInSupersededPluginVersion(normalizedPath, SystemConstants.PLUGINS_BINARIES_DIRECTORY, latestPluginVersionDirectories))
                     {
                         continue;
                     }
@@ -220,13 +221,13 @@ namespace SoftwareWorker.BYO.CLI.Engine
                 }
             }
 
-            // 2) Scan installed plugin folders for assemblies that are not yet loaded.
+            // 2) Scan installed plugin folders (or, in Debug, the local plugin builds) for assemblies that are not yet loaded.
             //    The current AppDomain already covers the host CLI/BYO assemblies, and recursively
             //    walking AppContext.BaseDirectory pulls in unrelated package/runtime assets
             //    (including native DLLs under runtimes/*/native) that are not command handlers.
             var assemblyDirectories = new List<string>();
 
-            if (Directory.Exists(SystemConstants.PLUGINS_BINARIES_DIRECTORY))
+            if (loadInstalledPlugins && Directory.Exists(SystemConstants.PLUGINS_BINARIES_DIRECTORY))
             {
                 assemblyDirectories.AddRange(Directory
                     .GetDirectories(SystemConstants.PLUGINS_BINARIES_DIRECTORY, "*", SearchOption.AllDirectories)
@@ -252,8 +253,7 @@ namespace SoftwareWorker.BYO.CLI.Engine
                     }
 
                     if (IsPluginDependencyAssemblyToSkip(dllFile) ||
-                        IsInSupersededPluginVersion(dllFile, SystemConstants.PLUGINS_BINARIES_DIRECTORY, latestPluginVersionDirectories) ||
-                        IsShadowedByLocalPlugin(dllFile, localPluginNames))
+                        IsInSupersededPluginVersion(dllFile, SystemConstants.PLUGINS_BINARIES_DIRECTORY, latestPluginVersionDirectories))
                     {
                         continue;
                     }
@@ -306,9 +306,10 @@ namespace SoftwareWorker.BYO.CLI.Engine
         private const string LocalPluginsDirectoryMetadataKey = "LocalPluginsDirectory";
 
         /// <summary>
-        /// The folder of local plugins the scan loads, or null when there is none. It starts as the folder the project file
-        /// embeds in Debug builds only (see the CLI project file), so Release builds, and Debug builds whose folder is
-        /// missing, load installed plugins only. Tests set it to null to stay independent from the developer's checkout.
+        /// The folder of local plugins the scan loads instead of the installed plugins, or null to load the installed
+        /// plugins. It starts as the folder the project file embeds in Debug builds only (see the CLI project file), so a
+        /// Debug build loads local plugins only, and none when the folder is missing, while Release builds load installed
+        /// plugins only. Tests set it to null to stay independent from the developer's checkout.
         /// </summary>
         internal static string? LocalPluginsDirectory { get; set; } = ReadLocalPluginsDirectorySetting();
 
@@ -318,9 +319,7 @@ namespace SoftwareWorker.BYO.CLI.Engine
                 .GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(attribute => attribute.Key == LocalPluginsDirectoryMetadataKey)?.Value;
 
-            return string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)
-                ? null
-                : Path.GetFullPath(directory);
+            return string.IsNullOrWhiteSpace(directory) ? null : Path.GetFullPath(directory);
         }
 
         /// <summary>
@@ -406,32 +405,32 @@ namespace SoftwareWorker.BYO.CLI.Engine
             return names;
         }
 
-        private static bool IsLocalPluginAssembly(string assemblyPath)
+        /// <summary>
+        /// The local plugin folder (a folder directly inside <see cref="LocalPluginsDirectory"/>) that
+        /// <paramref name="assemblyPath"/> was built in, or null when the assembly is not a local plugin build.
+        /// </summary>
+        internal static string? GetLocalPluginDirectory(string assemblyPath)
         {
             var localPluginsDirectory = LocalPluginsDirectory;
-            if (localPluginsDirectory == null)
+            if (localPluginsDirectory == null || string.IsNullOrWhiteSpace(assemblyPath))
             {
-                return false;
+                return null;
             }
 
             var relativePath = Path.GetRelativePath(localPluginsDirectory, assemblyPath);
-            return !Path.IsPathRooted(relativePath) && !relativePath.StartsWith("..", StringComparison.Ordinal);
-        }
-
-        /// <summary>
-        /// True when <paramref name="assemblyPath"/> is an installed plugin assembly that a local plugin of the same
-        /// name replaces.
-        /// </summary>
-        private static bool IsShadowedByLocalPlugin(string assemblyPath, ISet<string> localPluginNames)
-        {
-            if (localPluginNames.Count == 0 ||
-                !assemblyPath.StartsWith(SystemConstants.PLUGINS_BINARIES_DIRECTORY, StringComparison.OrdinalIgnoreCase))
+            if (Path.IsPathRooted(relativePath) || relativePath.StartsWith("..", StringComparison.Ordinal))
             {
-                return false;
+                return null;
             }
 
-            return localPluginNames.Contains(Path.GetFileNameWithoutExtension(assemblyPath));
+            var pluginFolder = relativePath.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], 2)[0];
+            return Path.Combine(localPluginsDirectory, pluginFolder);
         }
+
+        private static bool IsLocalPluginAssembly(string assemblyPath) => GetLocalPluginDirectory(assemblyPath) != null;
+
+        private static bool IsInstalledPluginAssembly(string assemblyPath) =>
+            assemblyPath.StartsWith(SystemConstants.PLUGINS_BINARIES_DIRECTORY, StringComparison.OrdinalIgnoreCase);
 
         private static bool IsPluginAssembly(Assembly assembly) =>
             assembly.GetName().Name?.StartsWith(PluginAssemblyPrefix, StringComparison.OrdinalIgnoreCase) == true;
@@ -585,10 +584,14 @@ namespace SoftwareWorker.BYO.CLI.Engine
             private readonly string _pluginDirectory;
             private readonly Lazy<IReadOnlyList<string>> _pluginPackageGraphDirectories;
 
+            // A local plugin build never takes a dependency from the installed plugins, as it never loads them either.
+            private readonly bool _isLocalPlugin;
+
             internal PluginAssemblyLoadContext(string mainAssemblyPath)
                 : base($"plugin:{Path.GetFileNameWithoutExtension(mainAssemblyPath)}", isCollectible: false)
             {
                 _pluginDirectory = Path.GetDirectoryName(mainAssemblyPath) ?? string.Empty;
+                _isLocalPlugin = IsLocalPluginAssembly(mainAssemblyPath);
                 _pluginPackageGraphDirectories = new Lazy<IReadOnlyList<string>>(GetPluginPackageGraphDirectories);
 
                 if (!string.IsNullOrWhiteSpace(mainAssemblyPath) && File.Exists(mainAssemblyPath))
@@ -647,7 +650,7 @@ namespace SoftwareWorker.BYO.CLI.Engine
                     {
                         resolvedPath = candidatePath;
                     }
-                    else
+                    else if (!_isLocalPlugin)
                     {
                         resolvedPath = TryResolveFromPluginBinaryCache(assemblySimpleName)
                             ?? TryResolveFromPluginPackageGraph(assemblySimpleName, ".dll")
@@ -667,8 +670,10 @@ namespace SoftwareWorker.BYO.CLI.Engine
             {
                 var resolvedPath = _resolver?.ResolveUnmanagedDllToPath(unmanagedDllName)
                     ?? TryResolveNativeFromPluginDirectory(unmanagedDllName)
-                    ?? TryResolveFromPluginPackageGraph(unmanagedDllName, GetNativeLibraryExtension())
-                    ?? TryResolveFromPluginPackageCache(unmanagedDllName, GetNativeLibraryExtension());
+                    ?? (_isLocalPlugin
+                        ? null
+                        : TryResolveFromPluginPackageGraph(unmanagedDllName, GetNativeLibraryExtension())
+                            ?? TryResolveFromPluginPackageCache(unmanagedDllName, GetNativeLibraryExtension()));
 
                 if (!string.IsNullOrWhiteSpace(resolvedPath))
                 {

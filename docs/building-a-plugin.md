@@ -112,7 +112,7 @@ With the stand-in method above it prints `Sydney: 22°C, clear`. The command app
 
 ## How commands are discovered
 
-At startup `byo` scans its own assembly and every assembly under `~/byo/plugins/bin`, plus, in a Debug build of the CLI, your [local plugin builds](#testing-local-builds-with-a-debug-cli). It collects every type that:
+At startup `byo` scans its own assembly and every assembly under `~/byo/plugins/bin`. A Debug build of the CLI scans your [local plugin builds](#testing-local-builds-with-a-debug-cli) instead of `~/byo/plugins/bin`. It collects every type that:
 
 - is a concrete class (not abstract, not an interface), **and**
 - derives from `SoftwareWorker.BYO.SDK.BaseCommandHandler`, **and**
@@ -314,7 +314,7 @@ See the [plugins command group](plugins.md) for the full install and uninstall r
 
 ## Testing local builds with a Debug CLI
 
-When you work on the CLI and your plugins together, a Debug build of the CLI loads plugins straight from their build output. Rebuild a plugin and run the command: there is nothing to pack or install. Release builds of the CLI, including the published `byo` tool, never do this.
+When you work on the CLI and your plugins together, a Debug build of the CLI loads plugins straight from their build output, and only from there: it never loads the plugins installed in `~/byo/plugins/bin`. Rebuild a plugin and run the command: there is nothing to pack or install, and an installed plugin can never stand in for your build. Release builds of the CLI, including the published `byo` tool, load installed plugins only.
 
 By default the Debug CLI looks in the `plugins` folder next to your `byo` checkout, the layout of a workspace that has `byo` as a submodule beside its plugins:
 
@@ -347,14 +347,14 @@ The Debug CLI treats each folder directly inside the plugins folder as one plugi
 | --- | --- |
 | Debug output only | Plugin assemblies come from the plugin's `bin/Debug/<target framework>`. A Release build of the plugin is ignored, and a plugin that has not been built is skipped. When several target frameworks are built, the most recently built one is used |
 | Only what the project builds | Only the `BYO.Plugin.*` assemblies that the plugin's project files build are scanned: the project's `AssemblyName`, or else the project file name. Other `BYO.Plugin.*.dll` files in the output are leftovers of earlier builds, such as an assembly from before the plugin was merged into another, and are ignored because they would register the same commands twice. A folder without a project file contributes every `BYO.Plugin.*.dll` in its Debug output |
-| Local replaces installed | A local plugin replaces the installed plugin assembly of the same name, whichever version is newer, so its commands and agents come from your build. Installed plugins with no local build still load |
-| Same isolation as installed | Each local plugin loads into its own `AssemblyLoadContext` and resolves its dependencies from its output folder, as an installed plugin does |
+| Local only | Installed plugins never load, so every plugin command and agent comes from a local build. A plugin you have not built locally is not available in the Debug CLI |
+| Same isolation as installed | Each local plugin loads into its own `AssemblyLoadContext` and resolves its dependencies from its output folder only, never from the installed plugins. Copy the plugin's NuGet dependencies into its output, for example with `<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>`, or they fail to load when a command needs them |
 
 A few things to keep in mind:
 
-- The Debug CLI runs `BYO.SDK` from source. A plugin built against an incompatible `BYO.SDK` package fails to load, as described in [Troubleshooting](#troubleshooting).
-- The folder is checked once, when the CLI starts. If it does not exist, the Debug CLI loads installed plugins only.
-- `byo plugins list`, `install` and `uninstall` work on installed plugins only, and the CLI's test project turns local plugins off, so tests do not depend on your workspace.
+- The Debug CLI runs `BYO.SDK` from source. A local plugin built against an incompatible `BYO.SDK` fails to load, and the error names the plugin folder to rebuild, as described in [Troubleshooting](#troubleshooting).
+- The folder is checked once, when the CLI starts. If it does not exist, the Debug CLI loads no plugins.
+- `byo plugins list`, `install` and `uninstall` still work on the installed plugins, but the Debug CLI does not load what they install. The CLI's test project turns local plugins off, so tests load installed plugins and do not depend on your workspace.
 
 ## Troubleshooting
 
@@ -364,7 +364,7 @@ The plugin was compiled against a different `BYO.SDK` version than the CLI is ru
 
 **In a Debug build of the CLI, a plugin you install or upgrade makes no difference.**
 
-A local build of the same plugin replaces the installed one; see [Testing local builds with a Debug CLI](#testing-local-builds-with-a-debug-cli). Rebuild the local plugin, or run the installed `byo` tool to use the installed version.
+A Debug CLI never loads installed plugins; see [Testing local builds with a Debug CLI](#testing-local-builds-with-a-debug-cli). Rebuild the local plugin, or run the installed `byo` tool to use the installed version.
 
 **Your handler is ignored but the assembly loads.**
 

@@ -1,4 +1,5 @@
 using System.Reflection;
+using SoftwareWorker.BYO.CLI.Engine;
 using SoftwareWorker.BYO.SDK;
 
 namespace SoftwareWorker.BYO.CLI.Helpers
@@ -33,6 +34,7 @@ namespace SoftwareWorker.BYO.CLI.Helpers
                 $"CLI BYO.SDK version: {GetInformationalVersion(sdkAssembly)}"
             };
 
+            string? localPluginDirectory = null;
             if (pluginAssembly != null && pluginAssembly != sdkAssembly)
             {
                 var pluginName = pluginAssembly.GetName();
@@ -41,11 +43,15 @@ namespace SoftwareWorker.BYO.CLI.Helpers
 
                 lines.Add($"Plugin: {pluginName.Name} {GetInformationalVersion(pluginAssembly)}");
                 lines.Add($"Plugin built against BYO.SDK version: {FormatVersion(referencedSdk?.Version)}");
+                localPluginDirectory = CommandsScanner.GetLocalPluginDirectory(pluginAssembly.Location);
             }
 
-            lines.Add(
-                "This usually means an installed plugin was built against a different version of BYO.SDK than the one currently installed. " +
-                "Try updating or reinstalling the plugin (byo plugins install --package <plugin>) to a version compatible with the current CLI.");
+            // A Debug CLI loads local plugin builds only, which a rebuild fixes; reinstalling would change nothing.
+            lines.Add(localPluginDirectory != null
+                ? "This plugin is a local build compiled against a different BYO.SDK than this Debug CLI. " +
+                  $"Rebuild it in Debug: dotnet build \"{localPluginDirectory}\""
+                : "This usually means an installed plugin was built against a different version of BYO.SDK than the one currently installed. " +
+                  "Try updating or reinstalling the plugin (byo plugins install --package <plugin>) to a version compatible with the current CLI.");
 
             return string.Join("\n", lines);
         }

@@ -38,7 +38,7 @@
 
 	<!--
 		Debug builds load plugins from their build output (<plugin>/bin/Debug/<tfm>) in a local plugins folder,
-		in addition to the installed ones, so a plugin can be tested without packing and installing it.
+		and never the installed ones, so a plugin can be tested without packing and installing it.
 		Defaults to the "plugins" folder next to the byo checkout (the layout of a workspace that has byo as a submodule
 		beside its plugins); override with -p:ByoLocalPluginsDirectory=<folder>.
 		Release builds embed no such setting and keep loading installed plugins only.

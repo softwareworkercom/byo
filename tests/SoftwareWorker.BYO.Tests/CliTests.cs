@@ -2,6 +2,7 @@ using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.CLI.Service;
 using SoftwareWorker.BYO.CLI.Engine;
+using SoftwareWorker.BYO.Tests.Support;
 using System.CommandLine;
 using System.IO.Compression;
 using System.Reflection;
@@ -280,6 +281,48 @@ public class CliTests
         finally
         {
             Directory.Delete(Path.GetDirectoryName(localPlugins)!, true);
+        }
+    }
+
+    [Fact]
+    public void BuildFromReflection_WithALocalPluginsFolder_ShouldNeverLoadTheInstalledPlugins()
+    {
+        var originalBinaries = SystemConstants.PLUGINS_BINARIES_DIRECTORY;
+        var originalLocalPlugins = CommandsScanner.LocalPluginsDirectory;
+        var tempRoot = Path.Combine(Path.GetTempPath(), "byo-tests", Guid.NewGuid().ToString("N"));
+        var binaries = Path.Combine(tempRoot, "bin");
+
+        // An installed plugin that cannot load, so scanning it prints a warning that names it.
+        var installed = Path.Combine(binaries, "byo.plugin.installed", "1.0.0", "BYO.Plugin.Installed.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(installed)!);
+        File.WriteAllText(installed, string.Empty);
+
+        try
+        {
+            SystemConstants.PLUGINS_BINARIES_DIRECTORY = binaries;
+
+            // A Release CLI has no local plugins folder and scans the installed plugins.
+            CommandsScanner.LocalPluginsDirectory = null;
+            using (var console = new ConsoleScope())
+            {
+                CommandsScanner.BuildFromReflection();
+                Assert.Contains("BYO.Plugin.Installed.dll", console.SystemOutput);
+            }
+
+            // A Debug CLI scans its local plugins folder only, even when that folder does not exist.
+            CommandsScanner.LocalPluginsDirectory = Path.Combine(tempRoot, "plugins");
+            using (var console = new ConsoleScope())
+            {
+                var commands = CommandsScanner.BuildFromReflection();
+                Assert.DoesNotContain("BYO.Plugin.Installed", console.SystemOutput);
+                Assert.Contains(commands, command => command.Name == "plugins");
+            }
+        }
+        finally
+        {
+            SystemConstants.PLUGINS_BINARIES_DIRECTORY = originalBinaries;
+            CommandsScanner.LocalPluginsDirectory = originalLocalPlugins;
+            Directory.Delete(tempRoot, true);
         }
     }
 
