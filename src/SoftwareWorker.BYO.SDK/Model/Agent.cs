@@ -95,7 +95,15 @@ namespace SoftwareWorker.BYO.SDK.Model
     public sealed record AgentModel(string Id, string Name, string? Description, bool IsCurrent);
 
     /// <summary>An AI tool that can run agents, and the ACP launcher BYO starts for it.</summary>
-    public sealed record AgentTool(string Id, string DisplayName, string Command, IReadOnlyList<string> Arguments);
+    public sealed record AgentTool(string Id, string DisplayName, string Command, IReadOnlyList<string> Arguments)
+    {
+        /// <summary>
+        /// True for an ACP agent that is part of BYO and runs inside the BYO process, such as <c>local</c>: nothing is
+        /// installed or started, and <see cref="Command"/> only names BYO. A runtime that sets its own command runs
+        /// that command instead.
+        /// </summary>
+        public bool IsBuiltIn { get; init; }
+    }
 
     /// <summary>
     /// An agent with its extends chain flattened and its MCP server references resolved: exactly what a run supplies to

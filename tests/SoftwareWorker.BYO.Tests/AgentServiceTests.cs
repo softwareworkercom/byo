@@ -25,7 +25,7 @@ public sealed class AgentServiceTests : IDisposable
     public void Tools_ShouldListEveryAcpLauncherOnce()
     {
         var tools = AgentService.GetTools();
-        Assert.Equal(18, tools.Count);
+        Assert.Equal(19, tools.Count);
         Assert.Equal(tools.Count, tools.Select(tool => tool.Id).Distinct().Count());
         Assert.Equal(("Claude Code", "claude-agent-acp"), (tools[0].DisplayName, tools[0].Command));
         Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Command)));

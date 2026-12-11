@@ -16,6 +16,8 @@ byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --boo
 byo run agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
 ```
 
+To run agents on your own machine with no AI tool to install or sign in to, use the built-in `local` tool. See [Local models](#local-models).
+
 ## Managing agents
 
 | Command | Purpose |
@@ -25,6 +27,7 @@ byo run agent --bookmark Factory --name agent-architect --task 'Design an agent 
 | `byo agents delete` | Pick an agent through its bookmarks, confirm, and delete it with its package |
 | `byo agents mcp add` | Add an MCP server agents can use. See [MCP Server Configuration](mcp.md) |
 | `byo agents model list` | List the models an AI tool offers, by asking it over ACP. See [Models](#models) |
+| `byo agents model download` | Download a model for the built-in `local` tool. See [Local models](#local-models) |
 
 `set` options:
 
@@ -172,7 +175,7 @@ Users then ask them for tasks with `byo run agent --bookmark Support --name tick
 | `GetList()` / `GetByName(name)` | Read installed definitions. `GetByName` returns `null` when the agent is absent. A packaged agent's `DirectoryPath` is its library folder |
 | `Compose(name)` | Returns a `ComposedAgent`: the lineage from the root base agent, the effective runtime, and the resolved MCP server definitions that a run supplies |
 | `Delete(name)` | Removes an agent and its installed package. It throws when the agent is absent or another agent extends it |
-| `GetTools()` | The AI tool IDs a runtime can name, with the launcher each one starts |
+| `GetTools()` | The AI tool IDs a runtime can name, with the launcher each one starts. `IsBuiltIn` marks the tool BYO runs itself, `local` |
 
 Agent names use lowercase letters, digits, and single hyphens. `Agent.All` is the `*` wildcard. Each definition is an independent copy, so changing a returned object does not change storage until you install it again; reinstalling an installed packaged agent keeps its package. See [the storage format](export.md#ai-agents) for `agents.json`.
 
@@ -180,7 +183,7 @@ Installed agents are trusted configuration. Their instructions and package files
 
 ## Runtimes
 
-A runtime's `Tool`, and the `Tool` run setting, name one of these IDs. Each starts the command shown, which BYO talks to over ACP. BYO does not install any of them: install what the third column lists, make sure the command is on `PATH`, and sign in with the tool before the first run.
+A runtime's `Tool`, and the `Tool` run setting, name one of these IDs. Each starts the command shown, which BYO talks to over ACP. BYO does not install any of them: install what the third column lists, make sure the command is on `PATH`, and sign in with the tool before the first run. The last row, `local`, is the exception: it is BYO's own ACP agent for [local models](#local-models), so there is nothing to install or sign in to.
 
 Most tools speak ACP from their own CLI. Claude Code, Codex and Amp do not: BYO reaches them through an **ACP adapter**, a separate program that translates between ACP and the tool, so their rows install the adapter. The `npm` installs need [Node.js](https://nodejs.org/).
 
@@ -204,12 +207,54 @@ Most tools speak ACP from their own CLI. Claude Code, Codex and Amp do not: BYO 
 | `kimi` | `kimi acp` | Kimi Code: `npm install -g @moonshot-ai/kimi-code` |
 | `kiro` | `kiro-cli acp` | Kiro CLI; see [kiro.dev](https://kiro.dev/docs/cli/acp/). The ACP registry lists macOS and Linux builds only |
 | `mistral-vibe` | `vibe-acp` | Mistral Vibe, which includes `vibe-acp`: `uv tool install --python 3.14 mistral-vibe` (needs [uv](https://docs.astral.sh/uv/)) |
+| `local` | Built into BYO | Nothing. Download a model with `byo agents model download`. See [Local models](#local-models) |
 
 To check a runtime before using it in an agent, run `byo agents model list --tool <id>`: it starts the command, opens a session and lists the tool's models without sending a prompt. If the shell reports that the command is not recognized, or BYO reports that the agent disconnected while waiting for `initialize`, the command is not installed or not on `PATH`; a failure after that point usually means you are not signed in. Sign in with the tool's own CLI, or name an ACP authentication method with the `Auth` [run setting](#run-settings).
 
 Commands and packages follow the [ACP agent registry](https://agentclientprotocol.com/registry) as of 5 December 2026, and vendor documentation. Availability and platform support depend on the installed version.
 
 A runtime's `Command` replaces the tool's launcher with one executable (a path or a name on `PATH`, never a shell command string), and `Args` replaces the default arguments; a custom command defaults to none. Its optional `Model` selects one of the models the tool offers; see [Models](#models). A runtime can also be a `Command` alone, for an ACP adapter that is not in the list. The command must speak ACP v1 over stdio; BYO never falls back to a plain-text CLI invocation. The `Tool` run setting swaps the whole composed runtime for that tool's built-in launcher.
+
+### Local models
+
+The `local` tool is BYO's own ACP agent. It is part of BYO: there is no AI tool, adapter or server to install, and no account to sign in to. It runs models inside the BYO process on Microsoft's [Foundry Local](https://learn.microsoft.com/azure/foundry-local/) runtime, which ships inside `byo`. The prompt, the agent's instructions and the files the agent reads stay on your machine. BYO uses the network only to read the model catalog and to download a model, and what an MCP server receives is up to that server.
+
+```powershell
+byo agents model list --tool local            # the models you can download, and the ones you have
+byo agents model download --model qwen3-4b    # once; about 3 GB
+byo agents set --name local-helper --description 'Answers on this machine.' --tool local --model qwen3-4b
+byo run agent --name local-helper --task 'Summarise README.md in five lines.'
+```
+
+Models come from the Foundry Local model catalog. BYO lists the chat models that support tools, because an agent needs tools to read files and use MCP servers; each row shows whether the model is downloaded, its size, and its context window. A model ID is the catalog's alias, such as `qwen3-4b` or `phi-4-mini`. Save one with `--model` or choose one with the `Model` [run setting](#run-settings), as for any other tool; see [Models](#models).
+
+Models are gigabytes in size, so BYO downloads one only when you run `byo agents model download`, never as a side effect of a run. A run on a model that is not downloaded fails with the command to run. In an interactive terminal, leave out `--model` to pick from the models you do not have yet. Downloads are kept in `~/byo/local/models`; delete a model's folder there to remove it. Each run loads its model into memory and frees it when the run ends.
+
+These settings configure the tool for every agent that uses it. All are optional:
+
+| Setting | Description |
+| --- | --- |
+| `System:Local:Model` | The model to use when a run selects none. Defaults to the model you downloaded last, so set it to keep runs on the same model after you download another |
+| `System:Local:Acceleration` | `cpu`, the default, or `gpu`. With `gpu`, the first use downloads a GPU runtime of about 30 MB, and models run in their GPU builds, which are separate downloads: run `byo agents model download` again after you change this |
+| `System:Local:MaxOutputTokens` | The most tokens the model writes in one reply, reasoning included. Defaults to `4096` |
+| `System:Local:ModelDirectory` | Where downloaded models are kept, instead of `~/byo/local/models` |
+
+The model works with these tools:
+
+- `read_file` and `list_directory` read text files and folders in the session's working directory and in the agent's own Hub-and-Spoke package folders. They do not ask for permission, and they refuse every other path.
+- `write_file` creates or replaces a file in the working directory only, and asks for permission each time. An agent cannot change its installed package.
+- Every tool of the MCP servers the agent is composed from, offered to the model as `<server>__<tool>`. Each call asks for permission. A server that cannot be reached fails the run before the model is loaded.
+
+Permission requests follow your [permission policy](#permissions-authentication-and-cancellation). When an operation is denied, the model is told, and it carries on without it. The agent cannot run commands and does not take images.
+
+Things to know about local models:
+
+- **Model size.** Small models are quick to download and start, but the smallest, such as `qwen3-0.6b`, often misuse tools or reason in circles. Use them to check your setup, and a model of about 4 billion parameters or more for real tasks.
+- **Context window.** Each model has its own, shown in the model list. A conversation that outgrows it fails the run with an error that says so; nothing is dropped to make it fit. BYO returns long files and tool results to the model in parts sized for the model's window.
+- **Speed.** Models run on the processor unless `System:Local:Acceleration` is `gpu`. Runs stop after the `Timeout` run setting, 300 seconds by default, so raise it for large models or long tasks. A reply that reaches `System:Local:MaxOutputTokens` before the model finishes fails the run rather than passing as complete.
+- **Platforms.** Windows and Linux on x64 and ARM64, and macOS on Apple silicon. On an Intel Mac the tool reports that local models are not available.
+- **Telemetry.** BYO turns off the runtime's non-essential telemetry.
+- **Launcher.** `local` has no launcher, so a runtime that names it cannot have `Args`. A runtime with a `Command` runs that command as the ACP agent instead of the built-in one.
 
 ## Models
 

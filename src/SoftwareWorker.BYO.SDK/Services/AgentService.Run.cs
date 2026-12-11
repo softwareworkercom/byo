@@ -1,5 +1,7 @@
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using SoftwareWorker.BYO.SDK.Acp;
+using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Model;
 using System.Reflection;
 using System.Text;
@@ -27,7 +29,12 @@ namespace SoftwareWorker.BYO.SDK.Services
             if (command != null)
             {
                 ArgumentException.ThrowIfNullOrWhiteSpace(command);
-                return tool with { Command = command, Arguments = arguments ?? [] };
+                return tool with { Command = command, Arguments = arguments ?? [], IsBuiltIn = false };
+            }
+
+            if (tool.IsBuiltIn && arguments is { Length: > 0 })
+            {
+                throw new ArgumentException($"AI tool '{tool.Id}' is built into BYO, so it has no launcher to pass arguments to. Remove the arguments, or set a command to run another ACP agent.");
             }
 
             return tool with { Arguments = arguments ?? tool.Arguments };
@@ -218,17 +225,8 @@ namespace SoftwareWorker.BYO.SDK.Services
                 throw new DirectoryNotFoundException($"Agent working directory '{directory}' does not exist.");
             }
 
-            var factory = AcpTransport.Create(new StdioClientTransportOptions
-            {
-                Name = launcher.DisplayName,
-                Command = launcher.Command,
-                Arguments = launcher.Arguments.ToArray(),
-                WorkingDirectory = directory,
-                StandardErrorLines = Console.Error.WriteLine,
-                ShutdownTimeout = TimeSpan.FromSeconds(2)
-            });
-            await using var transport = await factory.ConnectAsync(cancellationToken);
-            var client = new AcpClient(transport, writeText, reportActivity, selectPermission);
+            await using var transport = await ConnectAsync(launcher, directory, cancellationToken);
+            var client = new AcpClient(transport, writeText, reportActivity, selectPermission) { IsBuiltInAgent = launcher.IsBuiltIn };
             try
             {
                 var version = (Assembly.GetEntryAssembly() ?? typeof(AgentService).Assembly).GetName().Version;
@@ -274,6 +272,65 @@ namespace SoftwareWorker.BYO.SDK.Services
                 }
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Creates the model engine behind the built-in <c>local</c> AI tool. The BYO CLI sets this when it starts; the
+        /// SDK package itself carries no model runtime, so other hosts have none.
+        /// </summary>
+        internal static Func<ILocalModelEngine>? LocalEngineFactory { get; set; }
+
+        /// <exception cref="InvalidOperationException">This process has no local model engine.</exception>
+        private static ILocalModelEngine CreateLocalEngine() => LocalEngineFactory?.Invoke()
+            ?? throw new InvalidOperationException($"The '{LocalAgent.ToolId}' AI tool runs models inside the BYO CLI (byo), which supplies the model runtime. This process has none.");
+
+        /// <summary>
+        /// Downloads a model for the built-in <c>local</c> AI tool, reporting progress as a percentage from 0 to 100.
+        /// </summary>
+        /// <exception cref="ArgumentException">No local model has that ID.</exception>
+        internal static async Task DownloadLocalModelAsync(string model, Action<float> reportProgress, CancellationToken cancellationToken)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(model);
+            await using var engine = CreateLocalEngine();
+            await engine.DownloadAsync(model, reportProgress, cancellationToken);
+        }
+
+        /// <summary>The models of the built-in <c>local</c> AI tool, downloaded or not.</summary>
+        internal static async Task<IReadOnlyList<LocalModel>> ListLocalModelsAsync(CancellationToken cancellationToken)
+        {
+            await using var engine = CreateLocalEngine();
+            return await engine.ListModelsAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Opens the ACP connection to a launcher: BYO's own agent runs in this process, and every other launcher is
+        /// started as a process that speaks ACP over stdio.
+        /// </summary>
+        private static Task<ITransport> ConnectAsync(AgentTool launcher, string directory, CancellationToken cancellationToken)
+        {
+            if (launcher.IsBuiltIn)
+            {
+                // Created before connecting, so a bad setting is reported with its key rather than as an agent failure.
+                var engine = CreateLocalEngine();
+                var defaultModel = SettingsService.Get(SystemConstants.SYSTEM_LocalModel, showErrorIfNotFound: false);
+                return AcpLoopback.ConnectAsync(launcher.DisplayName, async (agentTransport, stopping) =>
+                {
+                    await using (engine)
+                    {
+                        await new LocalAgent(agentTransport, engine, string.IsNullOrWhiteSpace(defaultModel) ? null : defaultModel.Trim()).RunAsync(stopping);
+                    }
+                }, cancellationToken);
+            }
+
+            return AcpTransport.Create(new StdioClientTransportOptions
+            {
+                Name = launcher.DisplayName,
+                Command = launcher.Command,
+                Arguments = launcher.Arguments.ToArray(),
+                WorkingDirectory = directory,
+                StandardErrorLines = Console.Error.WriteLine,
+                ShutdownTimeout = TimeSpan.FromSeconds(2)
+            }).ConnectAsync(cancellationToken);
         }
 
         internal static JsonArray BuildPrompt(string prompt, IReadOnlyList<Agent> lineage)

@@ -46,6 +46,12 @@ Both channels coexist. The NuGet tool path is unchanged.
 | `osx-x64` | `macos-13` (Intel) | `.tar.gz` | `byo` |
 | `osx-arm64` | `macos-latest` (Apple Silicon) | `.tar.gz` | `byo` |
 
+The model runtime of the built-in [`local` AI tool](agents.md#local-models) (Foundry Local) is embedded in every binary
+except `osx-x64`, for which the runtime has no build; there the tool reports that local models are not available. It
+adds about 20 MB to a binary: `win-x64` is 51 MB without it and 71 MB with it. `dotnet publish` also leaves the
+runtime's import libraries (`*.lib`) and a manifest beside the binary. The release ships only the binary, which runs
+without them.
+
 ---
 
 ## 3. Architecture Decisions

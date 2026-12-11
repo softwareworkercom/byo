@@ -1,4 +1,5 @@
 using SoftwareWorker.BYO.SDK.Abstractions;
+using SoftwareWorker.BYO.SDK.Acp;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Helpers;
 using SoftwareWorker.BYO.SDK.Model;
@@ -46,7 +47,9 @@ namespace SoftwareWorker.BYO.SDK.Services
             new("kilo", "Kilo Code", "kilo", ["acp"]),
             new("kimi", "Kimi Code CLI", "kimi", ["acp"]),
             new("kiro", "Kiro CLI", "kiro-cli", ["acp"]),
-            new("mistral-vibe", "Mistral Vibe", "vibe-acp", [])
+            new("mistral-vibe", "Mistral Vibe", "vibe-acp", []),
+            // BYO's own ACP agent, which runs local models inside this process on the Foundry Local runtime.
+            new(LocalAgent.ToolId, "Foundry Local", "byo", []) { IsBuiltIn = true }
         ];
 
         public static string AgentsFilePath { get; set; } = SystemConstants.STORAGE_AGENTS_FILE;
@@ -230,6 +233,12 @@ namespace SoftwareWorker.BYO.SDK.Services
             if (stored.Runtime?.Tool is { } tool && !Tools.Any(item => item.Id.Equals(tool, StringComparison.OrdinalIgnoreCase)))
             {
                 throw new ArgumentException($"Agent '{stored.Name}' uses unknown AI tool '{tool}'. Supported IDs: {string.Join(", ", Tools.Select(item => item.Id))}.");
+            }
+
+            if (stored.Runtime is { Tool: not null } runtime)
+            {
+                // Rejects launcher arguments for a tool that is built into BYO and so has no launcher.
+                ResolveTool(runtime.Tool, runtime.Command, runtime.Args?.ToArray());
             }
 
             var agents = Load();

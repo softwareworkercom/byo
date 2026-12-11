@@ -38,6 +38,7 @@ When a task can't be scripted in advance, hand it to an [AI agent](docs/agents.m
 
 - **Ask in plain language.** Tell an agent what to do in your own words, and it works out the steps.
 - **Your AI tools.** Agents run on tools you already use, such as Claude Code, GitHub Copilot, Codex and Gemini CLI, over the [Agent Client Protocol](https://agentclientprotocol.com/).
+- **Or your own machine.** The built-in `local` tool runs agents on [local models](docs/agents.md#local-models) inside BYO itself, with nothing else to install or sign in to.
 - **Assemble your own.** Combine instructions, [MCP servers](docs/mcp.md) and other agents into an agent, or install a Hub-and-Spoke package.
 - **Only what you give it.** An agent reaches exactly the MCP servers it is built from. Credentials come from your encrypted secrets, never the prompt.
 - **You stay in control.** Your permission policy decides whether each operation asks you first, is denied or is allowed.

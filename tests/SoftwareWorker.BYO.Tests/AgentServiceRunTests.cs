@@ -46,6 +46,7 @@ public sealed class AgentServiceRunTests : IDisposable
     [InlineData("kimi", "kimi", "acp")]
     [InlineData("kiro", "kiro-cli", "acp")]
     [InlineData("mistral-vibe", "vibe-acp")]
+    [InlineData("local", "byo")]
     public void Catalog_ShouldUseDocumentedAcpLaunchers(string id, string command, params string[] arguments)
     {
         var target = AgentService.ResolveTool(id);

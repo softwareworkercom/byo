@@ -14,6 +14,12 @@ namespace SoftwareWorker.BYO.SDK.Acp
         private int _nextId;
         private string? _sessionId;
 
+        /// <summary>
+        /// True when the agent is part of BYO. Its errors are BYO's own messages, complete as written, so they are
+        /// reported without the protocol details and sign-in advice that an external agent's errors need.
+        /// </summary>
+        public bool IsBuiltInAgent { get; init; }
+
         public async Task<JsonElement> RequestAsync(string method, object parameters, CancellationToken cancellationToken)
         {
             var id = new RequestId(++_nextId);
@@ -41,7 +47,9 @@ namespace SoftwareWorker.BYO.SDK.Acp
                 switch (message)
                 {
                     case JsonRpcError error when error.Id == id:
-                        throw new InvalidOperationException($"ACP {method} failed ({error.Error.Code}): {error.Error.Message}. If authentication is required, log in with the agent CLI first or supply --auth.");
+                        throw new InvalidOperationException(IsBuiltInAgent
+                            ? error.Error.Message
+                            : $"ACP {method} failed ({error.Error.Code}): {error.Error.Message}. If authentication is required, log in with the agent CLI first or supply --auth.");
                     case JsonRpcResponse response when response.Id == id:
                         return JsonSerializer.SerializeToElement(response.Result);
                     case JsonRpcNotification notification when notification.Method == "session/update":

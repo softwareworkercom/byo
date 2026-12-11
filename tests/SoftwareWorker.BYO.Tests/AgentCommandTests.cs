@@ -24,7 +24,7 @@ public sealed class AgentCommandTests : IDisposable
         var agents = Assert.Single(root.Subcommands, command => command.Name == "agents");
         Assert.Equal(["delete", "list", "mcp", "model", "set"], agents.Subcommands.Select(command => command.Name).Order());
         var model = Assert.Single(agents.Subcommands, command => command.Name == "model");
-        Assert.Equal(["list"], model.Subcommands.Select(command => command.Name));
+        Assert.Equal(["download", "list"], model.Subcommands.Select(command => command.Name).Order());
         var run = Assert.Single(root.Subcommands, command => command.Name == "run");
         Assert.Equal(["agent", "command", "workflow"], run.Subcommands.Select(command => command.Name).Order());
         Assert.DoesNotContain(run.Options, option => option.Name == "--target");

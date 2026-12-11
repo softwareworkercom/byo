@@ -56,6 +56,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
+     <!-- The model runtime of the built-in "local" AI tool. It lives here, not in BYO.SDK, so plugins that reference the
+          SDK do not restore its native libraries. -->
+     <PackageReference Include="Microsoft.AI.Foundry.Local" />
      <PackageReference Include="Nerdbank.GitVersioning">
 		  <PrivateAssets>all</PrivateAssets>
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

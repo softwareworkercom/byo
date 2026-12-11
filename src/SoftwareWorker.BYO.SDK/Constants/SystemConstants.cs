@@ -15,6 +15,9 @@ namespace SoftwareWorker.BYO.SDK.Constants
         public static readonly string STORAGE_AGENTS_FILE = Path.Combine(USER_PROFILE_FOLDER, "agents.json");
         public static readonly string STORAGE_AGENTS_DIRECTORY = Path.Combine(USER_PROFILE_FOLDER, "agents");
         public static readonly string STORAGE_SHELL_HISTORY_FILE = Path.Combine(USER_PROFILE_FOLDER, "shell_history.txt");
+
+        /// <summary>Where the built-in <c>local</c> AI tool keeps its model runtime's data and, by default, downloaded models.</summary>
+        public static readonly string STORAGE_LOCAL_DIRECTORY = Path.Combine(USER_PROFILE_FOLDER, "local");
         public static string PLUGINS_DIRECTORY { get; set; } = Path.Combine(USER_PROFILE_FOLDER, "plugins");
         public static string PLUGINS_PACKAGES_DIRECTORY { get; set; } = Path.Combine(PLUGINS_DIRECTORY, "packages");
         public static string PLUGINS_BINARIES_DIRECTORY { get; set; } = Path.Combine(PLUGINS_DIRECTORY, "bin");
@@ -25,6 +28,29 @@ namespace SoftwareWorker.BYO.SDK.Constants
         /// Permissions or Timeout.
         /// </summary>
         public const string SYSTEM_AgentsPrefix = "System:Agents:";
+
+        /// <summary>
+        /// The model the built-in <c>local</c> AI tool uses when a run selects none. Defaults to the model downloaded
+        /// most recently.
+        /// </summary>
+        public const string SYSTEM_LocalModel = "System:Local:Model";
+
+        /// <summary>
+        /// Folder where the built-in <c>local</c> AI tool keeps downloaded models. Defaults to
+        /// <see cref="STORAGE_LOCAL_DIRECTORY"/>'s <c>models</c> folder.
+        /// </summary>
+        public const string SYSTEM_LocalModelDirectory = "System:Local:ModelDirectory";
+
+        /// <summary>
+        /// What the built-in <c>local</c> AI tool runs models on: <c>cpu</c> (the default) or <c>gpu</c>.
+        /// </summary>
+        public const string SYSTEM_LocalAcceleration = "System:Local:Acceleration";
+
+        /// <summary>
+        /// The most tokens a model of the built-in <c>local</c> AI tool writes in one reply, reasoning included.
+        /// Defaults to 4096.
+        /// </summary>
+        public const string SYSTEM_LocalMaxOutputTokens = "System:Local:MaxOutputTokens";
 
         public const string SYSTEM_Alias = "System:Alias";
         public const string SYSTEM_SkipAliasPrompt = "System:SkipAliasPrompt";
