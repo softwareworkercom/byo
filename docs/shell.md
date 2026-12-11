@@ -15,7 +15,7 @@ The shell only starts in an interactive terminal. When input is redirected (for 
 Type commands without the `byo` prefix (it is accepted if you type it anyway):
 
 ```text
-byo> sqlserver query --filename "C:\Repositories\queries\Orders Search.sql" --connection Production
+byo> infrastructure sqlserver query --filename "C:\Repositories\queries\Orders Search.sql" --connection Production
 ```
 
 Each command runs in its own process, exactly as if you had typed it in your terminal. Pressing `Ctrl+C` stops the running command and returns to the prompt. Plugins installed or uninstalled from the shell are available to the next command.
@@ -62,7 +62,7 @@ The prompt shows the name of your CLI: `byo>` by default, or your [alias](alias.
 
 | Command | Description |
 | --- | --- |
-| `help [command]` | Show help for BYO or for a command, for example `help sqlserver query` |
+| `help [command]` | Show help for BYO or for a command, for example `help infrastructure sqlserver query` |
 | `history` | Show the last 50 commands |
 | `history clear` | Clear the command history, including the history file |
 | `clear`, `cls` | Clear the screen |
