@@ -10,6 +10,7 @@ BYO CLI stores configuration and user data locally in your home directory, using
   - [Secrets](#secrets)
   - [Commands](#commands)
   - [Settings](#settings)
+  - [Files](#files)
   - [Workflows](#workflows)
   - [MCP Servers](#mcp-servers)
   - [AI Agents](#ai-agents)
@@ -32,6 +33,7 @@ $env:USERPROFILE\byo
 # Typically: /home/<YourUsername>/byo
 ```
 
+Relative paths in [`{{File:path}}` tokens](token-replacement.md#file-tokens) are resolved against this folder, so you can keep the files they read here, in a folder of your own such as `~/byo/prompts/`.
 
 ## File Structure
 
@@ -43,6 +45,7 @@ The `byo` folder contains the following files and directories:
 ├── settings.json      # All saved settings (non-sensitive key-value pairs)
 ├── workflows.json     # All saved multi-step workflows
 ├── secrets.json       # Encrypted secrets (encrypted at rest)
+├── files.json         # Text files saved with `byo files set`, by key (not encrypted)
 ├── mcp.json           # MCP server definitions and Secrets key references (no credentials)
 ├── agents.json        # Installed AI agents: runtime, instructions, MCP servers, base agent and bookmark
 ├── agents/            # Installed Hub-and-Spoke agent packages, one folder per agent
@@ -163,6 +166,26 @@ For larger values (> 446 bytes):
 - Values are strings and unencrypted
 - Use hierarchical naming conventions for organization
 - Keys under the `System:` prefix configure `byo` itself: for example `System:Alias` and `System:SkipAliasPrompt` (see [alias](alias.md)) and `System:Plugins:Sources` (see [plugins](plugins.md#package-sources))
+
+### Files
+
+**File:** `files.json`
+
+**Format:**
+
+```json
+{
+  "Demo:SearchBody": "{\r\n  \"q\": \"transport\",\r\n  \"rows\": 3\r\n}\r\n",
+  "Prompts:ReleaseReview": "Review the release branch and list the blockers.\n"
+}
+```
+
+**Notes:**
+
+- Files saved with [`byo files set`](files.md) are stored as a flat dictionary of key to file contents, like settings
+- Each value is a copy of the file's text, line breaks included, made when it was saved. The original file is not referenced again
+- Values are unencrypted; keep sensitive values in secrets
+- A key is unique across `settings.json`, `secrets.json` and `files.json`
 
 ### Workflows
 

@@ -104,7 +104,7 @@ byo settings set --key System:Agents:release-reviewer:Directory --value 'C:\Proj
 byo run agent --name release-reviewer --schedule 1d
 ```
 
-The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line; `--task` text is not replaced. Errors name the setting key that held the bad value.
+The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line, and `{{File:path}}` tokens that insert a file; `--task` text is not replaced. Errors name the setting key that held the bad value.
 
 ## Composing agents
 

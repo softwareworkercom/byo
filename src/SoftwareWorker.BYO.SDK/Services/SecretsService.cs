@@ -54,6 +54,12 @@ namespace SoftwareWorker.BYO.SDK.Services
                 return null;
             }
 
+            if (FilesService.ContainsKey(key))
+            {
+                UserInterfaceService.ShowError($"Error: Cannot add key '{key}' to Secrets because it already exists in Files. Delete the existing entry first.");
+                return null;
+            }
+
             var encryptedValue = EncryptionService.EncryptVaultEntry(value);
             var secrets = StorageService.LoadDictionary(SecretsFilePath);
             secrets[key] = encryptedValue;

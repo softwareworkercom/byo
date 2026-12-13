@@ -263,7 +263,7 @@ These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the bu
 | `UserInterfaceService` | Output and prompts — `ShowGreen`, `ShowWarning`, `ShowError`, `Confirm`, `Ask<T>`, `SelectSingleItem`, `IsInteractive` to branch on session type, and `WriteRaw` / `WriteJson` for [machine-readable output](#machine-readable-output) |
 | `SettingsService` | Reading and writing non-sensitive key/value settings |
 | `SecretsService` | Reading and writing encrypted secrets |
-| `TokenService` | Resolving `{{Token}}` values from settings, secrets, built-ins, and object payloads — see [Token Replacement](token-replacement.md) |
+| `TokenService` | Resolving `{{Token}}` values from settings, secrets, built-ins, files, and object payloads — see [Token Replacement](token-replacement.md) |
 | `CommandService` / `WorkflowService` | Reading and running the user's saved commands and workflows |
 | `RestService` | Declarative HTTP clients defined as interfaces with attributes |
 | `McpService` | Connecting to MCP servers, discovering tools, and calling them with authentication from Secrets — see [MCP](mcp.md#connecting-to-mcp-tools) |

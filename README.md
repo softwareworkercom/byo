@@ -119,12 +119,13 @@ A plugin is a NuGet package that adds your own command groups to `byo`. Write co
 
 ## Documentation
 
-BYO CLI is built around eight command groups:
+BYO CLI is built around nine command groups:
 
 - **[run](docs/run.md)**: Execute saved commands, workflows, or installed [AI agents](docs/agents.md)
 - **[commands](docs/commands.md)**: Manage saved shell commands
 - **[settings](docs/settings.md)**: Manage configuration key-value pairs
 - **[secrets](docs/secrets.md)**: Manage encrypted sensitive values
+- **[files](docs/files.md)**: Save text files under a key, such as request bodies, scripts and prompts
 - **[workflows](docs/workflows.md)**: Manage multi-step automation workflows
 - **[plugins](docs/plugins.md)**: Discover, install, and uninstall plugins from NuGet.org, your own NuGet feeds or local folders
 - **[alias](docs/alias.md)**: Give the CLI your own name
@@ -132,7 +133,7 @@ BYO CLI is built around eight command groups:
 
 Prefer to stay in BYO? Run **[byo](docs/shell.md)** without arguments to open an interactive shell with autocompletion, syntax highlighting and history.
 
-**[Token replacement](docs/token-replacement.md)** resolves `{{Key}}` against settings, secrets, built-in values, and command-line overrides when a command runs.
+**[Token replacement](docs/token-replacement.md)** resolves `{{Key}}` against settings, secrets, saved files, built-in values, and command-line overrides when a command runs, and `{{File:path}}` inserts the contents of a file on disk.
 
 ### Built-in flags
 

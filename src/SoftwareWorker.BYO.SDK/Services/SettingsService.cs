@@ -127,6 +127,12 @@ namespace SoftwareWorker.BYO.SDK.Services
                 return null;
             }
 
+            if (FilesService.ContainsKey(key))
+            {
+                UserInterfaceService.ShowError($"Error: Cannot add key '{key}' to Settings because it already exists in Files. Delete the existing entry first.");
+                return null;
+            }
+
             var settings = LoadSettings();
             if (TryParseArray(value, out var parsedArray))
             {

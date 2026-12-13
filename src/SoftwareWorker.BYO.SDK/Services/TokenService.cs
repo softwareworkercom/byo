@@ -1,4 +1,5 @@
 using Spectre.Console;
+using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Helpers;
 using System.Reflection;
 using System.Text.Json;
@@ -10,30 +11,89 @@ namespace SoftwareWorker.BYO.SDK.Services
     {
         private const string TokenPattern = @"\{\{([\w:\.]+)\}\}";
 
+        // A {{File:<path>}} token, whose path may contain {{Name}} tokens, or a {{Name}} token.
+        private static readonly Regex AnyTokenRegex = new(
+            @"\{\{(?:File:(?<path>(?:[^{}]|\{\{[\w:\.]+\}\})+)|(?<token>[\w:\.]+))\}\}",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex NameTokenRegex = new(TokenPattern, RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// The folder a relative <c>{{File:path}}</c> path is resolved against: BYO's storage location, <c>~/byo</c>, so
+        /// the token reads the same file whichever folder a command, workflow or schedule runs from.
+        /// </summary>
+        internal static string FileTokenDirectoryPath { get; set; } = SystemConstants.USER_PROFILE_FOLDER;
+
         /// <summary>
         /// Detects and replaces all tokens in the given text.
         /// Automatically extracts tokens, resolves their values, and performs replacement.
+        /// A <c>{{File:path}}</c> token is replaced with the contents of that file.
+        /// Values are inserted as they are: they are not searched for further tokens.
         /// </summary>
         /// <param name="text">Text containing tokens to replace.</param>
         /// <returns>Text with all tokens replaced by their resolved values.</returns>
         public static string ResolveTokens(string text, object obj = null, IReadOnlyDictionary<string, string>? tokenOverrides = null)
         {
             var effectiveTokenOverrides = GetEffectiveTokenOverrides(tokenOverrides);
-            var tokenMatches = Regex.Matches(text, TokenPattern);
-            var tokens = tokenMatches.Select(m => m.Groups[1].Value).Distinct().ToList();
+            var resolvedTokens = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var token in tokens)
+            // Each token is resolved once per text, however often it appears, so a token that asks the user to choose asks once.
+            string? Resolve(string token)
             {
-                string? value = ResolveToken(token, obj, effectiveTokenOverrides, out var isSecret);
+                if (resolvedTokens.TryGetValue(token, out var resolved))
+                {
+                    return resolved;
+                }
+
+                var value = ResolveToken(token, obj, effectiveTokenOverrides, out var kind);
                 if (value != null)
                 {
-                    text = Regex.Replace(text, $@"\{{\{{{token}\}}\}}", value, RegexOptions.IgnoreCase);
-                    var displayValue = isSecret ? SecretRedactionService.MaskValue(value) : SecretRedactionService.Redact(value);
+                    var displayValue = kind switch
+                    {
+                        TokenValueKind.Secret => SecretRedactionService.MaskValue(value),
+                        TokenValueKind.SavedFile => $"a saved file ({value.Length} characters)",
+                        _ => SecretRedactionService.Redact(value)
+                    };
                     UserInterfaceService.ShowGrey($"Token {{{{{token}}}}} resolved with {displayValue}");
                 }
+
+                resolvedTokens[token] = value;
+                return value;
             }
 
-            return text;
+            return AnyTokenRegex.Replace(text, match => match.Groups["path"].Success
+                ? ResolveFileToken(match.Value, match.Groups["path"].Value, Resolve)
+                : Resolve(match.Groups["token"].Value) ?? match.Value);
+        }
+
+        /// <summary>
+        /// Reads the file that a <c>{{File:path}}</c> token names, after resolving the <c>{{Name}}</c> tokens in its path,
+        /// following the path rules of <see cref="FilesService.TryReadTextFile"/>. A relative path is resolved against
+        /// BYO's storage location, <see cref="FileTokenDirectoryPath"/>, not the current directory.
+        /// A file that cannot be read is reported and replaced with an empty string, like any other unresolved token.
+        /// </summary>
+        private static string ResolveFileToken(string tokenText, string pathText, Func<string, string?> resolveToken)
+        {
+            var path = NameTokenRegex.Replace(pathText, match => resolveToken(match.Groups[1].Value) ?? match.Value);
+
+            if (!FilesService.TryReadTextFile(path, out var fullPath, out var contents, out var error, FileTokenDirectoryPath))
+            {
+                UserInterfaceService.ShowWarning(SecretRedactionService.Redact($"Token {tokenText} could not be resolved and has been replaced with an empty string: {error}"));
+                return string.Empty;
+            }
+
+            contents = TrimTrailingLineBreaks(contents);
+            UserInterfaceService.ShowGrey(SecretRedactionService.Redact($"Token {tokenText} resolved with the contents of {fullPath} ({contents.Length} characters)"));
+            return contents;
+        }
+
+        /// <summary>
+        /// Removes the line breaks at the end of a file's contents, as shell command substitution does, so a one-line
+        /// file fits inside a command.
+        /// </summary>
+        private static string TrimTrailingLineBreaks(string contents)
+        {
+            return contents.TrimEnd('\r', '\n');
         }
 
         private static IReadOnlyDictionary<string, string>? GetEffectiveTokenOverrides(IReadOnlyDictionary<string, string>? tokenOverrides)
@@ -93,10 +153,18 @@ namespace SoftwareWorker.BYO.SDK.Services
 
             return overrides;
         }
-        private static string? ResolveToken(string token, object obj, IReadOnlyDictionary<string, string>? tokenOverrides, out bool isSecret)
+        /// <summary>Where a resolved value came from, which decides how it is shown.</summary>
+        private enum TokenValueKind
+        {
+            Value,
+            Secret,
+            SavedFile
+        }
+
+        private static string? ResolveToken(string token, object obj, IReadOnlyDictionary<string, string>? tokenOverrides, out TokenValueKind kind)
         {
             string? value;
-            isSecret = false;
+            kind = TokenValueKind.Value;
 
             if (TryResolveTokenFromOverrides(token, tokenOverrides, out value))
             {
@@ -108,7 +176,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                 return value;
             }
 
-            if (TryResolveTokenValueFromConfiguration(token, out value, out isSecret))
+            if (TryResolveTokenValueFromConfiguration(token, out value, out kind))
             {
                 return value;
             }
@@ -211,39 +279,43 @@ namespace SoftwareWorker.BYO.SDK.Services
             return true;
         }
 
-        private static bool TryResolveTokenValueFromConfiguration(string token, out string? value, out bool isSecret)
+        private static bool TryResolveTokenValueFromConfiguration(string token, out string? value, out TokenValueKind kind)
         {
             value = null;
-            isSecret = false;
+            kind = TokenValueKind.Value;
             var settings = SettingsService.GetList(token);
             var secrets = SecretsService.GetList(token);
+            var files = FilesService.GetList(token);
 
-            // Merge settings and secrets
+            // Merge settings, secrets and saved files
             var allConfigurations = (settings ?? new Dictionary<string, string>())
                 .Concat(secrets ?? new Dictionary<string, string>())
+                .Concat(files ?? new Dictionary<string, string>())
                 .GroupBy(kvp => kvp.Key)
                 .ToDictionary(g => g.Key, g => g.Last().Value);
 
-            if (allConfigurations.Count > 0)
+            if (allConfigurations.Count == 0)
             {
-                //If multiple settings found, ask user to select one
-                if (allConfigurations.Count > 1)
-                {
-                    var selectedToken = UserInterfaceService.SelectSingleItem("token", allConfigurations.Keys.ToList());
-                    value = allConfigurations[selectedToken];
-                    isSecret = secrets?.ContainsKey(selectedToken) == true;
-                }
-                else if (allConfigurations.Count == 1)
-                {
-                    value = allConfigurations.Values.First();
-                    isSecret = secrets?.ContainsKey(allConfigurations.Keys.First()) == true;
-                }
+                return false;
             }
+
+            //If multiple settings found, ask user to select one
+            var selectedKey = allConfigurations.Count > 1
+                ? UserInterfaceService.SelectSingleItem("token", allConfigurations.Keys.ToList())
+                : allConfigurations.Keys.First();
+            value = allConfigurations[selectedKey];
 
             if (string.IsNullOrEmpty(value))
             {
-                isSecret = false;
                 return false;
+            }
+
+            if (files?.ContainsKey(selectedKey) == true)
+            {
+                // A saved file is inserted whole: a '|' in it is content, not a list of choices.
+                kind = TokenValueKind.SavedFile;
+                value = TrimTrailingLineBreaks(value);
+                return true;
             }
 
             if (value.Contains("|"))
@@ -252,8 +324,9 @@ namespace SoftwareWorker.BYO.SDK.Services
                 value = UserInterfaceService.SelectSingleItem("token", items);
             }
 
-            if (isSecret)
+            if (secrets?.ContainsKey(selectedKey) == true)
             {
+                kind = TokenValueKind.Secret;
                 SecretRedactionService.Register(value);
             }
 

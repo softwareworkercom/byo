@@ -11,6 +11,8 @@ public sealed class TokenServiceTests : IDisposable
     private readonly string _originalSettingsSecretsFilePath;
     private readonly string _originalSecretsFilePath;
     private readonly string _originalSecretsSettingsFilePath;
+    private readonly string _originalFilesFilePath;
+    private readonly string _originalFileTokenDirectoryPath;
     private readonly string _testStorageDirectory;
 
     public TokenServiceTests()
@@ -19,6 +21,8 @@ public sealed class TokenServiceTests : IDisposable
         _originalSettingsSecretsFilePath = SettingsService.SecretsFilePath;
         _originalSecretsFilePath = SecretsService.SecretsFilePath;
         _originalSecretsSettingsFilePath = SecretsService.SettingsFilePath;
+        _originalFilesFilePath = FilesService.FilesFilePath;
+        _originalFileTokenDirectoryPath = TokenService.FileTokenDirectoryPath;
 
         _testStorageDirectory = Path.Combine(Path.GetTempPath(), "byo-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_testStorageDirectory);
@@ -30,6 +34,8 @@ public sealed class TokenServiceTests : IDisposable
         SettingsService.SecretsFilePath = secretsFilePath;
         SecretsService.SettingsFilePath = settingsFilePath;
         SecretsService.SecretsFilePath = secretsFilePath;
+        FilesService.FilesFilePath = Path.Combine(_testStorageDirectory, "files.json");
+        TokenService.FileTokenDirectoryPath = _testStorageDirectory;
     }
 
     [Fact]
@@ -460,12 +466,232 @@ public sealed class TokenServiceTests : IDisposable
         Assert.Matches("^[0-9a-fA-F-]{36}$", guidValue);
     }
 
+    [Fact]
+    public void ResolveTokens_ShouldInsertAnOverrideValueContainingDollarSignsLiterally()
+    {
+        var result = TokenService.ResolveTokens("Cost={{Price}}", tokenOverrides: new Dictionary<string, string>
+        {
+            ["Price"] = "$0 and $$1 and ${name}"
+        });
+
+        Assert.Equal("Cost=$0 and $$1 and ${name}", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldNotResolveTokensInsideAResolvedValue()
+    {
+        var result = TokenService.ResolveTokens("A={{First}}, B={{Second}}", tokenOverrides: new Dictionary<string, string>
+        {
+            ["First"] = "{{Second}}",
+            ["Second"] = "two"
+        });
+
+        Assert.Equal("A={{Second}}, B=two", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReplaceAFileTokenWithTheFileContents()
+    {
+        var path = WriteFile("body.json", "{\n  \"name\": \"byo\"\n}");
+
+        var result = TokenService.ResolveTokens($"Body={{{{File:{path}}}}};");
+
+        Assert.Equal("Body={\n  \"name\": \"byo\"\n};", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldRemoveLineBreaksAtTheEndOfAFile_ButKeepTheOthers()
+    {
+        var path = WriteFile("token.txt", "  line one\r\nline two\r\n\r\n");
+
+        var result = TokenService.ResolveTokens($"[{{{{File:{path}}}}}]");
+
+        Assert.Equal("[  line one\r\nline two]", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldMatchTheFilePrefixCaseInsensitively()
+    {
+        var path = WriteFile("name.txt", "byo");
+
+        var result = TokenService.ResolveTokens($"Name={{{{file:{path}}}}}");
+
+        Assert.Equal("Name=byo", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReadAFileWhosePathHasSpacesAndSurroundingQuotes()
+    {
+        var path = WriteFile(Path.Combine("a folder", "my notes.md"), "notes");
+
+        var result = TokenService.ResolveTokens($"A={{{{File:{path}}}}}, B={{{{File: \"{path}\" }}}}");
+
+        Assert.Equal("A=notes, B=notes", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldResolveTokensInsideAFilePath()
+    {
+        WriteFile(Path.Combine("prompts", "review.md"), "Review the branch.");
+        var overrides = new Dictionary<string, string>
+        {
+            ["Prompts:Root"] = Path.Combine(_testStorageDirectory, "prompts")
+        };
+
+        var result = TokenService.ResolveTokens("{{File:{{Prompts:Root}}/review.md}} Root={{Prompts:Root}}", tokenOverrides: overrides);
+
+        Assert.Equal($"Review the branch. Root={overrides["Prompts:Root"]}", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldResolveARelativeFilePathAgainstTheStorageLocation()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        var path = WriteFile(Path.Combine("prompts", "review.md"), "Review the branch.");
+
+        var result = TokenService.ResolveTokens("Value={{File:prompts/review.md}}");
+
+        Assert.Equal("Value=Review the branch.", result);
+        Assert.Contains($"resolved with the contents of {path} ", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldNotResolveARelativeFilePathAgainstTheCurrentDirectory()
+    {
+        WriteFile("same.txt", "from storage");
+        var currentDirectory = Path.Combine(_testStorageDirectory, "elsewhere");
+        Directory.CreateDirectory(currentDirectory);
+        File.WriteAllText(Path.Combine(currentDirectory, "same.txt"), "from the current directory");
+        File.WriteAllText(Path.Combine(currentDirectory, "only-here.txt"), "from the current directory");
+        var originalDirectory = Environment.CurrentDirectory;
+
+        string result;
+        try
+        {
+            Environment.CurrentDirectory = currentDirectory;
+            result = TokenService.ResolveTokens("A={{File:same.txt}}, B={{File:only-here.txt}}");
+        }
+        finally
+        {
+            Environment.CurrentDirectory = originalDirectory;
+        }
+
+        Assert.Equal("A=from storage, B=", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldResolveAFilePathStartingWithTildeAgainstTheHomeFolder()
+    {
+        var path = WriteFile("home.txt", "home");
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var fromHome = Path.GetRelativePath(home, path).Replace('\\', '/');
+
+        var result = TokenService.ResolveTokens($"Value={{{{File:~/{fromHome}}}}}");
+
+        Assert.Equal("Value=home", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldInsertFileContentsAsTheyAre_WithoutResolvingTokensInThem()
+    {
+        var path = WriteFile("script.ps1", "Write-Host \"{{Guid}} $0 $env:USERNAME {{File:missing.txt}}\"");
+
+        var result = TokenService.ResolveTokens($"{{{{File:{path}}}}}");
+
+        Assert.Equal("Write-Host \"{{Guid}} $0 $env:USERNAME {{File:missing.txt}}\"", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReportTheFilePath_NotItsContents()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        var path = WriteFile("secret.txt", "do-not-show-this");
+
+        TokenService.ResolveTokens($"Value={{{{File:{path}}}}}");
+
+        Assert.DoesNotContain("do-not-show-this", console.Output);
+        Assert.Contains($"resolved with the contents of {path} (16 characters)", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReplaceAMissingFileWithAnEmptyString_AndWarn()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        var path = Path.Combine(_testStorageDirectory, "missing.txt");
+
+        var result = TokenService.ResolveTokens($"Value={{{{File:{path}}}}};");
+
+        Assert.Equal("Value=;", result);
+        Assert.Contains("could not be resolved and has been replaced with an empty string", console.Output);
+        Assert.Contains("missing.txt", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReplaceAKeyWithTheContentsOfTheFileSavedUnderIt()
+    {
+        var key = NewKey("file");
+        FilesService.Update(key, "{\n  \"name\": \"byo\"\n}\n\n");
+
+        var result = TokenService.ResolveTokens($"Body={{{{{key}}}}};");
+
+        Assert.Equal("Body={\n  \"name\": \"byo\"\n};", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldInsertASavedFileWhole_WithoutAskingToChooseBetweenPipeSeparatedValues()
+    {
+        var key = NewKey("script");
+        FilesService.Update(key, "Get-Process | Sort-Object CPU | Select-Object -First 5");
+
+        var result = TokenService.ResolveTokens($"{{{{{key}}}}}");
+
+        Assert.Equal("Get-Process | Sort-Object CPU | Select-Object -First 5", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReportTheSizeOfASavedFile_NotItsContents()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        var key = NewKey("file");
+        FilesService.Update(key, "do-not-show-this\n");
+
+        TokenService.ResolveTokens($"Value={{{{{key}}}}}");
+
+        Assert.DoesNotContain("do-not-show-this", console.Output);
+        Assert.Contains($"Token {{{{{key}}}}} resolved with a saved file (16 characters)", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReadAFileWhosePathIsKeptInASetting()
+    {
+        var path = WriteFile("notes.md", "from disk");
+        var key = NewKey("path");
+        SettingsService.Update(key, path);
+
+        var result = TokenService.ResolveTokens($"{{{{File:{{{{{key}}}}}}}}}");
+
+        Assert.Equal("from disk", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReplaceAFolderPathWithAnEmptyString_AndSayItIsAFolder()
+    {
+        using var console = new ConsoleScope(width: 1000);
+
+        var result = TokenService.ResolveTokens($"Value={{{{File:{_testStorageDirectory}}}}};");
+
+        Assert.Equal("Value=;", result);
+        Assert.Contains("is a folder, not a file", console.Output);
+    }
+
     public void Dispose()
     {
         SettingsService.SettingsFilePath = _originalSettingsFilePath;
         SettingsService.SecretsFilePath = _originalSettingsSecretsFilePath;
         SecretsService.SecretsFilePath = _originalSecretsFilePath;
         SecretsService.SettingsFilePath = _originalSecretsSettingsFilePath;
+        FilesService.FilesFilePath = _originalFilesFilePath;
+        TokenService.FileTokenDirectoryPath = _originalFileTokenDirectoryPath;
 
         if (Directory.Exists(_testStorageDirectory))
         {
@@ -476,5 +702,13 @@ public sealed class TokenServiceTests : IDisposable
     private static string NewKey(string suffix)
     {
         return $"TokenServiceTests:{suffix}:{Guid.NewGuid():N}";
+    }
+
+    private string WriteFile(string relativePath, string contents)
+    {
+        var path = Path.Combine(_testStorageDirectory, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, contents);
+        return path;
     }
 }

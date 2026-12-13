@@ -7,8 +7,9 @@ BYO resolves `{{...}}` tokens at runtime when it executes saved commands, workfl
 - [Token format](#token-format)
 - [Resolution order](#resolution-order)
 - [Built-in tokens](#built-in-tokens)
+- [File tokens](#file-tokens)
 - [Command-line overrides](#command-line-overrides)
-- [Settings and secrets tokens](#settings-and-secrets-tokens)
+- [Settings, secrets and saved files](#settings-secrets-and-saved-files)
 - [Programmatic token overrides](#programmatic-token-overrides)
 - [Object and JSON payload tokens](#object-and-json-payload-tokens)
 - [Unresolved tokens](#unresolved-tokens)
@@ -18,6 +19,7 @@ BYO resolves `{{...}}` tokens at runtime when it executes saved commands, workfl
 
 - Use double curly braces: `{{TokenName}}`
 - Token names can include letters, numbers, `_`, `:`, and `.`
+- `{{File:<path>}}` inserts the contents of a file. The path can contain any character except `{` and `}`, apart from other tokens. See [File tokens](#file-tokens)
 - Token matching is case-insensitive
 
 Examples:
@@ -28,20 +30,23 @@ Examples:
 - `{{Project.Repository.Name}}`
 - `{{UtcDateTimeNow}}`
 - `{{Guid}}`
+- `{{File:C:\Prompts\release-review.md}}`
 
 ## Resolution order
 
-Tokens are resolved in this order:
+`{{File:...}}` tokens are read from their file, as described in [File tokens](#file-tokens). Other tokens are resolved in this order:
 
 1. Token overrides
    - Command-line overrides parsed from the current process
    - Explicit `tokenOverrides` passed to `TokenService.ResolveTokens(...)`
 2. Built-in system tokens
-3. Saved settings and secrets
+3. Saved settings, secrets and files
 4. Object or JSON payload values
 5. Unresolved tokens are replaced with an empty string
 
 If the same token is supplied by multiple override sources, the explicit `tokenOverrides` dictionary wins over command-line values.
+
+A token that appears several times in the same text is resolved once. Resolved values are inserted as they are: BYO does not look for tokens inside a value, so a value that contains `{{...}}` keeps that text.
 
 ## Built-in tokens
 
@@ -74,6 +79,28 @@ Behavior details:
 - Extra spaces are ignored, so `7 d` and `7D` are normalized
 - Invalid values are not converted and continue through normal resolution
 
+## File tokens
+
+`{{File:<path>}}` is replaced with the contents of the file at `<path>`, read each time the token is resolved. Use it to keep a value, a request body, a script or a prompt in its own file instead of in the command or setting. To save a copy of a file in BYO and reference it by key instead, as you do settings and secrets, use [`byo files set`](files.md).
+
+```powershell
+byo settings set --key Demo:RepoRoot --value 'C:\Projects\Example'
+byo commands set --name "Tag Release" --bookmark "Examples/Files" --shell WindowsPowerShell --executable "git -C '{{Demo:RepoRoot}}' tag v{{File:{{Demo:RepoRoot}}\VERSION}}"
+byo settings set --key System:Agents:release-reviewer:Prompt --value '{{File:prompts/release-review.md}} Focus on {{Component}}.'
+```
+
+Behavior details:
+
+- The path is everything after `File:` up to the closing `}}`, so it can contain spaces, `\`, `/` and `-`. Spaces and double quotes around it are removed, so a path copied with *Copy as path* works
+- A relative path is resolved against BYO's [storage location](export.md#storage-location), `~/byo` (on Windows, `%USERPROFILE%\byo`), not the current directory or a command's `--directory`. `{{File:prompts/release-review.md}}` reads `~/byo/prompts/release-review.md` wherever the command, workflow or schedule runs from
+- A path that starts with `~` is resolved against your home folder, such as `{{File:~/notes/today.md}}`
+- The path can contain other tokens, such as `{{File:{{Demo:RepoRoot}}\VERSION}}`. Keep a machine-specific folder in a setting and the command works on every machine. A setting inserted with `{{Key}}` is not resolved again, so a setting that holds a path is used as `{{File:{{Key}}}}`
+- The file is read as text: UTF-8, unless it starts with a byte order mark for another encoding. A file that contains null characters, such as an image, is not read
+- Line breaks at the end of the file are removed, as shell command substitution does, so a one-line file fits inside a command. Everything else, including leading spaces and line breaks inside the file, is kept
+- The contents are inserted as they are. BYO does not resolve tokens inside the file, so it can contain `{{...}}` text such as a template
+- BYO shows the file's path and length when it resolves the token, never its contents. The contents are not treated as secrets and are not redacted from later output, so keep sensitive values in [secrets](secrets.md)
+- A file that cannot be read, such as a missing file or a folder, is replaced with an empty string, with a warning that gives the reason
+
 ## Command-line overrides
 
 Only space-separated CLI overrides are supported.
@@ -93,13 +120,15 @@ byo run command --name "Recent Errors" --UtcDateTimeWindow 7d
 
 Those values can satisfy matching tokens such as `{{Tenant}}`, `{{context:region}}`, `{{DateTimeWindow}}`, and `{{UtcDateTimeWindow}}`.
 
-## Settings and secrets tokens
+## Settings, secrets and saved files
 
-Settings and secrets are commonly referenced with namespaced keys such as `{{Demo:ApiToken}}`.
+[Settings](settings.md), [secrets](secrets.md) and [saved files](files.md) are commonly referenced with namespaced keys such as `{{Demo:ApiToken}}`. BYO looks the token up in all three together; a key belongs to only one of them.
 
 BYO looks up saved keys by prefix. Exact token names are the simplest option, but if multiple saved keys start with the same token text, BYO asks you to choose which saved key to use.
 
 If a resolved setting or secret value contains pipe-separated values such as `value1|value2|value3`, BYO asks you to choose one of those values at runtime.
+
+A saved file is inserted whole, with the line breaks at its end removed, and a `|` in it is not a list of choices. BYO shows the file's size when it resolves the token, never its contents.
 
 ## Programmatic token overrides
 
@@ -148,7 +177,7 @@ Behavior details:
 
 ## Unresolved tokens
 
-If BYO cannot resolve a token, it replaces that token with an empty string and shows a warning.
+If BYO cannot resolve a token, or cannot read the file a `{{File:...}}` token names, it replaces that token with an empty string and shows a warning.
 
 BYO does not keep unresolved token text in place, and it does not prompt for arbitrary missing token values.
 
@@ -164,5 +193,11 @@ Run a saved command with a time window override:
 
 ```bash
 byo run command --name "Recent Errors" --DateTimeWindow 7d
+```
+
+Save a command that reads the release version from a file in the repository:
+
+```bash
+byo commands set --name "Tag Release" --bookmark "Examples/Files" --shell WindowsPowerShell --executable "git -C '{{Demo:RepoRoot}}' tag v{{File:{{Demo:RepoRoot}}\VERSION}}"
 ```
 

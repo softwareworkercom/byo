@@ -9,6 +9,7 @@ namespace SoftwareWorker.BYO.SDK.Constants
 
         public static readonly string STORAGE_SECRETS_FILE = Path.Combine(USER_PROFILE_FOLDER, "secrets.json");
         public static readonly string STORAGE_SETTINGS_FILE = Path.Combine(USER_PROFILE_FOLDER, "settings.json");
+        public static readonly string STORAGE_FILES_FILE = Path.Combine(USER_PROFILE_FOLDER, "files.json");
         public static readonly string STORAGE_COMMANDS_FILE = Path.Combine(USER_PROFILE_FOLDER, "commands.json");
         public static readonly string STORAGE_WORKFLOWS_FILE = Path.Combine(USER_PROFILE_FOLDER, "workflows.json");
         public static readonly string STORAGE_MCP_FILE = Path.Combine(USER_PROFILE_FOLDER, "mcp.json");
