@@ -152,6 +152,62 @@ public sealed class AcpClientTests
         Assert.Equal("cancelled", response.Result!["outcome"]!["outcome"]!.GetValue<string>());
     }
 
+    [Fact]
+    public async Task Budget_ShouldCancelTheSessionOnceRefusePermissionsAndKeepTheAgentsLastReport()
+    {
+        await using var transport = new FakeTransport();
+        var activity = new List<string>();
+        var asked = false;
+        var meter = new AgentRunMeter(new AgentRunBudget(MaxTurns: 1, MaxTurnsSetting: "System:Agents:MaxTurns"));
+        var client = new AcpClient(transport, _ => { }, activity.Add, (_, _) =>
+        {
+            asked = true;
+            return Task.FromResult<string?>("allow");
+        }) { Meter = meter };
+        client.SetSession("s");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Looking."}}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"tool_call","toolCallId":"t1","status":"pending"}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"tool_call_update","toolCallId":"t1","status":"completed"}}}""");
+        // The model answers again: a second turn, one more than the budget allows.
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Now "}}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"writing."}}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","id":"late","method":"session/request_permission","params":{"sessionId":"s","toolCall":{"toolCallId":"t2"},"options":[{"optionId":"allow","kind":"allow_once"}]}}""");
+        transport.Feed("""{"jsonrpc":"2.0","id":1,"result":{"stopReason":"cancelled","usage":{"totalTokens":300,"inputTokens":250,"outputTokens":50}}}""");
+
+        var result = await client.RequestAsync("session/prompt", new { sessionId = "s", prompt = Array.Empty<object>() }, CancellationToken.None);
+
+        Assert.Equal("cancelled", result.GetProperty("stopReason").GetString());
+        Assert.Equal("turn 2 began and 'System:Agents:MaxTurns' allows 1 turn", meter.OverBudget);
+        Assert.Contains($"Stopping the agent: {meter.OverBudget}.", activity);
+        var cancel = Assert.Single(transport.Sent.OfType<JsonRpcNotification>());
+        Assert.Equal("session/cancel", cancel.Method);
+        // The permission asked for after the stop was refused without asking anyone.
+        Assert.False(asked);
+        var refusal = Assert.IsType<JsonRpcResponse>(transport.Sent[^1]);
+        Assert.Equal(new RequestId("late"), refusal.Id);
+        Assert.Equal("cancelled", refusal.Result!["outcome"]!["outcome"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Budget_ShouldCloseTheConnectionWhenTheStoppedAgentDoesNotEndItsTurn()
+    {
+        await using var transport = new FakeTransport();
+        var meter = new AgentRunMeter(new AgentRunBudget(MaxCostUsd: 0.10m));
+        var client = new AcpClient(transport, _ => { }, _ => { }, (_, _) => Task.FromResult<string?>(null))
+        {
+            Meter = meter, StopGracePeriod = TimeSpan.FromMilliseconds(200)
+        };
+        client.SetSession("s");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"usage_update","used":1,"size":2,"cost":{"amount":0.25,"currency":"USD"}}}}""");
+
+        var stopped = await Assert.ThrowsAsync<AgentBudgetExceededException>(() =>
+            client.RequestAsync("session/prompt", new { sessionId = "s", prompt = Array.Empty<object>() }, CancellationToken.None));
+
+        Assert.StartsWith("BYO stopped the agent: the agent reported a cost of $0.25 and 'MaxCostUsd' allows $0.10.", stopped.Message);
+        Assert.Contains("did not end its turn", stopped.Message);
+        Assert.Equal("session/cancel", Assert.Single(transport.Sent.OfType<JsonRpcNotification>()).Method);
+    }
+
     private static AcpClient CreateClient(ITransport transport) => new(transport, _ => { }, _ => { }, (_, _) => Task.FromResult<string?>(null));
 
     private sealed class FakeTransport : ITransport

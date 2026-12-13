@@ -444,6 +444,47 @@ public sealed class LocalAgentTests : IDisposable
     }
 
     [Fact]
+    public async Task Meter_ShouldReadTheTurnsTokensAndCostTheLocalAgentKnowsItself()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        File.WriteAllText(Path.Combine(_workspace, "notes.md"), "Ship on Friday.");
+        var agent = Compose("reader", "Reads.", string.Empty);
+        Task Run(AgentRunMeter meter) => AgentService.RunAsync(AgentService.ResolveTool("local"), agent, "Read the notes.", _workspace, null, null,
+            _ => { }, _ => { }, (_, _) => Task.FromResult<string?>(null), timeout.Token, meter);
+
+        // Two read calls in one reply are one turn: the agent counts the times it asks the model, not its tool calls.
+        _engine.Reply(Call("read_file", new { path = "notes.md" }), Call("list_directory", new { path = "." }),
+            Done(LocalFinishReason.ToolCalls, new LocalTokenUsage(1200, 40)));
+        _engine.Reply(Text("Friday."), Done(usage: new LocalTokenUsage(1300, 10)));
+        var meter = new AgentRunMeter();
+        await Run(meter);
+
+        Assert.Equal(2, meter.Turns);
+        Assert.Equal(new AgentTokenUsage(2550, 2500, 50, null, null, null), meter.Tokens);
+        // The model runs on this machine, so the run costs nothing.
+        Assert.Equal(new AgentCost(0, "USD"), meter.Cost);
+        Assert.StartsWith("2 turns · 2,550 tokens (2,500 in, 50 out) · $0.00 · ", meter.Summarize());
+
+        // A turn budget stops the agent as it begins the turn after the limit, keeping what the turns before used.
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _engine.Reply(Call("read_file", new { path = "notes.md" }), Done(LocalFinishReason.ToolCalls, new LocalTokenUsage(900, 30)));
+        _engine.Reply(async (_, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token).ContinueWith(_ => stopped.SetResult(), TaskScheduler.Default);
+            token.ThrowIfCancellationRequested();
+            return [];
+        });
+        var limited = new AgentRunMeter(new AgentRunBudget(MaxTurns: 1, MaxTurnsSetting: "System:Agents:reader:MaxTurns"));
+        var exceeded = await Assert.ThrowsAsync<AgentBudgetExceededException>(() => Run(limited));
+
+        Assert.Equal("BYO stopped the agent: turn 2 began and 'System:Agents:reader:MaxTurns' allows 1 turn.", exceeded.Message);
+        await stopped.Task.WaitAsync(timeout.Token);
+        Assert.Equal(1, limited.Turns);
+        Assert.Equal(930, limited.Tokens!.Total);
+        Assert.True(_engine.Chats[^1].IsDisposed);
+    }
+
+    [Fact]
     public async Task Agent_ShouldSpeakAcpToAnyClient()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
@@ -615,12 +656,36 @@ public sealed class LocalAgentTests : IDisposable
         Assert.Equal(0, await Byo("agents", "set", "--name", "local-helper", "--description", "Answers on this machine.", "--tool", "local", "--model", "qwen3-8b"));
         SettingsService.Update("System:Agents:local-helper:Directory", _workspace);
         SettingsService.Update("System:Agents:Timeout", "30");
-        _engine.Reply(Text("Local answer."), Done());
+        _engine.Reply(Text("Local answer."), Done(usage: new LocalTokenUsage(1200, 50)));
 
         Assert.Equal(0, await Byo("run", "agent", "--name", "local-helper", "--task", "Answer locally."));
         Assert.Contains("Local answer.", console.Output);
         Assert.DoesNotContain("Failed after", console.Output[console.Output.LastIndexOf("Agent added", StringComparison.Ordinal)..]);
         Assert.Equal("qwen3-8b", Assert.Single(_engine.Chats).Model);
+        // The run output ends with what the run used, on a line of its own after the answer.
+        Assert.Contains("Local answer.\nRun: 1 turn · 1,250 tokens (1,200 in, 50 out) · $0.00 · ", console.Output.ReplaceLineEndings("\n"));
+
+        // A cost budget is checked against the local agent's own report: it never costs anything.
+        SettingsService.Update("System:Agents:MaxCostUsd", "0.01");
+        _engine.Reply(Text("Free."), Done(usage: new LocalTokenUsage(10, 2)));
+        Assert.Equal(0, await Byo("run", "agent", "--name", "local-helper", "--task", "Answer again."));
+        Assert.DoesNotContain("was not checked", console.Output);
+        Assert.DoesNotContain("over its budget", console.Output);
+
+        // A turn budget stops the run as the agent begins the turn after the limit, and the run fails saying why.
+        SettingsService.Update("System:Agents:local-helper:MaxTurns", "1");
+        File.WriteAllText(Path.Combine(_workspace, "notes.md"), "Notes.");
+        _engine.Reply(Call("read_file", new { path = "notes.md" }), Done(LocalFinishReason.ToolCalls, new LocalTokenUsage(300, 20)));
+        _engine.Reply(async (_, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return [];
+        });
+        Assert.Equal(1, await Byo("run", "agent", "--name", "local-helper", "--task", "Read the notes."));
+        var stopped = console.Output[(console.Output.LastIndexOf("Free.", StringComparison.Ordinal) + "Free.".Length)..];
+        Assert.Contains("Run: 1 turn · 320 tokens (300 in, 20 out) · $0.00 · ", stopped);
+        Assert.Contains("BYO stopped the agent: turn 2 began and 'System:Agents:local-helper:MaxTurns' allows 1 turn.", stopped);
+        Assert.Contains("Failed after", stopped);
     }
 
     private static ComposedAgent Compose(string name, string description, string instructions) => new()
@@ -656,7 +721,8 @@ public sealed class LocalAgentTests : IDisposable
     private static LocalChatUpdate Call(string name, object arguments) =>
         new LocalChatUpdate.ToolCall($"call_{Guid.NewGuid():N}", name, JsonSerializer.Serialize(arguments));
 
-    private static LocalChatUpdate Done(LocalFinishReason reason = LocalFinishReason.Stop) => new LocalChatUpdate.Finished(reason);
+    private static LocalChatUpdate Done(LocalFinishReason reason = LocalFinishReason.Stop, LocalTokenUsage? usage = null) =>
+        new LocalChatUpdate.Finished(reason, usage);
 
     public void Dispose()
     {

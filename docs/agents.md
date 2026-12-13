@@ -96,15 +96,41 @@ Without `--task`, the run uses the agent's `Prompt` or `PromptFile` [run setting
 | `Auth` | ACP authentication method ID advertised by the agent |
 | `Permissions` | `prompt`, `deny`, or `allow`. See [Permissions](#permissions-authentication-and-cancellation) |
 | `Timeout` | Positive integer seconds for the run, up to 4294967; default `300` |
+| `MaxTurns` | Positive whole number: the most turns the agent may take. See [Run meter and budgets](#run-meter-and-budgets) |
+| `MaxCostUsd` | Positive amount of US dollars, such as `2.50`: the most the run may cost, as the agent reports it. See [Run meter and budgets](#run-meter-and-budgets) |
 
 ```powershell
 byo settings set --key System:Agents:Permissions --value deny
 byo settings set --key System:Agents:release-reviewer:PromptFile --value 'C:\Prompts\release-review.md'
 byo settings set --key System:Agents:release-reviewer:Directory --value 'C:\Projects\Example'
+byo settings set --key System:Agents:release-reviewer:MaxCostUsd --value 2.50
 byo run agent --name release-reviewer --schedule 1d
 ```
 
 The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line, and `{{File:path}}` tokens that insert a file; `--task` text is not replaced. Errors name the setting key that held the bad value.
+
+### Run meter and budgets
+
+Each run ends with a line that says what it used:
+
+```text
+Run: 7 turns · 45,210 tokens (1,002 in, 4,208 out, 40,000 cached) · $0.3812 · 1m 23s
+```
+
+BYO reads each number where the agent reports it over ACP, and says `not reported` for one the agent does not report:
+
+| Number | Where it comes from |
+| --- | --- |
+| Turns | The times the agent asked its model. The built-in `local` agent counts its own. For other agents, BYO counts a turn each time the agent starts answering again after its tool calls have all finished |
+| Tokens | The `usage` the agent returns when the prompt ends (input, output, reasoning and cached tokens), or the `_meta.quota` token count that the Claude and Codex adapters add to it. Tokens arrive only at the end of the run |
+| Cost | The cost in the agent's `usage_update` notifications, which is the session's total so far, in US dollars or the agent's own unit, such as credits. The `local` agent reports `$0.00`, since the model runs on your machine |
+| Time | BYO's own clock, from starting the agent to the end of the run |
+
+The `MaxTurns` and `MaxCostUsd` [run settings](#run-settings) set a budget for a run. BYO checks the budget against the agent's reports as they arrive:
+
+- When the agent begins one turn more than `MaxTurns`, or reports a cost above `MaxCostUsd`, BYO sends `session/cancel`, refuses the agent's further permission requests, and waits up to 10 seconds for the agent to end its turn, so that the meter still gets its final report. Then the run fails with a message that names the setting, such as `BYO stopped the agent: turn 21 began and 'System:Agents:MaxTurns' allows 20 turns.`
+- A budget can only stop a run when the agent reports what it limits during the run. Claude Code's adapter reports its cost only when the prompt ends, so `MaxCostUsd` cannot stop a Claude run part way through. When an agent finishes over its budget, the run keeps its result and BYO warns that it went over.
+- When an agent reports no cost, or reports it in another unit, BYO warns that `MaxCostUsd` was not checked.
 
 ## Composing agents
 
@@ -252,6 +278,7 @@ Things to know about local models:
 - **Model size.** Small models are quick to download and start, but the smallest, such as `qwen3-0.6b`, often misuse tools or reason in circles. Use them to check your setup, and a model of about 4 billion parameters or more for real tasks.
 - **Context window.** Each model has its own, shown in the model list. A conversation that outgrows it fails the run with an error that says so; nothing is dropped to make it fit. BYO returns long files and tool results to the model in parts sized for the model's window.
 - **Speed.** Models run on the processor unless `System:Local:Acceleration` is `gpu`. Runs stop after the `Timeout` run setting, 300 seconds by default, so raise it for large models or long tasks. A reply that reaches `System:Local:MaxOutputTokens` before the model finishes fails the run rather than passing as complete.
+- **Turns.** The agent reports each turn as it begins, with the tokens the runtime counted and a cost of `$0.00`, so the [run meter](#run-meter-and-budgets) shows exact numbers and `MaxTurns` stops the model as soon as it begins one turn more than the limit. Without `MaxTurns`, a prompt stops after 50 turns.
 - **Platforms.** Windows and Linux on x64 and ARM64, and macOS on Apple silicon. On an Intel Mac the tool reports that local models are not available.
 - **Telemetry.** BYO turns off the runtime's non-essential telemetry.
 - **Launcher.** `local` has no launcher, so a runtime that names it cannot have `Args`. A runtime with a `Command` runs that command as the ACP agent instead of the built-in one.
@@ -308,4 +335,4 @@ byo settings set --key System:Agents:release-reviewer:Permissions --value allow
 
 Existing CLI authentication is normally reused. If an agent supports an ACP authentication flow that does not require client terminal support, the `Auth` setting names the advertised method to invoke before creating the session. Otherwise log in using the agent's normal CLI and retry. Authentication failures include guidance instead of triggering an automatic login flow.
 
-Ctrl+C or the timeout sends `session/cancel` when a session exists, then closes the transport and shuts down the agent process. Protocol-version mismatches, agent errors, unexpected disconnections, malformed responses, and stop reasons other than `end_turn` are reported as failed runs. Sessions are not persisted or resumed.
+Ctrl+C or the timeout sends `session/cancel` when a session exists, then closes the transport and shuts down the agent process. A [budget](#run-meter-and-budgets) stop also sends `session/cancel`, but first gives the agent time to end its turn. Protocol-version mismatches, agent errors, unexpected disconnections, malformed responses, budget stops, and stop reasons other than `end_turn` are reported as failed runs. Sessions are not persisted or resumed.

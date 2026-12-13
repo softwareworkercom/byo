@@ -289,13 +289,15 @@ namespace SoftwareWorker.BYO.SDK.Acp
             session.IsBusy = true;
             session.TurnTask = Task.Run(() => AnswerAsync(request, async () =>
             {
+                var usage = new PromptUsage();
                 try
                 {
-                    return new JsonObject { ["stopReason"] = await RunTurnAsync(session, prompt, turn.Token) };
+                    return usage.AddTo(new JsonObject { ["stopReason"] = await RunTurnAsync(session, prompt, usage, turn.Token) });
                 }
                 catch (OperationCanceledException) when (turn.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
                 {
-                    return new JsonObject { ["stopReason"] = "cancelled" };
+                    // What the turn used before it was stopped still counts.
+                    return usage.AddTo(new JsonObject { ["stopReason"] = "cancelled" });
                 }
                 finally
                 {
@@ -307,9 +309,12 @@ namespace SoftwareWorker.BYO.SDK.Acp
 
         /// <summary>
         /// One prompt turn: the model answers, and while it asks for tools they are run and their results returned to it.
+        /// Each time the model is asked, the turn it starts is reported first, so a client that limits turns can cancel
+        /// one too many as soon as it begins.
         /// </summary>
+        /// <param name="usage">Collects the tokens the model reports, for the prompt's answer.</param>
         /// <returns>The ACP stop reason.</returns>
-        private async Task<string> RunTurnAsync(Session session, string prompt, CancellationToken cancellationToken)
+        private async Task<string> RunTurnAsync(Session session, string prompt, PromptUsage usage, CancellationToken cancellationToken)
         {
             if (session.Chat == null)
             {
@@ -321,7 +326,8 @@ namespace SoftwareWorker.BYO.SDK.Acp
 
                 // About a quarter of the context window per tool result, at four characters a token, so that a few
                 // results do not crowd the request itself out of a small model's window.
-                session.ResultLimit = (int)Math.Clamp(model.ContextLength ?? AssumedContextLength, MinimumResultCharacters, LocalFileTools.MaximumCharacters);
+                session.ContextLength = model.ContextLength ?? AssumedContextLength;
+                session.ResultLimit = (int)Math.Clamp(session.ContextLength, MinimumResultCharacters, LocalFileTools.MaximumCharacters);
                 session.Chat = await _engine.StartChatAsync(model.Id, session.SystemPrompt,
                     session.Tools.Select(tool => new LocalToolDefinition(tool.Name, tool.Description, tool.Schema)).ToArray(), cancellationToken);
             }
@@ -330,6 +336,8 @@ namespace SoftwareWorker.BYO.SDK.Acp
             IReadOnlyList<LocalToolResult> toolResults = [];
             for (var round = 0; round < MaximumRounds; round++)
             {
+                session.TurnCount++;
+                await SendUsageAsync(session, cancellationToken);
                 var text = new StringBuilder();
                 var reasoning = new StringBuilder();
                 var calls = new List<LocalChatUpdate.ToolCall>();
@@ -351,6 +359,12 @@ namespace SoftwareWorker.BYO.SDK.Acp
                             break;
                         case LocalChatUpdate.Finished finished:
                             reason = finished.Reason;
+                            if (finished.Usage is { } tokens)
+                            {
+                                usage.Add(tokens);
+                                // The request and the reply are both in the conversation now.
+                                session.ContextUsed = tokens.InputTokens + tokens.OutputTokens;
+                            }
                             break;
                     }
                 }
@@ -504,6 +518,20 @@ namespace SoftwareWorker.BYO.SDK.Acp
             }
         }
 
+        /// <summary>
+        /// Reports the session's usage: the tokens in its conversation, the model's context window, a cost of nothing
+        /// (the model runs on this machine), and, under <see cref="AgentRunMeter.TurnsMetaKey"/>, the turns it has begun.
+        /// </summary>
+        private Task SendUsageAsync(Session session, CancellationToken cancellationToken) =>
+            SendUpdateAsync(session, new JsonObject
+            {
+                ["sessionUpdate"] = "usage_update",
+                ["used"] = session.ContextUsed,
+                ["size"] = session.ContextLength,
+                ["cost"] = new JsonObject { ["amount"] = 0, ["currency"] = AgentCost.Usd },
+                ["_meta"] = new JsonObject { [AgentRunMeter.TurnsMetaKey] = session.TurnCount }
+            }, cancellationToken);
+
         private Task SendTextAsync(Session session, string kind, string text, CancellationToken cancellationToken) =>
             SendUpdateAsync(session, new JsonObject
             {
@@ -574,6 +602,37 @@ namespace SoftwareWorker.BYO.SDK.Acp
                 ? value.EnumerateArray()
                 : [];
 
+        /// <summary>The tokens one prompt's turn used, summed over every time it asked the model.</summary>
+        private sealed class PromptUsage
+        {
+            private long _input;
+            private long _output;
+            private bool _reported;
+
+            public void Add(LocalTokenUsage tokens)
+            {
+                _input += tokens.InputTokens;
+                _output += tokens.OutputTokens;
+                _reported = true;
+            }
+
+            /// <summary>Adds the ACP <c>usage</c> to a prompt's answer, unless the engine counted nothing.</summary>
+            public JsonObject AddTo(JsonObject answer)
+            {
+                if (_reported)
+                {
+                    answer["usage"] = new JsonObject
+                    {
+                        ["totalTokens"] = _input + _output,
+                        ["inputTokens"] = _input,
+                        ["outputTokens"] = _output
+                    };
+                }
+
+                return answer;
+            }
+        }
+
         /// <summary>One ACP session: its tools, the model the client selected for it, and its conversation with that model.</summary>
         private sealed class Session(string id, string systemPrompt, IReadOnlyList<LocalModel> models, string model,
             IReadOnlyList<LocalAgentTool> tools, LocalMcpTools? mcp) : IAsyncDisposable
@@ -610,6 +669,15 @@ namespace SoftwareWorker.BYO.SDK.Acp
             }
 
             public int ToolCallCount { get; set; }
+
+            /// <summary>How many times the session has asked the model, over all its prompts.</summary>
+            public int TurnCount { get; set; }
+
+            /// <summary>The model's context window in tokens, known once the first prompt loads the model.</summary>
+            public long ContextLength { get; set; }
+
+            /// <summary>The tokens in the conversation as of the model's last reply.</summary>
+            public long ContextUsed { get; set; }
 
             public JsonArray ConfigOptions() =>
             [

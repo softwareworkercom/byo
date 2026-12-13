@@ -13,12 +13,23 @@ namespace SoftwareWorker.BYO.SDK.Acp
     {
         private int _nextId;
         private string? _sessionId;
+        private bool _stopping;
 
         /// <summary>
         /// True when the agent is part of BYO. Its errors are BYO's own messages, complete as written, so they are
         /// reported without the protocol details and sign-in advice that an external agent's errors need.
         /// </summary>
         public bool IsBuiltInAgent { get; init; }
+
+        /// <summary>
+        /// Measures the run from the session's updates. When the run goes over the meter's budget, the client sends
+        /// <c>session/cancel</c> once, declines the agent's permission requests, and keeps waiting for the agent to end
+        /// its turn, whose answer still carries its usage, for <see cref="StopGracePeriod"/> at most.
+        /// </summary>
+        public AgentRunMeter? Meter { get; init; }
+
+        /// <summary>How long an agent stopped for its budget has to end its turn before the client gives up on it.</summary>
+        public TimeSpan StopGracePeriod { get; init; } = TimeSpan.FromSeconds(10);
 
         public async Task<JsonElement> RequestAsync(string method, object parameters, CancellationToken cancellationToken)
         {
@@ -42,25 +53,41 @@ namespace SoftwareWorker.BYO.SDK.Acp
 
         private async Task<JsonElement> ReceiveResponseAsync(RequestId id, string method, CancellationToken cancellationToken)
         {
-            await foreach (var message in transport.MessageReader.ReadAllAsync(cancellationToken))
+            // Cancelled on its own when the agent does not end its turn in time after a budget stop.
+            using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            try
             {
-                switch (message)
+                await foreach (var message in transport.MessageReader.ReadAllAsync(reading.Token))
                 {
-                    case JsonRpcError error when error.Id == id:
-                        throw new InvalidOperationException(IsBuiltInAgent
-                            ? error.Error.Message
-                            : $"ACP {method} failed ({error.Error.Code}): {error.Error.Message}. If authentication is required, log in with the agent CLI first or supply --auth.");
-                    case JsonRpcResponse response when response.Id == id:
-                        return JsonSerializer.SerializeToElement(response.Result);
-                    case JsonRpcNotification notification when notification.Method == "session/update":
-                        HandleUpdate(JsonSerializer.SerializeToElement(notification.Params));
-                        break;
-                    case JsonRpcRequest request:
-                        await HandleRequestAsync(request, cancellationToken);
-                        break;
-                    case JsonRpcResponse or JsonRpcError:
-                        throw new InvalidDataException("The ACP agent returned an unexpected response ID.");
+                    switch (message)
+                    {
+                        case JsonRpcError error when error.Id == id:
+                            throw new InvalidOperationException(IsBuiltInAgent
+                                ? error.Error.Message
+                                : $"ACP {method} failed ({error.Error.Code}): {error.Error.Message}. If authentication is required, log in with the agent CLI first or supply --auth.");
+                        case JsonRpcResponse response when response.Id == id:
+                            return JsonSerializer.SerializeToElement(response.Result);
+                        case JsonRpcNotification notification when notification.Method == "session/update":
+                            HandleUpdate(JsonSerializer.SerializeToElement(notification.Params));
+                            if (!_stopping && Meter?.OverBudget is { } overBudget && _sessionId != null)
+                            {
+                                _stopping = true;
+                                reportActivity($"Stopping the agent: {overBudget}.");
+                                await CancelAsync(cancellationToken);
+                                reading.CancelAfter(StopGracePeriod);
+                            }
+                            break;
+                        case JsonRpcRequest request:
+                            await HandleRequestAsync(request, cancellationToken);
+                            break;
+                        case JsonRpcResponse or JsonRpcError:
+                            throw new InvalidDataException("The ACP agent returned an unexpected response ID.");
+                    }
                 }
+            }
+            catch (OperationCanceledException) when (_stopping && !cancellationToken.IsCancellationRequested)
+            {
+                throw new AgentBudgetExceededException($"BYO stopped the agent: {Meter!.OverBudget}. The agent did not end its turn within {StopGracePeriod.TotalSeconds:0} seconds, so its connection was closed.");
             }
 
             throw new EndOfStreamException($"The ACP agent disconnected while waiting for {method}. Check the agent's installation and authentication.");
@@ -88,6 +115,7 @@ namespace SoftwareWorker.BYO.SDK.Acp
             }
 
             var update = parameters.GetProperty("update");
+            Meter?.Observe(update);
             switch (update.GetProperty("sessionUpdate").GetString())
             {
                 case "agent_message_chunk":
@@ -124,6 +152,13 @@ namespace SoftwareWorker.BYO.SDK.Acp
                     Id = request.Id,
                     Error = new JsonRpcErrorDetail { Code = -32602, Message = "Unknown ACP session." }
                 }, cancellationToken);
+                return;
+            }
+
+            if (_stopping)
+            {
+                // The run is being stopped, so nothing more is allowed and nobody is asked.
+                await SendPermissionResponseAsync(request.Id, null, cancellationToken);
                 return;
             }
 

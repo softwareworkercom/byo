@@ -72,7 +72,7 @@ Typical flow:
 1. Make sure the tool's ACP command is installed and signed in; BYO does not install it. Claude Code and Codex need a separate adapter (`npm install -g @agentclientprotocol/claude-agent-acp` or `@agentclientprotocol/codex-acp`). `byo agents model list --tool <id>` checks that it starts. The `local` tool is built in and needs only a model downloaded with `byo agents model download --model <id>`. See the Runtimes table in docs/agents.md for every tool.
 2. Add any MCP servers the agent needs with `byo agents mcp add`, keeping credentials in secrets.
 3. Create the agent with `byo agents set`, or install a Hub-and-Spoke package with `byo agents set --path`.
-4. Put run options in settings under `System:Agents:<name>:` (`Directory`, `Model`, `Permissions`, `Timeout`, and `Prompt` or `PromptFile` as the default request for scheduled runs). List the models a tool offers with `byo agents model list --tool <id>`, and save one with `byo agents set --model`.
+4. Put run options in settings under `System:Agents:<name>:` (`Directory`, `Model`, `Permissions`, `Timeout`, `MaxTurns` and `MaxCostUsd` budgets, and `Prompt` or `PromptFile` as the default request for scheduled runs). Each run ends with a `Run:` line of the turns, tokens, cost and time it used. List the models a tool offers with `byo agents model list --tool <id>`, and save one with `byo agents set --model`.
 5. Ask it for a task with `byo run agent --bookmark "<bookmark>" --name <name> --task "<what to do>"`.
 
 ### Use a plugin when

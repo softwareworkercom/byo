@@ -2,6 +2,7 @@ using SoftwareWorker.BYO.CLI.Engine;
 using SoftwareWorker.BYO.CLI.Handlers.Agents;
 using SoftwareWorker.BYO.CLI.Handlers.Run;
 using SoftwareWorker.BYO.CLI.Shell;
+using SoftwareWorker.BYO.SDK.Acp;
 using SoftwareWorker.BYO.SDK.Model;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.Tests.Support;
@@ -248,6 +249,12 @@ public sealed class AgentCommandTests : IDisposable
     [InlineData("timeout-zero")]
     [InlineData("timeout-text")]
     [InlineData("timeout-overflow")]
+    [InlineData("max-turns-zero")]
+    [InlineData("max-turns-text")]
+    [InlineData("max-turns-fraction")]
+    [InlineData("max-cost-zero")]
+    [InlineData("max-cost-negative")]
+    [InlineData("max-cost-dollar-sign")]
     [InlineData("missing-file")]
     [InlineData("unknown-agent")]
     [InlineData("unknown-tool")]
@@ -275,6 +282,12 @@ public sealed class AgentCommandTests : IDisposable
             case "timeout-zero": SetDefault("Timeout", "0"); break;
             case "timeout-text": Set("reviewer", "Timeout", "forever"); break;
             case "timeout-overflow": Set("reviewer", "Timeout", "4294968"); break;
+            case "max-turns-zero": SetDefault("MaxTurns", "0"); break;
+            case "max-turns-text": Set("reviewer", "MaxTurns", "lots"); break;
+            case "max-turns-fraction": Set("reviewer", "MaxTurns", "2.5"); break;
+            case "max-cost-zero": Set("reviewer", "MaxCostUsd", "0"); break;
+            case "max-cost-negative": SetDefault("MaxCostUsd", "-1"); break;
+            case "max-cost-dollar-sign": Set("reviewer", "MaxCostUsd", "$5"); break;
             case "missing-file": Set("reviewer", "Prompt", " "); Set("reviewer", "PromptFile", Path.Combine(_storage.Root, "missing.md")); break;
             case "unknown-agent": handler.Name = "missing"; break;
             case "unknown-tool": Set("reviewer", "Tool", "windsurf"); break;
@@ -302,6 +315,25 @@ public sealed class AgentCommandTests : IDisposable
         Set("reviewer", "Timeout", " ");
         Assert.Contains("System:Agents:Timeout", (await Assert.ThrowsAsync<ArgumentException>(
             new RunAgentHandler { Name = "reviewer" }.ExecuteAsync)).Message);
+    }
+
+    [Fact]
+    public void Budget_ShouldReadMaxTurnsAndMaxCostUsdPerAgentThenSharedAndNameTheirKeys()
+    {
+        Assert.Equal(new AgentRunBudget(null, null, "System:Agents:reviewer:MaxTurns", "System:Agents:reviewer:MaxCostUsd"),
+            RunAgentHandler.ReadBudget(new RunAgentHandler.AgentRunSettings("reviewer")));
+
+        SetDefault("MaxTurns", "40");
+        Set("reviewer", "MaxCostUsd", " 2.50 ");
+        Assert.Equal(new AgentRunBudget(40, 2.5m, "System:Agents:MaxTurns", "System:Agents:reviewer:MaxCostUsd"),
+            RunAgentHandler.ReadBudget(new RunAgentHandler.AgentRunSettings("reviewer")));
+
+        Set("reviewer", "MaxTurns", "12");
+        SetDefault("MaxCostUsd", "free");
+        // The agent's own value wins, so a broken shared default only fails the agents that use it.
+        Assert.Equal(12, RunAgentHandler.ReadBudget(new RunAgentHandler.AgentRunSettings("reviewer")).MaxTurns);
+        Assert.Contains("'System:Agents:MaxCostUsd'", Assert.Throws<ArgumentException>(() =>
+            RunAgentHandler.ReadBudget(new RunAgentHandler.AgentRunSettings("other"))).Message);
     }
 
     [Fact]

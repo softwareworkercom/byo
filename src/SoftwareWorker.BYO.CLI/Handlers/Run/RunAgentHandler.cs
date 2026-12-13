@@ -1,5 +1,6 @@
 using SoftwareWorker.BYO.SDK;
 using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
+using SoftwareWorker.BYO.SDK.Acp;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Model;
 using SoftwareWorker.BYO.SDK.Services;
@@ -74,6 +75,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 throw new ArgumentException($"Setting '{settings.KeyOf("Timeout")}' must be a positive integer number of seconds, at most 4294967.");
             }
 
+            var budget = ReadBudget(settings);
             var agent = AgentService.Compose(selected.Name);
             var tool = settings.Get("Tool");
             var launcher = AgentService.ResolveRuntime(agent, tool);
@@ -87,11 +89,22 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 cancellation.Cancel();
             };
             Console.CancelKeyPress += cancelHandler;
+            var meter = new AgentRunMeter(budget);
+            var atLineStart = true;
+            var completed = false;
             try
             {
                 await AgentService.RunAsync(launcher, agent, prompt, settings.Get("Directory") ?? Environment.CurrentDirectory, settings.Get("Auth"),
-                    model, text => AnsiConsole.Write(new Text(text)), UserInterfaceService.ShowGrey,
-                    (request, token) => SelectPermissionAsync(request, permissions, token), cancellation.Token);
+                    model, text =>
+                    {
+                        AnsiConsole.Write(new Text(text));
+                        if (text.Length > 0)
+                        {
+                            atLineStart = text[^1] == '\n';
+                        }
+                    }, UserInterfaceService.ShowGrey,
+                    (request, token) => SelectPermissionAsync(request, permissions, token), cancellation.Token, meter);
+                completed = true;
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
@@ -100,6 +113,62 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             finally
             {
                 Console.CancelKeyPress -= cancelHandler;
+                meter.Stop();
+                if (!atLineStart)
+                {
+                    UserInterfaceService.WriteLine();
+                }
+
+                ShowMeter(meter, completed);
+            }
+        }
+
+        /// <summary>
+        /// The run's MaxTurns and MaxCostUsd settings, naming the keys they came from so messages about them say which
+        /// key to change.
+        /// </summary>
+        internal static AgentRunBudget ReadBudget(AgentRunSettings settings)
+        {
+            int? maxTurns = null;
+            if (settings.Get("MaxTurns") is { } turns)
+            {
+                maxTurns = int.TryParse(turns.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0
+                    ? value
+                    : throw new ArgumentException($"Setting '{settings.KeyOf("MaxTurns")}' must be a positive whole number of turns, such as 20.");
+            }
+
+            decimal? maxCost = null;
+            if (settings.Get("MaxCostUsd") is { } cost)
+            {
+                maxCost = decimal.TryParse(cost.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) && value > 0
+                    ? value
+                    : throw new ArgumentException($"Setting '{settings.KeyOf("MaxCostUsd")}' must be a positive amount of US dollars, such as 2.50.");
+            }
+
+            return new AgentRunBudget(maxTurns, maxCost, settings.KeyOf("MaxTurns"), settings.KeyOf("MaxCostUsd"));
+        }
+
+        /// <summary>
+        /// Shows what the run used, and warns about a budget the run went over without being stopped, because the
+        /// agent finished first, or that could not be checked because the agent does not report what it limits.
+        /// </summary>
+        private static void ShowMeter(AgentRunMeter meter, bool completed)
+        {
+            if (!meter.HasReadings && !completed)
+            {
+                // The run failed before the agent started work, so there is nothing to measure.
+                return;
+            }
+
+            UserInterfaceService.ShowInformation($"Run: {meter.Summarize()}");
+            if (completed && meter.OverBudget is { } overBudget)
+            {
+                UserInterfaceService.ShowWarning($"The run went over its budget: {overBudget}. The agent finished before BYO could stop it.");
+            }
+
+            foreach (var note in meter.GetUncheckedBudgets())
+            {
+                UserInterfaceService.ShowWarning(note);
             }
         }
 

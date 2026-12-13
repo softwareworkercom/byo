@@ -31,7 +31,7 @@ byo run agent    [--bookmark <path>] [--name <name>] [--task <request>] [--sched
 
 Any other `--key value` pair you pass is available as a `{{key}}` token; for an agent, that means in its `System:Agents:` settings. See [Token Replacement](token-replacement.md).
 
-An agent run takes its request from `--task`, and its default prompt, working directory, AI tool, model, authentication, permission policy, and timeout from the `System:Agents:` settings rather than from options. See [Run settings](agents.md#run-settings).
+An agent run takes its request from `--task`, and its default prompt, working directory, AI tool, model, authentication, permission policy, timeout, and turn and cost budgets from the `System:Agents:` settings rather than from options. See [Run settings](agents.md#run-settings). It ends with a line showing the turns, tokens, cost and time the run used; see [Run meter and budgets](agents.md#run-meter-and-budgets).
 
 ## Examples
 

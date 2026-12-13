@@ -70,11 +70,17 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="writeText">Receives the agent's message text as it streams.</param>
         /// <param name="reportActivity">Receives progress such as tool calls.</param>
         /// <param name="selectPermission">Answers an ACP permission request with an offered option ID, or null to cancel it.</param>
+        /// <param name="meter">
+        /// Measures the run from what the agent reports, and stops the agent when the run goes over the meter's budget.
+        /// A run that the agent ends on its own still succeeds when it went over; the meter says so.
+        /// </param>
         /// <exception cref="ArgumentException">The tool does not offer <paramref name="model"/>.</exception>
         /// <exception cref="NotSupportedException">A model is given but the tool does not let clients choose one.</exception>
+        /// <exception cref="AgentBudgetExceededException">The run went over its budget, so BYO stopped the agent before it finished.</exception>
         internal static async Task RunAsync(AgentTool launcher, ComposedAgent agent, string prompt, string directory, string? authMethod,
             string? model, Action<string> writeText, Action<string> reportActivity,
-            Func<JsonElement, CancellationToken, Task<string?>> selectPermission, CancellationToken cancellationToken)
+            Func<JsonElement, CancellationToken, Task<string?>> selectPermission, CancellationToken cancellationToken,
+            AgentRunMeter? meter = null)
         {
             ArgumentNullException.ThrowIfNull(launcher);
             ArgumentNullException.ThrowIfNull(agent);
@@ -82,7 +88,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             var servers = agent.McpServers;
             var packages = GetPackageDirectories(agent.Lineage);
             var promptBlocks = BuildPrompt(prompt, agent.Lineage);
-            await InSessionAsync(launcher, directory, authMethod, writeText, reportActivity, selectPermission,
+            await InSessionAsync(launcher, directory, authMethod, writeText, reportActivity, selectPermission, meter,
                 (initialized, workingDirectory) =>
                 {
                     var parameters = new JsonObject { ["mcpServers"] = BuildMcpServers(servers, initialized, workingDirectory) };
@@ -103,7 +109,13 @@ namespace SoftwareWorker.BYO.SDK.Services
 
                     reportActivity($"Loaded {servers.Count} BYO MCP server(s) and {packages.Count} agent package(s) for agent '{agent.Name}'.");
                     var result = await client.RequestAsync("session/prompt", new { sessionId, prompt = promptBlocks }, token);
+                    meter?.ObservePromptResult(result);
                     var stopReason = result.GetProperty("stopReason").GetString();
+                    if (stopReason != "end_turn" && meter?.OverBudget is { } overBudget)
+                    {
+                        throw new AgentBudgetExceededException($"BYO stopped the agent: {overBudget}.");
+                    }
+
                     if (stopReason != "end_turn")
                     {
                         throw new InvalidOperationException($"The ACP prompt stopped with reason '{stopReason}' instead of completing.");
@@ -120,7 +132,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             Action<string> reportActivity, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(launcher);
-            return InSessionAsync(launcher, directory, authMethod, _ => { }, reportActivity, (_, _) => Task.FromResult<string?>(null),
+            return InSessionAsync(launcher, directory, authMethod, _ => { }, reportActivity, (_, _) => Task.FromResult<string?>(null), null,
                 (_, _) => new JsonObject { ["mcpServers"] = new JsonArray() },
                 (_, _, session, _) => Task.FromResult(ReadModels(session).Models), cancellationToken);
         }
@@ -216,8 +228,8 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// </summary>
         private static async Task<T> InSessionAsync<T>(AgentTool launcher, string directory, string? authMethod,
             Action<string> writeText, Action<string> reportActivity, Func<JsonElement, CancellationToken, Task<string?>> selectPermission,
-            Func<JsonElement, string, JsonObject> sessionParameters, Func<AcpClient, string, JsonElement, CancellationToken, Task<T>> work,
-            CancellationToken cancellationToken)
+            AgentRunMeter? meter, Func<JsonElement, string, JsonObject> sessionParameters,
+            Func<AcpClient, string, JsonElement, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
         {
             directory = Path.GetFullPath(directory);
             if (!Directory.Exists(directory))
@@ -226,7 +238,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             }
 
             await using var transport = await ConnectAsync(launcher, directory, cancellationToken);
-            var client = new AcpClient(transport, writeText, reportActivity, selectPermission) { IsBuiltInAgent = launcher.IsBuiltIn };
+            var client = new AcpClient(transport, writeText, reportActivity, selectPermission) { IsBuiltInAgent = launcher.IsBuiltIn, Meter = meter };
             try
             {
                 var version = (Assembly.GetEntryAssembly() ?? typeof(AgentService).Assembly).GetName().Version;

@@ -1,4 +1,5 @@
 using SoftwareWorker.BYO.CLI.Engine;
+using SoftwareWorker.BYO.SDK.Acp;
 using SoftwareWorker.BYO.SDK.Model;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.Tests.Support;
@@ -117,6 +118,8 @@ public sealed class AgentProcessTests : IDisposable
         Assert.Contains("\"selectedModel\":\"fast-model\"", System.Text.RegularExpressions.Regex.Replace(agentOutput, @"\s+", string.Empty));
         Assert.Contains("Completed in", agentOutput);
         Assert.DoesNotContain("Failed after", agentOutput);
+        // The run output ends with what the agent reported: tokens with its answer, cost in its usage update.
+        Assert.Contains("Run: 1 turn · 1,500 tokens (1,000 in, 200 out, 300 cached) · $0.0123 · ", agentOutput);
         Assert.DoesNotContain(credential, agentOutput + console.SystemOutput);
     }
 
@@ -144,6 +147,16 @@ public sealed class AgentProcessTests : IDisposable
         using var cancelRun = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Run("wait-for-cancel", cancelRun.Token));
         Assert.Equal("cancelled", await File.ReadAllTextAsync(cancelledFile, timeout.Token));
+
+        // A cost budget stops an agent that reports more, and the agent ends its turn when asked to.
+        File.Delete(cancelledFile);
+        var meter = new AgentRunMeter(new AgentRunBudget(MaxCostUsd: 0.25m));
+        var overBudget = await Assert.ThrowsAsync<AgentBudgetExceededException>(() => AgentService.RunAsync(
+            AgentService.ResolveTool("copilot", "dotnet", [fixture, "spend"]), agent, "Prompt", _storage.Root, null, null,
+            text => output.Append(text), activity.Add, (_, _) => Task.FromResult<string?>(null), timeout.Token, meter));
+        Assert.Equal("BYO stopped the agent: the agent reported a cost of $0.50 and 'MaxCostUsd' allows $0.25.", overBudget.Message);
+        Assert.Equal("cancelled", await File.ReadAllTextAsync(cancelledFile, timeout.Token));
+        Assert.Equal(new AgentCost(0.5m, "USD"), meter.Cost);
     }
 
     [Fact]
@@ -259,6 +272,7 @@ public sealed class AgentProcessTests : IDisposable
                     continue;
                 }
                 Require(request.GetProperty("result").GetProperty("outcome").GetProperty("optionId").GetString() == "allow-once", "permission selection");
+                Usage(0.0123m);
                 Update(JsonSerializer.Serialize(new
                 {
                     authenticated, mcpVerified, unknownMethodRejected,
@@ -269,7 +283,7 @@ public sealed class AgentProcessTests : IDisposable
                     prompt
                 }) + "\n");
                 Update("Complete [literal].");
-                Reply(promptId, new { stopReason = "end_turn" });
+                Reply(promptId, new { stopReason = "end_turn", usage = new { totalTokens = 1500, inputTokens = 1000, outputTokens = 200, cachedReadTokens = 300 } });
                 continue;
             }
             var name = method.GetString();
@@ -381,6 +395,7 @@ public sealed class AgentProcessTests : IDisposable
                 case "session/prompt":
                     promptId = id.Clone();
                     if (role == "wait-for-cancel") break;
+                    if (role == "spend") { Usage(0.5m); break; }
                     if (role == "bad-stop") { Reply(id, new { stopReason = "max_tokens" }); break; }
                     prompt = request.GetProperty("params").GetProperty("prompt").Clone();
                     Console.WriteLine("""{"jsonrpc":"2.0","id":"unknown","method":"fs/read_text_file","params":{}}""");
@@ -403,6 +418,14 @@ public sealed class AgentProcessTests : IDisposable
             jsonrpc = "2.0", method = "session/update", @params = new
             {
                 sessionId = "test-session", update = new { sessionUpdate = "agent_message_chunk", content = new { type = "text", text } }
+            }
+        }));
+        // As Claude's adapter reports it: the context in use, the window, and the session's cost so far.
+        static void Usage(decimal amount) => Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            jsonrpc = "2.0", method = "session/update", @params = new
+            {
+                sessionId = "test-session", update = new { sessionUpdate = "usage_update", used = 1500, size = 200000, cost = new { amount, currency = "USD" } }
             }
         }));
         static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException("Fixture verification failed: " + message); }

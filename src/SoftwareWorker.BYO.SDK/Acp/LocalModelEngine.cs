@@ -71,7 +71,10 @@ namespace SoftwareWorker.BYO.SDK.Acp
         /// <summary>A request to call a tool, with its arguments as a JSON object.</summary>
         public sealed record ToolCall(string CallId, string Name, string Arguments) : LocalChatUpdate;
 
-        /// <summary>The end of the reply.</summary>
-        public sealed record Finished(LocalFinishReason Reason) : LocalChatUpdate;
+        /// <summary>The end of the reply, with the tokens it took when the engine counts them.</summary>
+        public sealed record Finished(LocalFinishReason Reason, LocalTokenUsage? Usage = null) : LocalChatUpdate;
     }
+
+    /// <summary>The tokens one reply took: the whole request the model read, and what it wrote, reasoning included.</summary>
+    internal sealed record LocalTokenUsage(long InputTokens, long OutputTokens);
 }

@@ -411,10 +411,12 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
                 }
 
                 FinishReason reason;
+                LocalTokenUsage? usage;
                 try
                 {
                     using var response = await stream.FinalResponse;
                     reason = response.FinishReason;
+                    usage = ReadUsage(response);
                 }
                 catch (FoundryLocalException exception)
                 {
@@ -427,7 +429,23 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
                     FinishReason.Length => LocalFinishReason.Length,
                     FinishReason.Error => throw new InvalidOperationException($"Model '{model}' stopped with an error. The log in '{Path.Combine(SystemConstants.STORAGE_LOCAL_DIRECTORY, "logs")}' has the reason."),
                     _ => LocalFinishReason.Stop
-                });
+                }, usage);
+            }
+
+            /// <summary>The tokens the reply took, or null when the runtime did not count them.</summary>
+            private static LocalTokenUsage? ReadUsage(Response response)
+            {
+                try
+                {
+                    return response.GetUsage() is { } usage && (usage.PromptTokens > 0 || usage.CompletionTokens > 0)
+                        ? new LocalTokenUsage(usage.PromptTokens, usage.CompletionTokens)
+                        : null;
+                }
+                catch (FoundryLocalException)
+                {
+                    // Only the run's meter depends on it.
+                    return null;
+                }
             }
 
             public async ValueTask DisposeAsync()
