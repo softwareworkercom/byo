@@ -26,6 +26,25 @@ public sealed class TerminalServiceTests
     }
 
     [Fact]
+    public void Run_ShouldNotShowAResolvedSecretInTheCommandLine_ButStillRunIt()
+    {
+        using var console = new ConsoleScope();
+        var secret = $"iris_{Guid.NewGuid():N}";
+        SecretRedactionService.Register(secret);
+        // The secret is only in a comment, so the command's own output cannot echo it back.
+        var command = OperatingSystem.IsWindows()
+            ? $"echo ran & rem {secret}"
+            : $"echo ran # {secret}";
+
+        var exitCode = TerminalService.Run(command, shell: LocalShell);
+
+        Assert.Equal(0, exitCode);
+        Assert.Contains("ran", console.Output);
+        Assert.DoesNotContain(secret, console.Output);
+        Assert.Contains($"i********{secret[^1]}", console.Output);
+    }
+
+    [Fact]
     public void Run_ShouldShowStandardError_AndReturnANonZeroExitCode()
     {
         using var console = new ConsoleScope();

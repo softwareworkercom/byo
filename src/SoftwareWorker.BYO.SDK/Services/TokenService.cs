@@ -24,11 +24,12 @@ namespace SoftwareWorker.BYO.SDK.Services
 
             foreach (var token in tokens)
             {
-                string? value = ResolveToken(token, obj, effectiveTokenOverrides);
+                string? value = ResolveToken(token, obj, effectiveTokenOverrides, out var isSecret);
                 if (value != null)
                 {
                     text = Regex.Replace(text, $@"\{{\{{{token}\}}\}}", value, RegexOptions.IgnoreCase);
-                    UserInterfaceService.ShowGrey($"Token {{{{{token}}}}} resolved with {value}");
+                    var displayValue = isSecret ? SecretRedactionService.MaskValue(value) : SecretRedactionService.Redact(value);
+                    UserInterfaceService.ShowGrey($"Token {{{{{token}}}}} resolved with {displayValue}");
                 }
             }
 
@@ -92,9 +93,10 @@ namespace SoftwareWorker.BYO.SDK.Services
 
             return overrides;
         }
-        private static string? ResolveToken(string token, object obj, IReadOnlyDictionary<string, string>? tokenOverrides)
+        private static string? ResolveToken(string token, object obj, IReadOnlyDictionary<string, string>? tokenOverrides, out bool isSecret)
         {
             string? value;
+            isSecret = false;
 
             if (TryResolveTokenFromOverrides(token, tokenOverrides, out value))
             {
@@ -106,7 +108,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                 return value;
             }
 
-            if (TryResolveTokenValueFromConfiguration(token, out value))
+            if (TryResolveTokenValueFromConfiguration(token, out value, out isSecret))
             {
                 return value;
             }
@@ -209,9 +211,10 @@ namespace SoftwareWorker.BYO.SDK.Services
             return true;
         }
 
-        private static bool TryResolveTokenValueFromConfiguration(string token, out string? value)
+        private static bool TryResolveTokenValueFromConfiguration(string token, out string? value, out bool isSecret)
         {
             value = null;
+            isSecret = false;
             var settings = SettingsService.GetList(token);
             var secrets = SecretsService.GetList(token);
 
@@ -228,15 +231,18 @@ namespace SoftwareWorker.BYO.SDK.Services
                 {
                     var selectedToken = UserInterfaceService.SelectSingleItem("token", allConfigurations.Keys.ToList());
                     value = allConfigurations[selectedToken];
+                    isSecret = secrets?.ContainsKey(selectedToken) == true;
                 }
                 else if (allConfigurations.Count == 1)
                 {
                     value = allConfigurations.Values.First();
+                    isSecret = secrets?.ContainsKey(allConfigurations.Keys.First()) == true;
                 }
             }
 
             if (string.IsNullOrEmpty(value))
             {
+                isSecret = false;
                 return false;
             }
 
@@ -244,6 +250,11 @@ namespace SoftwareWorker.BYO.SDK.Services
             {
                 var items = value.Split('|').Select(v => v.Trim()).ToList();
                 value = UserInterfaceService.SelectSingleItem("token", items);
+            }
+
+            if (isSecret)
+            {
+                SecretRedactionService.Register(value);
             }
 
             return true;

@@ -273,16 +273,16 @@ namespace SoftwareWorker.BYO.SDK.Services
 
         private static void AppendToLogFile(string command, string output, string error)
         {
-            var logEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Command: {command}{Environment.NewLine}";
+            var logEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Command: {SecretRedactionService.Redact(command)}{Environment.NewLine}";
 
             if (!string.IsNullOrWhiteSpace(output))
             {
-                logEntry += $"Output:{Environment.NewLine}{output}{Environment.NewLine}";
+                logEntry += $"Output:{Environment.NewLine}{SecretRedactionService.Redact(output)}{Environment.NewLine}";
             }
 
             if (!string.IsNullOrWhiteSpace(error))
             {
-                logEntry += $"Error:{Environment.NewLine}{error}{Environment.NewLine}";
+                logEntry += $"Error:{Environment.NewLine}{SecretRedactionService.Redact(error)}{Environment.NewLine}";
             }
 
             logEntry += new string('-', 80) + Environment.NewLine;
@@ -294,10 +294,10 @@ namespace SoftwareWorker.BYO.SDK.Services
 
         private static void DisplayCommandInformation(string command, string? directory)
         {
-            UserInterfaceService.ShowBlue($"Command: {command}");
+            UserInterfaceService.ShowBlue($"Command: {SecretRedactionService.Redact(command)}");
             if (!string.IsNullOrEmpty(directory))
             {
-                UserInterfaceService.ShowBlue($"Directory: {directory}");
+                UserInterfaceService.ShowBlue($"Directory: {SecretRedactionService.Redact(directory)}");
             }
             else
             {

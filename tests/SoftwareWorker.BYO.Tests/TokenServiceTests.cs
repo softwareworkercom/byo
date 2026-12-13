@@ -1,4 +1,5 @@
 using SoftwareWorker.BYO.SDK.Services;
+using SoftwareWorker.BYO.Tests.Support;
 using System.Globalization;
 using System.Text.Json;
 
@@ -372,6 +373,59 @@ public sealed class TokenServiceTests : IDisposable
         var result = TokenService.ResolveTokens($"Value={{{{{key}}}}}");
 
         Assert.Equal("Value=super-secret", result);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldNotShowTheValueOfASecretToken_ButStillSubstituteIt()
+    {
+        using var console = new ConsoleScope();
+        var key = NewKey("secret");
+        var secret = $"iris_{Guid.NewGuid():N}";
+        SecretsService.Update(key, secret);
+
+        var result = TokenService.ResolveTokens($"Value={{{{{key}}}}}");
+
+        Assert.Equal($"Value={secret}", result);
+        Assert.DoesNotContain(secret, console.Output);
+        Assert.Contains($"Token {{{{{key}}}}} resolved with i********{secret[^1]}", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldMaskAShortSecretToken_EvenThoughItIsTooShortToRedactElsewhere()
+    {
+        using var console = new ConsoleScope();
+        var key = NewKey("pin");
+        SecretsService.Update(key, "42");
+
+        var result = TokenService.ResolveTokens($"Pin={{{{{key}}}}}");
+
+        Assert.Equal("Pin=42", result);
+        Assert.Contains($"resolved with {SecretRedactionService.Mask}", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldStillShowTheValueOfANonSecretToken()
+    {
+        using var console = new ConsoleScope();
+        var key = NewKey("setting");
+        SettingsService.Update(key, "https://example.test");
+
+        TokenService.ResolveTokens($"Url={{{{{key}}}}}");
+
+        Assert.Contains($"Token {{{{{key}}}}} resolved with https://example.test", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldRedactTheSecretFromLaterOutput()
+    {
+        using var console = new ConsoleScope();
+        var key = NewKey("secret");
+        var secret = $"iris_{Guid.NewGuid():N}";
+        SecretsService.Update(key, secret);
+
+        var command = TokenService.ResolveTokens($"Read-Host '{{{{{key}}}}}'");
+
+        Assert.Equal($"Read-Host 'i********{secret[^1]}'", SecretRedactionService.Redact(command));
     }
 
     [Fact]
