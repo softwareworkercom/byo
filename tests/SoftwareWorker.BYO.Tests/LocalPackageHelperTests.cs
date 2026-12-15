@@ -62,6 +62,20 @@ public sealed class LocalPackageHelperTests : IDisposable
         Assert.False(await source.DownloadPackageAsync("BYO.Plugin.A", "1.0.0", Path.Combine(_feed, "no-dir", "x.nupkg"), TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task LocalFolderPackageSource_ShouldReportTheNupkgWriteTimeAsThePublishDate()
+    {
+        WriteNupkg("BYO.Plugin.A", "1.0.0");
+        var written = new DateTime(2026, 12, 10, 3, 15, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(Path.Combine(_feed, "BYO.Plugin.A.1.0.0.nupkg"), written);
+        var source = new LocalFolderPackageSource(null, _feed);
+        var missing = new LocalFolderPackageSource("missing", Path.Combine(_feed, "nope"));
+
+        Assert.Equal(new DateTimeOffset(written), await source.GetPublishedAsync("byo.plugin.a", "1.0.0", TestContext.Current.CancellationToken));
+        Assert.Null(await source.GetPublishedAsync("BYO.Plugin.A", "2.0.0", TestContext.Current.CancellationToken));
+        Assert.Null(await missing.GetPublishedAsync("BYO.Plugin.A", "1.0.0", TestContext.Current.CancellationToken));
+    }
+
     private void WriteNupkg(string packageId, string version, string? description = null)
     {
         var nuspec =

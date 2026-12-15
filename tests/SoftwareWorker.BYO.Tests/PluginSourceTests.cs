@@ -168,6 +168,36 @@ public class PluginSourceTests
         Assert.Equal(["softwareworkercom"], result.Packages.Single(package => package.Id == "BYO.Plugin.Weather").Owners);
     }
 
+    [Fact]
+    public async Task NuGetV3_ShouldReadThePublishDateFromTheRegistrationLeaf()
+    {
+        var source = new NuGetV3PackageSource("feed", ServiceIndexUrl, credential: null, CreateFeed());
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // The newest registration resource wins over the older one, which has a different date.
+        Assert.Equal(new DateTimeOffset(2026, 12, 10, 3, 15, 0, TimeSpan.Zero), await source.GetPublishedAsync("BYO.Plugin.Weather", "1.0.1", cancellationToken));
+
+        // Build metadata is not part of a registration URL, so a locally stamped version finds the same leaf.
+        Assert.Equal(new DateTimeOffset(2026, 12, 10, 3, 15, 0, TimeSpan.Zero), await source.GetPublishedAsync("BYO.Plugin.Weather", "1.0.1+g86648a459a", cancellationToken));
+
+        // NuGet.org reports 1900-01-01 for an unlisted package, and a version with no leaf has no date.
+        Assert.Null(await source.GetPublishedAsync("BYO.Plugin.Jira", "2.0.0", cancellationToken));
+        Assert.Null(await source.GetPublishedAsync("BYO.Plugin.Weather", "9.9.9", cancellationToken));
+    }
+
+    [Fact]
+    public async Task NuGetV3_ShouldGiveNoPublishDate_WhenTheFeedHasNoRegistrationsOrIsDown()
+    {
+        var withoutRegistrations = new NuGetV3PackageSource("feed", ServiceIndexUrl, credential: null, new FakeHttpHandler(new Dictionary<string, string>
+        {
+            [ServiceIndexUrl] = """{ "resources": [ { "@id": "https://feed.example.com/v3/flat", "@type": "PackageBaseAddress/3.0.0" } ] }"""
+        }));
+        var down = new NuGetV3PackageSource("down", "https://down.example.com/v3/index.json", credential: null, new FakeHttpHandler([]));
+
+        Assert.Null(await withoutRegistrations.GetPublishedAsync("BYO.Plugin.Weather", "1.0.1", TestContext.Current.CancellationToken));
+        Assert.Null(await down.GetPublishedAsync("BYO.Plugin.Weather", "1.0.1", TestContext.Current.CancellationToken));
+    }
+
     #endregion
 
     #region Resolution across sources
@@ -282,10 +312,15 @@ public class PluginSourceTests
               "version": "3.0.0",
               "resources": [
                 { "@id": "https://feed.example.com/v3/search", "@type": "SearchQueryService/3.5.0" },
-                { "@id": "https://feed.example.com/v3/flat", "@type": "PackageBaseAddress/3.0.0" }
+                { "@id": "https://feed.example.com/v3/flat", "@type": "PackageBaseAddress/3.0.0" },
+                { "@id": "https://feed.example.com/v3/registration-old/", "@type": "RegistrationsBaseUrl" },
+                { "@id": "https://feed.example.com/v3/registration/", "@type": "RegistrationsBaseUrl/3.6.0" }
               ]
             }
             """,
+        ["https://feed.example.com/v3/registration/byo.plugin.weather/1.0.1.json"] = """{ "published": "2026-12-10T03:15:00+00:00", "listed": true }""",
+        ["https://feed.example.com/v3/registration/byo.plugin.jira/2.0.0.json"] = """{ "published": "1900-01-01T00:00:00+00:00", "listed": false }""",
+        ["https://feed.example.com/v3/registration-old/byo.plugin.weather/1.0.1.json"] = """{ "published": "2001-01-01T00:00:00+00:00" }""",
         ["https://feed.example.com/v3/flat/byo.plugin.weather/index.json"] = """{ "versions": ["1.0.0", "1.1.0-beta", "1.0.1"] }""",
         ["https://feed.example.com/v3/flat/byo.plugin.weather/1.0.1/byo.plugin.weather.1.0.1.nupkg"] = "nupkg-bytes",
         ["https://feed.example.com/v3/search?q=BYO.Plugin.&prerelease=true&skip=0&take=100"] = """

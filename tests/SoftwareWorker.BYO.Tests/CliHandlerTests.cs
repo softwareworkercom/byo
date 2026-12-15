@@ -12,6 +12,7 @@ using SoftwareWorker.BYO.SDK.Model;
 using SoftwareWorker.BYO.SDK.Model.Enums;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.Tests.Support;
+using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
 
@@ -500,11 +501,15 @@ public sealed class CliHandlerTests : IDisposable
         WriteNupkg(feed, "BYO.Plugin.Weather", "1.0.0");
         WriteNupkg(feed, "BYO.Plugin.Weather", "1.1.0");
         WriteNupkg(feed, "Other.Package", "1.0.0");
+        var published = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(Path.Combine(feed, "BYO.Plugin.Weather.1.1.0.nupkg"), published);
         SettingsService.Update(SystemConstants.SYSTEM_PluginSources, JsonSerializer.Serialize(new[] { $"local={feed}" }));
         await new PluginListHandler().ExecuteAsync();
 
         Assert.Contains("BYO.Plugin.Weather", console.Output);
         Assert.Contains("1.1.0", console.Output);
+        Assert.Contains("Published", console.Output);
+        Assert.Contains(published.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), console.Output);
         Assert.DoesNotContain("Other.Package", console.Output);
         Assert.Contains("Total plugins: 1", console.Output);
     }

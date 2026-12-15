@@ -5,6 +5,7 @@ using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.CLI.Integrations.NuGet;
 using SoftwareWorker.BYO.CLI.Service;
 using Spectre.Console;
+using System.Globalization;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
 {
@@ -38,6 +39,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
                 .BorderColor(Color.Cyan)
                 .AddColumn("[bold]Package[/]")
                 .AddColumn("[bold]Latest[/]")
+                .AddColumn("[bold]Published[/]")
                 .AddColumn("[bold]Source[/]")
                 .AddColumn("[bold]Description[/]");
 
@@ -46,6 +48,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
                 table.AddRow(
                     Markup.Escape(plugin.Id),
                     Markup.Escape(plugin.Version),
+                    plugin.Published == null ? "[grey]-[/]" : plugin.Published.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     Markup.Escape(plugin.Source),
                     string.IsNullOrWhiteSpace(plugin.Description) ? "[grey]-[/]" : Markup.Escape(plugin.Description));
             }
@@ -56,7 +59,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
 
         private static async Task<List<ExtensionPackage>> GetPluginsAsync(IReadOnlyList<IPluginPackageSource> sources)
         {
-            var plugins = new List<ExtensionPackage>();
+            var found = new List<(IPluginPackageSource Source, PluginPackageInfo Package)>();
 
             foreach (var source in sources)
             {
@@ -68,12 +71,16 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
                     continue;
                 }
 
-                plugins.AddRange(result.Packages
+                found.AddRange(result.Packages
                     .Where(package => !IsNuGetOrg(source) || IsOwnedBySoftwareWorker(package.Owners))
-                    .Select(package => new ExtensionPackage(package.Id, package.Version, package.Description, source.Name)));
+                    .Select(package => (source, package)));
             }
 
-            return plugins
+            // Dates come from a request each, so they are asked for only after the owner filter and all at once.
+            var published = await Task.WhenAll(found.Select(entry => entry.Source.GetPublishedAsync(entry.Package.Id, entry.Package.Version)));
+
+            return found
+                .Select((entry, position) => new ExtensionPackage(entry.Package.Id, entry.Package.Version, entry.Package.Description, entry.Source.Name, published[position]))
                 .OrderBy(plugin => plugin.Id, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(plugin => plugin.Source, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -93,6 +100,6 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
             return owners.Any(owner => owner.Equals(NuGetOrgOwner, StringComparison.OrdinalIgnoreCase));
         }
 
-        private sealed record ExtensionPackage(string Id, string Version, string Description, string Source);
+        private sealed record ExtensionPackage(string Id, string Version, string Description, string Source, DateTimeOffset? Published);
     }
 }

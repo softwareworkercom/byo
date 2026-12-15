@@ -70,5 +70,21 @@ namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
 
             return Task.FromResult(new PackageSearchResult(packages));
         }
+
+        public Task<DateTimeOffset?> GetPublishedAsync(string packageId, string version, CancellationToken cancellationToken = default)
+        {
+            var package = LocalPackageHelper.GetPackages(Location, packageId)
+                .FirstOrDefault(candidate => candidate.Version.Equals(version, StringComparison.OrdinalIgnoreCase));
+
+            if (package == null)
+            {
+                return Task.FromResult<DateTimeOffset?>(null);
+            }
+
+            // A .nuspec has no publish date; the file's last write is when the package was packed or copied here.
+            // A file that vanished since the scan reads as 1601, which is not a date anyone published on.
+            var written = File.GetLastWriteTimeUtc(package.FilePath);
+            return Task.FromResult<DateTimeOffset?>(written.Year > 1900 ? new DateTimeOffset(written) : null);
+        }
     }
 }

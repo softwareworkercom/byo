@@ -32,6 +32,13 @@ namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
         /// Finds the latest version of each package whose id starts with <paramref name="packageIdPrefix"/>.
         /// </summary>
         Task<PackageSearchResult> SearchAsync(string packageIdPrefix, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// When one exact version was published: the feed's publish date, or for a folder the time the
+        /// <c>.nupkg</c> was last written. Null when the source does not say or cannot be asked, since
+        /// the date is only for display and must never fail a listing.
+        /// </summary>
+        Task<DateTimeOffset?> GetPublishedAsync(string packageId, string version, CancellationToken cancellationToken = default);
     }
 
     /// <summary>

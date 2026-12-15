@@ -81,7 +81,8 @@ byo plugins list
 
 - Searches every source for packages whose id starts with `BYO.Plugin.`
 - On NuGet.org, keeps only packages owned by `softwareworkercom`; other sources are listed in full
-- Displays package id, latest version, the source it was found in, and description
+- Displays package id, latest version, the date that version was published, the source it was found in, and description
+- For a NuGet feed the date is the feed's publish date for that version, in your local time zone; for a folder of `.nupkg` files it is when the file was last written. It shows `-` when the source does not say, such as for an unlisted package
 
 ## plugins install
 

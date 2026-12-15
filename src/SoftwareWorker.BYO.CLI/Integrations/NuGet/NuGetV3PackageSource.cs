@@ -25,9 +25,23 @@ namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
             "SearchQueryService"
         ];
 
+        private static readonly string[] PreferredRegistrationTypes =
+        [
+            "RegistrationsBaseUrl/3.6.0",
+            "RegistrationsBaseUrl/3.4.0",
+            "RegistrationsBaseUrl/Versioned",
+            "RegistrationsBaseUrl/3.0.0-rc",
+            "RegistrationsBaseUrl/3.0.0-beta",
+            "RegistrationsBaseUrl"
+        ];
+
         private static readonly TimeSpan RequestTimeout = TimeSpan.FromMinutes(2);
 
-        private static readonly HttpClient SharedHttpClient = new() { Timeout = RequestTimeout };
+        // The registration hives on NuGet.org ("-gz-") are stored gzipped, so responses must be decompressed.
+        private static readonly HttpClient SharedHttpClient = new(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
+        {
+            Timeout = RequestTimeout
+        };
 
         private readonly HttpClient _httpClient;
         private readonly NetworkCredential? _credential;
@@ -163,6 +177,48 @@ namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
             }
         }
 
+        /// <summary>
+        /// Reads the <c>published</c> date from the version's registration leaf, which is where NuGet V3 keeps it:
+        /// search results do not carry one. A feed without a registration resource, or a leaf that cannot be
+        /// read, gives null instead of an error.
+        /// </summary>
+        public async Task<DateTimeOffset?> GetPublishedAsync(string packageId, string version, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var index = await GetServiceIndexAsync(cancellationToken);
+                if (index.RegistrationsBase == null)
+                {
+                    return null;
+                }
+
+                var url = $"{index.RegistrationsBase}{packageId.ToLowerInvariant()}/{NuGetVersionHelper.Normalize(version)}.json";
+
+                using var response = await SendAsync(url, HttpCompletionOption.ResponseContentRead, cancellationToken);
+                if (!response.IsSuccessStatusCode)
+                {
+                    return null;
+                }
+
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+                using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+
+                if (!document.RootElement.TryGetProperty("published", out var value) ||
+                    value.ValueKind != JsonValueKind.String ||
+                    !value.TryGetDateTimeOffset(out var published))
+                {
+                    return null;
+                }
+
+                // NuGet.org reports 1900-01-01 for unlisted packages, which is not a date anyone published on.
+                return published.Year > 1900 ? published : null;
+            }
+            catch (Exception ex) when (IsFeedError(ex))
+            {
+                return null;
+            }
+        }
+
         private Task<ServiceIndex> GetServiceIndexAsync(CancellationToken cancellationToken)
         {
             // The index is read once per source and shared by every lookup. A failure is not kept,
@@ -192,6 +248,7 @@ namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
 
             string? packageBaseAddress = null;
             var searchServices = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var registrationServices = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var resource in resources.EnumerateArray())
             {
@@ -211,6 +268,10 @@ namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
                 {
                     searchServices.TryAdd(type, id);
                 }
+                else if (type.StartsWith("RegistrationsBaseUrl", StringComparison.OrdinalIgnoreCase))
+                {
+                    registrationServices.TryAdd(type, id);
+                }
             }
 
             if (packageBaseAddress == null)
@@ -223,7 +284,15 @@ namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
                 .FirstOrDefault(id => id != null)
                 ?? searchServices.Values.FirstOrDefault();
 
-            return new ServiceIndex(EnsureTrailingSlash(packageBaseAddress), searchService?.TrimEnd('/'));
+            var registrationsBase = PreferredRegistrationTypes
+                .Select(type => registrationServices.GetValueOrDefault(type))
+                .FirstOrDefault(id => id != null)
+                ?? registrationServices.Values.FirstOrDefault();
+
+            return new ServiceIndex(
+                EnsureTrailingSlash(packageBaseAddress),
+                searchService?.TrimEnd('/'),
+                registrationsBase == null ? null : EnsureTrailingSlash(registrationsBase));
         }
 
         private async Task<HttpResponseMessage> SendAsync(string url, HttpCompletionOption completionOption, CancellationToken cancellationToken)
@@ -288,6 +357,6 @@ namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
             return url.EndsWith('/') ? url : url + "/";
         }
 
-        private sealed record ServiceIndex(string PackageBaseAddress, string? SearchQueryService);
+        private sealed record ServiceIndex(string PackageBaseAddress, string? SearchQueryService, string? RegistrationsBase);
     }
 }
