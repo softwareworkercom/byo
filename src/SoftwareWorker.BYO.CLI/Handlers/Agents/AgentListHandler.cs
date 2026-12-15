@@ -93,7 +93,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
         {
             if (runtime == null)
             {
-                return inherits ? "inherited" : "none (set System:Agents:<name>:Tool)";
+                return inherits ? "inherited" : "none (runs name the tool with --tool)";
             }
 
             var arguments = runtime.Args is { Count: > 0 } args ? " " + string.Join(' ', args) : string.Empty;

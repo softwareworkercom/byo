@@ -82,7 +82,7 @@ public sealed class AgentServiceRunTests : IDisposable
         var replaced = AgentService.ResolveRuntime(AgentService.Compose("tuned"), "gemini");
         Assert.Equal("gemini", replaced.Command);
         Assert.Equal(["--acp"], replaced.Arguments);
-        Assert.Contains("System:Agents:portable:Tool", Assert.Throws<ArgumentException>(() => AgentService.ResolveRuntime(AgentService.Compose("portable"))).Message);
+        Assert.Contains("'portable' does not define a runtime", Assert.Throws<ArgumentException>(() => AgentService.ResolveRuntime(AgentService.Compose("portable"))).Message);
         Assert.Equal("codex-acp", AgentService.ResolveRuntime(AgentService.Compose("portable"), "codex").Command);
     }
 

@@ -65,7 +65,7 @@ byo agents mcp add --name github --type http --url https://api.githubcopilot.com
 byo agents model list --tool claude
 byo agents set --path ".github/agents/code-reviewer-agent" --bookmark "Review" --tool claude --model sonnet --mcpservers github
 byo agents list
-byo run agent --bookmark "Review" --name code-reviewer-agent --task "Review the current branch."
+byo run agent --name code-reviewer-agent --tool claude --model sonnet --task "Review the current branch."
 ```
 
 See also: [AI Agents](agents.md), [MCP](mcp.md), and [run](run.md).

@@ -5,29 +5,32 @@ namespace SoftwareWorker.BYO.SDK.Services
 {
     public static class ExportService
     {
+        private const string DefaultFileName = "export.json";
+
+        /// <summary>
+        /// Writes the tables to a JSON file in the current directory. <paramref name="fileName"/> is used as given,
+        /// extension included: no extension is added, so pass "customers.json" to get a .json file.
+        /// Without a name, the file is "export.json". The timestamp goes before the extension.
+        /// </summary>
         public static Task<string?> ExportFile(IReadOnlyList<DataTable> dataTables, string fileName, bool includeTimestamp = true)
         {
-            var path = Directory.GetCurrentDirectory();
-            var filename = string.IsNullOrWhiteSpace(fileName) ? "export" : fileName;
-            if (includeTimestamp)
-            {
-                filename = GetTimestampedFileName(filename);
-            }
-            var fullPath = Path.Combine(path, $"{filename}.json");
-
             if (dataTables.Count == 0)
             {
                 throw new InvalidOperationException("No DataTables were added to ExportSource. Add at least one DataTable before using --export.");
             }
 
-            ExportAsJsonFile(dataTables, path, filename);
+            var filePath = Path.Combine(Directory.GetCurrentDirectory(), string.IsNullOrWhiteSpace(fileName) ? DefaultFileName : fileName);
+            if (includeTimestamp)
+            {
+                filePath = GetTimestampedFilePath(filePath);
+            }
 
-            return Task.FromResult<string?>(fullPath);
+            ExportAsJsonFile(dataTables, filePath);
+
+            return Task.FromResult<string?>(filePath);
         }
-        private static void ExportAsJsonFile(IReadOnlyList<DataTable> dataTables, string rootPath, string fileName)
+        private static void ExportAsJsonFile(IReadOnlyList<DataTable> dataTables, string filePath)
         {
-            var filePath = Path.Combine(rootPath, $"{fileName}.json");
-
             var jsonOptions = new JsonSerializerOptions
             {
                 WriteIndented = true,
@@ -87,10 +90,11 @@ namespace SoftwareWorker.BYO.SDK.Services
             return string.IsNullOrWhiteSpace(dataTable.TableName) ? $"Table{index}" : dataTable.TableName;
         }
 
-        private static string GetTimestampedFileName(string fileName)
+        private static string GetTimestampedFilePath(string filePath)
         {
             var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
-            return $"{fileName}_{timestamp}";
+            var fileName = $"{Path.GetFileNameWithoutExtension(filePath)}_{timestamp}{Path.GetExtension(filePath)}";
+            return Path.Combine(Path.GetDirectoryName(filePath)!, fileName);
         }
     }
 }

@@ -71,11 +71,13 @@ public sealed class ExportServiceTests
     }
 
     [Theory]
-    [InlineData("customers", true)]
-    [InlineData("customers", false)]
-    [InlineData(" ", true)]
-    [InlineData(" ", false)]
-    public async Task ExportFile_ShouldIncludeTimestamp_OnlyWhenEnabled(string fileName, bool includeTimestamp)
+    [InlineData("customers.json", false, "^customers\\.json$")]
+    [InlineData("customers.json", true, "^customers_[0-9]{14}\\.json$")]
+    [InlineData("customers", false, "^customers$")]
+    [InlineData("customers", true, "^customers_[0-9]{14}$")]
+    [InlineData(" ", false, "^export\\.json$")]
+    [InlineData(" ", true, "^export_[0-9]{14}\\.json$")]
+    public async Task ExportFile_ShouldUseTheFileNameAsGiven_AndPutTheTimestampBeforeTheExtension(string fileName, bool includeTimestamp, string expectedFileName)
     {
         using var console = new ConsoleScope();
         var originalDirectory = Directory.GetCurrentDirectory();
@@ -88,20 +90,13 @@ public sealed class ExportServiceTests
             var table = new DataTable("Customers");
             table.Columns.Add("Id", typeof(int));
             table.Rows.Add(1);
-            var expectedName = string.IsNullOrWhiteSpace(fileName) ? "export" : fileName;
 
             var path = await ExportService.ExportFile([table], fileName, includeTimestamp);
 
             Assert.NotNull(path);
             Assert.Equal(resolvedDirectory, Path.GetDirectoryName(path));
-            if (includeTimestamp)
-            {
-                Assert.Matches($"^{expectedName}_[0-9]{{14}}\\.json$", Path.GetFileName(path));
-            }
-            else
-            {
-                Assert.Equal($"{expectedName}.json", Path.GetFileName(path));
-            }
+            Assert.Matches(expectedFileName, Path.GetFileName(path));
+            Assert.Single(Directory.GetFiles(resolvedDirectory));
             Assert.True(File.Exists(path));
             using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
             Assert.Equal(1, document.RootElement.GetProperty("tables")[0].GetProperty("data")[0].GetProperty("Id").GetInt32());

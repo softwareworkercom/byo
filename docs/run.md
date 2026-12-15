@@ -14,7 +14,7 @@ Execute saved commands, workflows, or AI agents interactively or directly.
 ```bash
 byo run command  [--bookmark <path>] [--name <name>] [--schedule <interval>] [--async]
 byo run workflow [--bookmark <path>] [--name <name>] [--schedule <interval>] [--async]
-byo run agent    [--bookmark <path>] [--name <name>] [--task <request>] [--schedule <interval>] [--async]
+byo run agent    --tool <id> --model <id> [--name <name>] [--task <request>] [--schedule <interval>] [--async]
 ```
 
 `run` is a group: what you run is the subcommand, not an option. This replaces the earlier `byo run --target <command|workflow|agent>`, which no longer parses.
@@ -23,15 +23,17 @@ byo run agent    [--bookmark <path>] [--name <name>] [--task <request>] [--sched
 
 | Option | Applies to | Description |
 |--------|------------|-------------|
-| `--bookmark` | All three | Bookmark hierarchy path to locate the command, workflow, or agent |
+| `--bookmark` | `command`, `workflow` | Bookmark hierarchy path to locate the command or workflow. Agent names are unique, so `run agent` finds an agent by `--name` alone |
 | `--name` | All three | Name of the command, workflow, or agent to run. If omitted, an interactive session browses the bookmarks and prompts |
 | `--task` | `agent` | What to ask the agent to do in this run. Defaults to the agent's `Prompt` or `PromptFile` setting. See [Asking for a task](agents.md#asking-for-a-task) |
+| `--tool` | `agent` | Required. AI tool ID that runs the agent, such as `claude` or `copilot`. See [Runtimes](agents.md#runtimes) |
+| `--model` | `agent` | Required. Model ID the tool selects for the run, or `default` for the tool's own. See [Models](agents.md#models) |
 | `--schedule` | All three | Repeat on a schedule. Accepts `hh:mm:ss` or short forms like `30s`, `5m`, `1h`, `1d`, `1w`, `1mo`. See [schedule](schedule.md) |
 | `--async` | All three | Run in the background and return immediately. See [async](async.md) |
 
 Any other `--key value` pair you pass is available as a `{{key}}` token; for an agent, that means in its `System:Agents:` settings. See [Token Replacement](token-replacement.md).
 
-An agent run takes its request from `--task`, and its default prompt, working directory, AI tool, model, authentication, permission policy, timeout, and turn and cost budgets from the `System:Agents:` settings rather than from options. See [Run settings](agents.md#run-settings). It ends with a line showing the turns, tokens, cost and time the run used; see [Run meter and budgets](agents.md#run-meter-and-budgets).
+An agent run takes its request from `--task`, its AI tool and model from the required `--tool` and `--model`, and its default prompt, working directory, authentication, permission policy, timeout, and turn and cost budgets from the `System:Agents:` settings. See [Run settings](agents.md#run-settings). It ends with a line showing the turns, tokens, cost and time the run used; see [Run meter and budgets](agents.md#run-meter-and-budgets).
 
 ## Examples
 
@@ -49,7 +51,7 @@ byo run command --name "Deploy API" --bookmark "DevOps/Production"
 byo run workflow --name "API Smoke Test" --bookmark "Examples/GettingStarted"
 
 # Run an AI agent
-byo run agent --bookmark "Release" --name release-reviewer --task "Review the 2.4 release branch."
+byo run agent --name release-reviewer --tool claude --model sonnet --task "Review the 2.4 release branch."
 ```
 
 ## Behavior

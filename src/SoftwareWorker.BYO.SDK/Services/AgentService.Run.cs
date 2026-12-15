@@ -55,7 +55,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             }
 
             var runtime = agent.Runtime
-                ?? throw new ArgumentException($"Agent '{agent.Name}' does not define a runtime. Set 'System:Agents:{agent.Name}:Tool' (or 'System:Agents:Tool') to an AI tool ID, such as claude or copilot.");
+                ?? throw new ArgumentException($"Agent '{agent.Name}' does not define a runtime. Name an AI tool ID, such as claude or copilot, instead.");
             var arguments = runtime.Args?.ToArray();
             return runtime.Tool != null
                 ? ResolveTool(runtime.Tool, runtime.Command, arguments)
@@ -116,16 +116,20 @@ namespace SoftwareWorker.BYO.SDK.Services
                     var result = await client.RequestAsync("session/prompt", new { sessionId, prompt = promptBlocks }, token);
                     meter?.ObservePromptResult(result);
                     var stopReason = result.GetProperty("stopReason").GetString();
-                    if (stopReason != "end_turn" && meter?.OverBudget is { } overBudget)
+                    if (stopReason == "end_turn")
+                    {
+                        // Finished, even when the run was cancelled while the answer was on its way.
+                        return true;
+                    }
+
+                    if (meter?.OverBudget is { } overBudget)
                     {
                         throw new AgentBudgetExceededException($"BYO stopped the agent: {overBudget}.");
                     }
 
-                    if (stopReason != "end_turn")
-                    {
-                        throw new InvalidOperationException($"The ACP prompt stopped with reason '{stopReason}' instead of completing.");
-                    }
-                    return true;
+                    // The agent ended its turn because the run was cancelled and the client asked it to stop.
+                    token.ThrowIfCancellationRequested();
+                    throw new InvalidOperationException($"The ACP prompt stopped with reason '{stopReason}' instead of completing.");
                 }, cancellationToken);
         }
 
@@ -229,7 +233,8 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <summary>
         /// Starts the launcher, initializes ACP, authenticates when asked, opens a session with the parameters
         /// <paramref name="sessionParameters"/> builds, and runs <paramref name="work"/> in it. Cancellation sends
-        /// <c>session/cancel</c> before the transport closes and the agent process stops.
+        /// <c>session/cancel</c> before the transport closes and the agent process stops; while a request is waiting
+        /// in the session, the client first gives the agent its grace period to end its turn.
         /// </summary>
         private static async Task<T> InSessionAsync<T>(AgentTool launcher, string directory, string? authMethod,
             Action<string> writeText, Action<string> reportActivity, Func<JsonElement, CancellationToken, Task<string?>> selectPermission,

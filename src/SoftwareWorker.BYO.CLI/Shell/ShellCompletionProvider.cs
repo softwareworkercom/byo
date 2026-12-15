@@ -159,7 +159,10 @@ namespace SoftwareWorker.BYO.CLI.Shell
 
             // The kind of item the command works on: the last word of "run <kind>", and the kind named by "<kind>s set".
             var target = isRun ? commandPath[2] : isCommandSet ? "command" : isWorkflowSet ? "workflow" : "agent";
-            var bookmark = GetOptionValue(precedingTokens, "--bookmark");
+            var isAgent = string.Equals(target, "agent", StringComparison.OrdinalIgnoreCase);
+
+            // Agents are found by name alone, so only 'agents set' takes a bookmark for them.
+            var bookmark = isAgent && isRun ? null : GetOptionValue(precedingTokens, "--bookmark");
             IEnumerable<ShellCompletionItem> Complete(IEnumerable<string> values) => values
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
@@ -181,7 +184,7 @@ namespace SoftwareWorker.BYO.CLI.Shell
                 {
                     bookmarks.AddRange(WorkflowService.GetList().Select(workflow => workflow.Bookmark ?? string.Empty));
                 }
-                if (string.Equals(target, "agent", StringComparison.OrdinalIgnoreCase))
+                if (isAgent && isAgentSet)
                 {
                     bookmarks.AddRange(GetAgentsForCompletion().Select(agent => agent.Bookmark ?? string.Empty));
                 }
@@ -193,15 +196,20 @@ namespace SoftwareWorker.BYO.CLI.Shell
                 }));
             }
 
+            if (isAgent && string.Equals(state.PendingOption.Name, "--tool", StringComparison.Ordinal))
+            {
+                return Complete(AgentService.GetTools().Select(tool => tool.Id));
+            }
+
             if (!string.Equals(state.PendingOption.Name, "--name", StringComparison.Ordinal))
             {
                 return null;
             }
 
             var normalizedBookmark = FolderNavigationService.NormalizePath(bookmark);
-            if (string.Equals(target, "agent", StringComparison.OrdinalIgnoreCase))
+            if (isAgent)
             {
-                // Agent names are unique, so every agent is offered until a bookmark narrows the list.
+                // Agent names are unique, so every agent is offered until a bookmark given to 'agents set' narrows the list.
                 return Complete(GetAgentsForCompletion()
                     .Where(agent => bookmark == null || string.Equals(
                         FolderNavigationService.NormalizePath(agent.Bookmark),

@@ -11,9 +11,14 @@ namespace SoftwareWorker.BYO.SDK.Acp
         Action<string> reportActivity,
         Func<JsonElement, CancellationToken, Task<string?>> selectPermission)
     {
+        /// <summary>The longest tool call title shown on its progress line.</summary>
+        private const int MaxToolTitleLength = 200;
+
+        private readonly Dictionary<string, ToolCall> _toolCalls = new(StringComparer.Ordinal);
         private int _nextId;
         private string? _sessionId;
         private bool _stopping;
+        private bool _cancelSent;
 
         /// <summary>
         /// True when the agent is part of BYO. Its errors are BYO's own messages, complete as written, so they are
@@ -22,13 +27,18 @@ namespace SoftwareWorker.BYO.SDK.Acp
         public bool IsBuiltInAgent { get; init; }
 
         /// <summary>
-        /// Measures the run from the session's updates. When the run goes over the meter's budget, the client sends
-        /// <c>session/cancel</c> once, declines the agent's permission requests, and keeps waiting for the agent to end
-        /// its turn, whose answer still carries its usage, for <see cref="StopGracePeriod"/> at most.
+        /// Measures the run from the session's updates. When the run goes over the meter's budget, the client stops the
+        /// agent the way it does when the run is cancelled; see <see cref="StopGracePeriod"/>.
         /// </summary>
         public AgentRunMeter? Meter { get; init; }
 
-        /// <summary>How long an agent stopped for its budget has to end its turn before the client gives up on it.</summary>
+        /// <summary>
+        /// How long an agent that was asked to stop has to end its turn before the client gives up on it. The run is
+        /// stopped when it goes over the <see cref="Meter"/>'s budget, or when the caller cancels it once a session is
+        /// open (Ctrl+C or the run's timeout): the client sends <c>session/cancel</c> once, declines the agent's
+        /// permission requests, and keeps reading until the agent ends its turn, whose answer still carries its usage,
+        /// rather than closing the connection on an agent that is still working.
+        /// </summary>
         public TimeSpan StopGracePeriod { get; init; } = TimeSpan.FromSeconds(10);
 
         public async Task<JsonElement> RequestAsync(string method, object parameters, CancellationToken cancellationToken)
@@ -53,44 +63,86 @@ namespace SoftwareWorker.BYO.SDK.Acp
 
         private async Task<JsonElement> ReceiveResponseAsync(RequestId id, string method, CancellationToken cancellationToken)
         {
-            // Cancelled on its own when the agent does not end its turn in time after a budget stop.
-            using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            try
+            // Reads follow the caller's token until the agent is asked to stop, and the grace period from then on, so
+            // that the answer ending the agent's turn can still arrive after the caller has cancelled.
+            using var grace = new CancellationTokenSource();
+            var reading = cancellationToken;
+            var stoppedForBudget = false;
+            while (true)
             {
-                await foreach (var message in transport.MessageReader.ReadAllAsync(reading.Token))
+                try
                 {
-                    switch (message)
+                    if (!await transport.MessageReader.WaitToReadAsync(reading))
                     {
-                        case JsonRpcError error when error.Id == id:
-                            throw new InvalidOperationException(IsBuiltInAgent
-                                ? error.Error.Message
-                                : $"ACP {method} failed ({error.Error.Code}): {error.Error.Message}. If authentication is required, log in with the agent CLI first or supply --auth.");
-                        case JsonRpcResponse response when response.Id == id:
-                            return JsonSerializer.SerializeToElement(response.Result);
-                        case JsonRpcNotification notification when notification.Method == "session/update":
-                            HandleUpdate(JsonSerializer.SerializeToElement(notification.Params));
-                            if (!_stopping && Meter?.OverBudget is { } overBudget && _sessionId != null)
-                            {
-                                _stopping = true;
-                                reportActivity($"Stopping the agent: {overBudget}.");
-                                await CancelAsync(cancellationToken);
-                                reading.CancelAfter(StopGracePeriod);
-                            }
-                            break;
-                        case JsonRpcRequest request:
-                            await HandleRequestAsync(request, cancellationToken);
-                            break;
-                        case JsonRpcResponse or JsonRpcError:
-                            throw new InvalidDataException("The ACP agent returned an unexpected response ID.");
+                        break;
+                    }
+
+                    while (transport.MessageReader.TryRead(out var message))
+                    {
+                        switch (message)
+                        {
+                            case JsonRpcError error when error.Id == id:
+                                throw new InvalidOperationException(IsBuiltInAgent
+                                    ? error.Error.Message
+                                    : $"ACP {method} failed ({error.Error.Code}): {error.Error.Message}. If authentication is required, log in with the agent CLI first or supply --auth.");
+                            case JsonRpcResponse response when response.Id == id:
+                                return JsonSerializer.SerializeToElement(response.Result);
+                            case JsonRpcNotification notification when notification.Method == "session/update":
+                                HandleUpdate(JsonSerializer.SerializeToElement(notification.Params));
+                                if (!_stopping && Meter?.OverBudget is { } overBudget && _sessionId != null)
+                                {
+                                    stoppedForBudget = true;
+                                    await StopAsync($"Stopping the agent: {overBudget}.", grace);
+                                    reading = grace.Token;
+                                }
+                                break;
+                            case JsonRpcRequest request:
+                                await HandleRequestAsync(request, _stopping ? grace.Token : cancellationToken);
+                                break;
+                            case JsonRpcResponse or JsonRpcError:
+                                throw new InvalidDataException("The ACP agent returned an unexpected response ID.");
+                        }
                     }
                 }
-            }
-            catch (OperationCanceledException) when (_stopping && !cancellationToken.IsCancellationRequested)
-            {
-                throw new AgentBudgetExceededException($"BYO stopped the agent: {Meter!.OverBudget}. The agent did not end its turn within {StopGracePeriod.TotalSeconds:0} seconds, so its connection was closed.");
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && !_stopping && _sessionId != null)
+                {
+                    // Ctrl+C or the run's timeout. Closing the connection now would cut the agent off mid-turn, losing
+                    // its usage and leaving it to report its own cancellation as an error.
+                    await StopAsync("Stopping the agent: the run was cancelled or timed out.", grace);
+                    reading = grace.Token;
+                }
+                catch (OperationCanceledException) when (_stopping && grace.IsCancellationRequested)
+                {
+                    if (!stoppedForBudget)
+                    {
+                        throw new OperationCanceledException("The agent did not end its turn after it was asked to stop, so its connection was closed.", cancellationToken);
+                    }
+
+                    throw new AgentBudgetExceededException($"BYO stopped the agent: {Meter!.OverBudget}. The agent did not end its turn within {StopGracePeriod.TotalSeconds:0} seconds, so its connection was closed.");
+                }
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             throw new EndOfStreamException($"The ACP agent disconnected while waiting for {method}. Check the agent's installation and authentication.");
+        }
+
+        /// <summary>
+        /// Asks the agent to end its turn: sends <c>session/cancel</c> and starts the <see cref="StopGracePeriod"/>.
+        /// Failing to send it only shortens the wait, which then ends when the agent disconnects.
+        /// </summary>
+        private async Task StopAsync(string reason, CancellationTokenSource grace)
+        {
+            _stopping = true;
+            reportActivity(reason);
+            grace.CancelAfter(StopGracePeriod);
+            try
+            {
+                await CancelAsync(grace.Token);
+            }
+            catch (Exception exception) when (exception is OperationCanceledException or IOException or InvalidOperationException)
+            {
+                reportActivity("The agent could not be asked to stop; waiting for it to disconnect.");
+            }
         }
 
         public void SetSession(string sessionId)
@@ -99,13 +151,21 @@ namespace SoftwareWorker.BYO.SDK.Acp
             _sessionId = sessionId;
         }
 
-        public Task CancelAsync(CancellationToken cancellationToken) => _sessionId == null
-            ? Task.CompletedTask
-            : transport.SendMessageAsync(new JsonRpcNotification
+        /// <summary>Sends <c>session/cancel</c> for the open session, at most once; without a session it sends nothing.</summary>
+        public async Task CancelAsync(CancellationToken cancellationToken)
+        {
+            if (_sessionId == null || _cancelSent)
+            {
+                return;
+            }
+
+            await transport.SendMessageAsync(new JsonRpcNotification
             {
                 Method = "session/cancel",
                 Params = JsonSerializer.SerializeToNode(new { sessionId = _sessionId })
             }, cancellationToken);
+            _cancelSent = true;
+        }
 
         private void HandleUpdate(JsonElement parameters)
         {
@@ -127,8 +187,82 @@ namespace SoftwareWorker.BYO.SDK.Acp
                     break;
                 case "tool_call":
                 case "tool_call_update":
-                    reportActivity($"Tool {update.GetProperty("toolCallId").GetString()}: {update.GetRawText()}");
+                    ReportToolCall(update);
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Reports a tool call on one line once its input is known, and again if it fails, instead of every update the
+        /// agent sends about it. Agents that stream a call's input announce the call with an empty <c>rawInput</c> and
+        /// fill it in later, as Claude Code's adapter does, so such a call is shown when its input arrives, or at the
+        /// latest when it starts running or ends.
+        /// </summary>
+        private void ReportToolCall(JsonElement update)
+        {
+            if (GetString(update, "toolCallId") is not { } id)
+            {
+                return;
+            }
+
+            if (!_toolCalls.TryGetValue(id, out var call))
+            {
+                call = new ToolCall(id);
+                _toolCalls[id] = call;
+            }
+
+            if (GetString(update, "title") is { } title && !string.IsNullOrWhiteSpace(title))
+            {
+                call.Title = title;
+            }
+
+            call.Kind = GetString(update, "kind") ?? call.Kind;
+            var status = GetString(update, "status");
+            if (status == "failed")
+            {
+                if (!call.Failed)
+                {
+                    call.Failed = call.Shown = true;
+                    reportActivity($"Tool failed: {call.Describe(MaxToolTitleLength)}");
+                }
+                return;
+            }
+
+            var hasInput = update.TryGetProperty("rawInput", out var input)
+                ? HasValue(input)
+                : update.GetProperty("sessionUpdate").GetString() == "tool_call";
+            if (!call.Shown && (hasInput || status is "in_progress" or "completed"))
+            {
+                call.Shown = true;
+                reportActivity($"Tool: {call.Describe(MaxToolTitleLength)}");
+            }
+        }
+
+        private static bool HasValue(JsonElement value) => value.ValueKind switch
+        {
+            JsonValueKind.Object => value.EnumerateObject().Any(),
+            JsonValueKind.Array => value.GetArrayLength() > 0,
+            JsonValueKind.String => !string.IsNullOrWhiteSpace(value.GetString()),
+            JsonValueKind.Null or JsonValueKind.Undefined => false,
+            _ => true
+        };
+
+        private static string? GetString(JsonElement element, string property) =>
+            element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+        /// <summary>What the client has shown of one tool call.</summary>
+        private sealed class ToolCall(string id)
+        {
+            public string? Title { get; set; }
+            public string? Kind { get; set; }
+            public bool Shown { get; set; }
+            public bool Failed { get; set; }
+
+            /// <summary>The call's title on one line, at most <paramref name="maxLength"/> characters, else its kind or ID.</summary>
+            public string Describe(int maxLength)
+            {
+                var text = string.Join(' ', (Title ?? Kind ?? id).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+                return text.Length <= maxLength ? text : $"{text[..(maxLength - 3)]}...";
             }
         }
 

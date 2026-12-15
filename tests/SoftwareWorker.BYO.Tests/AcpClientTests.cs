@@ -34,7 +34,7 @@ public sealed class AcpClientTests
 
         Assert.Equal("end_turn", result.GetProperty("stopReason").GetString());
         Assert.Equal("Hello [red]world[/]", output.ToString());
-        Assert.Single(activity);
+        Assert.Equal("Tool: Read file", Assert.Single(activity));
         Assert.Equal(1, permissionCalls);
         var request = Assert.IsType<JsonRpcRequest>(transport.Sent[0]);
         Assert.Equal("session/prompt", request.Method);
@@ -143,13 +143,114 @@ public sealed class AcpClientTests
             cancellation.Cancel();
             token.ThrowIfCancellationRequested();
             return Task.FromResult<string?>("must-not-be-selected");
-        });
+        }) { StopGracePeriod = TimeSpan.FromMilliseconds(200) };
         client.SetSession("s");
         transport.Feed("""{"jsonrpc":"2.0","id":"pending","method":"session/request_permission","params":{"sessionId":"s","options":[]}}""");
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.RequestAsync("session/prompt", new { }, cancellation.Token));
         var response = Assert.IsType<JsonRpcResponse>(transport.Sent[1]);
         Assert.Equal(new RequestId("pending"), response.Id);
         Assert.Equal("cancelled", response.Result!["outcome"]!["outcome"]!.GetValue<string>());
+        Assert.Equal("session/cancel", Assert.IsType<JsonRpcNotification>(transport.Sent[2]).Method);
+    }
+
+    [Fact]
+    public async Task Cancellation_ShouldAskTheAgentToEndItsTurnAndKeepItsLastReport()
+    {
+        await using var transport = new FakeTransport();
+        var activity = new List<string>();
+        var asked = false;
+        var meter = new AgentRunMeter(new AgentRunBudget());
+        var client = new AcpClient(transport, _ => { }, activity.Add, (_, _) =>
+        {
+            asked = true;
+            return Task.FromResult<string?>("allow");
+        }) { Meter = meter };
+        client.SetSession("s");
+        using var cancellation = new CancellationTokenSource();
+        transport.OnSend = message =>
+        {
+            if (message is JsonRpcNotification { Method: "session/cancel" })
+            {
+                // The agent still asks for one more permission, then ends its turn with its usage.
+                transport.Feed("""{"jsonrpc":"2.0","id":"late","method":"session/request_permission","params":{"sessionId":"s","toolCall":{"toolCallId":"t2"},"options":[{"optionId":"allow","kind":"allow_once"}]}}""");
+                transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"usage_update","used":1,"size":2,"cost":{"amount":0.42,"currency":"USD"}}}}""");
+                transport.Feed("""{"jsonrpc":"2.0","id":1,"result":{"stopReason":"cancelled","usage":{"totalTokens":300,"inputTokens":250,"outputTokens":50}}}""");
+            }
+        };
+
+        var waiting = client.RequestAsync("session/prompt", new { sessionId = "s", prompt = Array.Empty<object>() }, cancellation.Token);
+        await cancellation.CancelAsync();
+        var result = await waiting;
+        meter.ObservePromptResult(result);
+
+        Assert.Equal("cancelled", result.GetProperty("stopReason").GetString());
+        Assert.Contains("Stopping the agent: the run was cancelled or timed out.", activity);
+        Assert.Equal(new AgentCost(0.42m, "USD"), meter.Cost);
+        Assert.Equal(300L, meter.Tokens!.Total);
+        Assert.False(asked);
+        Assert.Equal("cancelled", Assert.IsType<JsonRpcResponse>(transport.Sent[^1]).Result!["outcome"]!["outcome"]!.GetValue<string>());
+
+        // Sent once: closing the session afterwards does not ask again.
+        await client.CancelAsync(CancellationToken.None);
+        Assert.Single(transport.Sent.OfType<JsonRpcNotification>());
+    }
+
+    [Fact]
+    public async Task Cancellation_ShouldCloseTheConnectionWhenTheAgentDoesNotEndItsTurn()
+    {
+        await using var transport = new FakeTransport();
+        var client = new AcpClient(transport, _ => { }, _ => { }, (_, _) => Task.FromResult<string?>(null))
+        {
+            StopGracePeriod = TimeSpan.FromMilliseconds(200)
+        };
+        client.SetSession("s");
+        using var cancellation = new CancellationTokenSource();
+        var waiting = client.RequestAsync("session/prompt", new { sessionId = "s", prompt = Array.Empty<object>() }, cancellation.Token);
+        await cancellation.CancelAsync();
+
+        var stopped = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+
+        Assert.Contains("did not end its turn", stopped.Message);
+        Assert.Equal(cancellation.Token, stopped.CancellationToken);
+        Assert.Equal("session/cancel", Assert.Single(transport.Sent.OfType<JsonRpcNotification>()).Method);
+    }
+
+    [Fact]
+    public async Task ToolCalls_ShouldBeReportedOnceWhenTheirInputIsKnownAndAgainWhenTheyFail()
+    {
+        await using var transport = new FakeTransport();
+        var activity = new List<string>();
+        var client = new AcpClient(transport, _ => { }, activity.Add, (_, _) => Task.FromResult<string?>(null));
+        client.SetSession("s");
+        void Update(string json) => transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":""" + json + "}}");
+
+        // Claude Code's adapter: announced with an empty input, filled in, then the result arrives twice.
+        Update("""{"sessionUpdate":"tool_call","toolCallId":"bash","title":"Terminal","kind":"execute","status":"pending","rawInput":{}}""");
+        Update("""{"sessionUpdate":"tool_call_update","toolCallId":"bash","title":"cd src &&\n  grep -rn \"class\" .","rawInput":{"command":"cd src && grep -rn \"class\" ."}}""");
+        Update("""{"sessionUpdate":"tool_call_update","toolCallId":"bash","_meta":{"claudeCode":{"toolResponse":{"stdout":"a.cs:1"}}}}""");
+        Update("""{"sessionUpdate":"tool_call_update","toolCallId":"bash","status":"completed","rawOutput":"a.cs:1","content":[]}""");
+        // An input that never arrives is shown when the call ends; a failure says so once.
+        Update("""{"sessionUpdate":"tool_call","toolCallId":"read","title":"Read","kind":"read","status":"pending","rawInput":{}}""");
+        Update("""{"sessionUpdate":"tool_call_update","toolCallId":"read","status":"completed"}""");
+        Update("""{"sessionUpdate":"tool_call","toolCallId":"edit","title":"Edit README.md","status":"pending","rawInput":{"path":"README.md"}}""");
+        Update("""{"sessionUpdate":"tool_call_update","toolCallId":"edit","status":"failed"}""");
+        Update("""{"sessionUpdate":"tool_call_update","toolCallId":"edit","status":"failed"}""");
+        Update("""{"sessionUpdate":"tool_call","toolCallId":"fetch","status":"pending","rawInput":{}}""");
+        Update("""{"sessionUpdate":"tool_call_update","toolCallId":"fetch","status":"failed"}""");
+        Update($$"""{"sessionUpdate":"tool_call","toolCallId":"long","title":"{{new string('x', 300)}}"}""");
+        transport.Feed("""{"jsonrpc":"2.0","id":1,"result":{"stopReason":"end_turn"}}""");
+
+        await client.RequestAsync("session/prompt", new { }, CancellationToken.None);
+
+        Assert.Equal(new[]
+        {
+            "Tool: cd src && grep -rn \"class\" .",
+            "Tool: Read",
+            "Tool: Edit README.md",
+            "Tool failed: Edit README.md",
+            "Tool failed: fetch",
+            $"Tool: {new string('x', 197)}..."
+        }, activity);
     }
 
     [Fact]
@@ -217,10 +318,14 @@ public sealed class AcpClientTests
         public ChannelReader<JsonRpcMessage> MessageReader => _messages.Reader;
         public List<JsonRpcMessage> Sent { get; } = [];
 
+        /// <summary>Lets a test answer what the client sends, as the agent would.</summary>
+        public Action<JsonRpcMessage>? OnSend { get; set; }
+
         public Task SendMessageAsync(JsonRpcMessage message, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Sent.Add(message);
+            OnSend?.Invoke(message);
             return Task.CompletedTask;
         }
 

@@ -11,25 +11,39 @@ using Spectre.Console;
 namespace SoftwareWorker.BYO.CLI.Handlers.Run
 {
     /// <summary>
-    /// <c>byo run agent</c>: finds an agent by <c>--bookmark</c> and <c>--name</c> and runs one prompt with it over
-    /// ACP. Everything else about the run comes from the <c>System:Agents:</c> settings, not from options. Any other
-    /// <c>--key value</c> pair is a token value for those settings (the <c>--task</c> text itself is sent as written).
+    /// <c>byo run agent</c>: finds an agent by <c>--name</c> (names are unique) and runs one prompt with it over ACP on
+    /// the AI tool and model that the required <c>--tool</c> and <c>--model</c> options name. Everything else about the
+    /// run comes from the <c>System:Agents:</c> settings. Any other <c>--key value</c> pair is a token value for those
+    /// settings (the <c>--task</c> text itself is sent as written).
     /// </summary>
     [AllowDynamicParameters]
     [Command("run", "Run a saved command, workflow, or AI agent")]
     [Command("agent", "Ask an AI agent to do a task", Level = 2)]
-    [Parameter("bookmark", "Bookmark hierarchy path to locate the agent", false, null)]
     [Parameter("name", "Name of the agent to run", false, null)]
     [Parameter("task", "What to ask the agent to do in this run (defaults to its Prompt or PromptFile setting)", false, null)]
+    [Parameter("tool", "AI tool ID that runs the agent, such as claude or copilot", true, null)]
+    [Parameter("model", "Model ID the tool selects for the run (see 'byo agents model list --tool <tool>'), or 'default' for the tool's own", true, null)]
     internal sealed class RunAgentHandler : BaseCommandHandler
     {
-        private const int DefaultTimeoutSeconds = 300;
+        /// <summary>The --model value that keeps the tool's own default model, for tools that do not let clients choose one.</summary>
+        internal const string ToolDefaultModel = "default";
+
+        /// <summary>Run settings that chose the tool and model before --tool and --model were required.</summary>
+        private static readonly string[] RetiredSettings = ["Tool", "Model"];
+
+        /// <summary>
+        /// One hour: agents do real work, such as building, testing and raising a pull request, which takes far longer
+        /// than a single model reply. Budgets (MaxTurns, MaxCostUsd) are the way to keep a run small.
+        /// </summary>
+        internal const int DefaultTimeoutSeconds = 3600;
 
         public string? Name { get; set; }
-        public string? Bookmark { get; set; }
 
         /// <summary>The request for the run. Named after the option, so it hides System.Threading.Tasks.Task here.</summary>
         public string? Task { get; set; }
+
+        public string? Tool { get; set; }
+        public string? Model { get; set; }
 
         public override async Task ExecuteAsync()
         {
@@ -40,23 +54,50 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 return;
             }
 
-            await RunAgentAsync(agents, Name, Bookmark, Task);
+            await RunAgentAsync(agents, Name, Task, Tool, Model);
         }
 
         /// <summary>
-        /// Finds the agent by <paramref name="name"/> and <paramref name="bookmark"/> (the --name and --bookmark options),
-        /// or lets the user browse to it, then asks it to do <paramref name="task"/> (the --task option) with the options in
-        /// its System:Agents settings.
+        /// Finds the agent by <paramref name="name"/> (the --name option), or lets the user browse to it, then asks it to
+        /// do <paramref name="task"/> (the --task option) on <paramref name="toolOption"/> with <paramref name="modelOption"/>
+        /// (the --tool and --model options), with the options in its System:Agents settings. An interactive run asks for
+        /// a missing tool or model; BYO stops a script that leaves either out before the handler runs.
         /// </summary>
-        private static async Task RunAgentAsync(List<Agent> agents, string? name, string? bookmark, string? task)
+        private static async Task RunAgentAsync(List<Agent> agents, string? name, string? task, string? toolOption, string? modelOption)
         {
-            var selected = FindAgent(agents, name, bookmark);
+            if (toolOption != null && string.IsNullOrWhiteSpace(toolOption))
+            {
+                throw new ArgumentException("--tool cannot be blank. Name an AI tool ID, such as claude or copilot.");
+            }
+
+            if (modelOption != null && string.IsNullOrWhiteSpace(modelOption))
+            {
+                throw new ArgumentException("--model cannot be blank. Name a model ID; 'byo agents model list --tool <tool>' lists them.");
+            }
+
+            var selected = FindAgent(agents, name);
             if (selected == null)
             {
                 return;
             }
 
+            var tool = toolOption?.Trim() ?? (UserInterfaceService.IsInteractive
+                ? UserInterfaceService.SelectSingleItem("AI tool", AgentService.GetTools(), item => Markup.Escape($"{item.Id} ({item.DisplayName})")).Id
+                : throw new ArgumentException("Supply --tool with the AI tool ID that runs the agent, such as claude or copilot."));
+            var model = modelOption?.Trim() ?? (UserInterfaceService.IsInteractive
+                ? UserInterfaceService.Ask<string>($"Which model should {tool} use? 'byo agents model list --tool {tool}' lists them.").Trim()
+                : throw new ArgumentException($"Supply --model with the model ID that {tool} selects for the run. 'byo agents model list --tool {tool}' lists them."));
+            ArgumentException.ThrowIfNullOrWhiteSpace(model);
+
             var settings = new AgentRunSettings(selected.Name);
+            foreach (var retired in RetiredSettings)
+            {
+                if (settings.Get(retired) != null)
+                {
+                    UserInterfaceService.ShowWarning($"Setting '{settings.KeyOf(retired)}' is no longer used: every run names its AI tool and model with --tool and --model. Remove the setting.");
+                }
+            }
+
             var permissions = settings.Get("Permissions")?.ToLowerInvariant() ?? (UserInterfaceService.IsInteractive ? "prompt" : "deny");
             if (permissions is not ("prompt" or "deny" or "allow"))
             {
@@ -77,48 +118,68 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
 
             var budget = ReadBudget(settings);
             var agent = AgentService.Compose(selected.Name);
-            var tool = settings.Get("Tool");
-            var launcher = AgentService.ResolveRuntime(agent, tool);
-            var model = ResolveModel(agent, tool, settings.Get("Model"));
+            var launcher = ResolveLauncher(agent, tool);
             var prompt = await ReadPromptAsync(settings, task);
 
             using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+            var interrupted = false;
             ConsoleCancelEventHandler cancelHandler = (_, eventArgs) =>
             {
                 eventArgs.Cancel = true;
+                interrupted = true;
                 cancellation.Cancel();
             };
             Console.CancelKeyPress += cancelHandler;
             var meter = new AgentRunMeter(budget);
             var atLineStart = true;
             var completed = false;
+
+            // Progress lines and permission prompts start on their own line, even when the agent's text did not end one.
+            void EndLine()
+            {
+                if (!atLineStart)
+                {
+                    UserInterfaceService.WriteLine();
+                    atLineStart = true;
+                }
+            }
+
             try
             {
                 await AgentService.RunAsync(launcher, agent, prompt, settings.Get("Directory") ?? Environment.CurrentDirectory, settings.Get("Auth"),
-                    model, text =>
+                    model.Equals(ToolDefaultModel, StringComparison.OrdinalIgnoreCase) ? null : model, text =>
                     {
                         AnsiConsole.Write(new Text(text));
                         if (text.Length > 0)
                         {
                             atLineStart = text[^1] == '\n';
                         }
-                    }, UserInterfaceService.ShowGrey,
-                    (request, token) => SelectPermissionAsync(request, permissions, token), cancellation.Token, meter);
+                    }, line =>
+                    {
+                        EndLine();
+                        UserInterfaceService.ShowGrey(line);
+                    },
+                    (request, token) =>
+                    {
+                        EndLine();
+                        return SelectPermissionAsync(request, permissions, token);
+                    }, cancellation.Token, meter);
                 completed = true;
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
-                throw new OperationCanceledException("ACP run cancelled or timed out. The agent connection has been closed.");
+                if (interrupted)
+                {
+                    throw new OperationCanceledException("The agent run was cancelled. BYO asked the agent to stop and closed its connection.");
+                }
+
+                throw new TimeoutException($"The agent did not finish within {seconds} seconds, so BYO asked it to stop and closed its connection. For longer tasks, raise the '{settings.KeyOf("Timeout")}' setting (in seconds).");
             }
             finally
             {
                 Console.CancelKeyPress -= cancelHandler;
                 meter.Stop();
-                if (!atLineStart)
-                {
-                    UserInterfaceService.WriteLine();
-                }
-
+                EndLine();
                 ShowMeter(meter, completed);
             }
         }
@@ -173,19 +234,19 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
         }
 
         /// <summary>
-        /// Finds the agent the way commands and workflows are found: by name within the bookmark, or by browsing the
-        /// bookmarks interactively. Agent names are unique, so a name alone also finds an agent in any bookmark.
+        /// Finds the agent by name, or by browsing the bookmarks interactively. Agent names are unique, so the name alone
+        /// finds an agent in any bookmark.
         /// </summary>
-        private static Agent? FindAgent(List<Agent> agents, string? name, string? bookmark)
+        private static Agent? FindAgent(List<Agent> agents, string? name)
         {
             if (string.IsNullOrWhiteSpace(name))
             {
                 if (!UserInterfaceService.IsInteractive)
                 {
-                    throw new ArgumentException("Supply --name, and optionally --bookmark, to find the agent to run.");
+                    throw new ArgumentException("Supply --name to find the agent to run.");
                 }
 
-                var chosen = RunSelection.SelectItemInBookmark(agents, bookmark, agent => agent.Bookmark,
+                var chosen = RunSelection.SelectItemInBookmark(agents, null, agent => agent.Bookmark,
                     agent => $"{agent.Name} ({agent.Description})", "agent to run", "agents");
                 if (chosen == null)
                 {
@@ -195,18 +256,19 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 return chosen;
             }
 
-            return agents.FirstOrDefault(agent => agent.Name.Equals(name, StringComparison.OrdinalIgnoreCase)
-                    && (bookmark == null || string.Equals(FolderNavigationService.NormalizePath(agent.Bookmark),
-                        FolderNavigationService.NormalizePath(bookmark), StringComparison.OrdinalIgnoreCase)))
-                ?? throw new KeyNotFoundException($"Agent '{name}' was not found{(bookmark == null ? string.Empty : $" in bookmark '{bookmark}'")}. Use 'byo agents list' to see your agents.");
+            return agents.FirstOrDefault(agent => agent.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? throw new KeyNotFoundException($"Agent '{name}' was not found. Use 'byo agents list' to see your agents.");
         }
 
         /// <summary>
-        /// The model a run selects: the Model setting, else the composed runtime's model. A Tool setting replaces the
-        /// runtime, and model IDs belong to a tool, so the saved model is dropped with it.
+        /// The launcher for the tool a run names: the tool's built-in launcher, or the agent's own launcher (its saved
+        /// Command and Args) when its runtime is for that same tool. The saved model is never used; the run names its own.
         /// </summary>
-        internal static string? ResolveModel(ComposedAgent agent, string? toolSetting, string? modelSetting) =>
-            modelSetting ?? (toolSetting == null ? agent.Runtime?.Model : null);
+        /// <exception cref="ArgumentException">The tool is not in the catalog.</exception>
+        internal static AgentTool ResolveLauncher(ComposedAgent agent, string tool) =>
+            agent.Runtime?.Tool is { } saved && saved.Equals(tool, StringComparison.OrdinalIgnoreCase)
+                ? AgentService.ResolveRuntime(agent)
+                : AgentService.ResolveTool(tool);
 
         /// <summary>
         /// What the run asks the agent to do: the --task request, else the agent's Prompt or PromptFile setting (the

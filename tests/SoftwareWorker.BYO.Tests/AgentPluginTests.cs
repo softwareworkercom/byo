@@ -14,7 +14,7 @@ namespace SoftwareWorker.BYO.Tests;
 /// <summary>Agents that plugins register through <see cref="IAgentProvider"/>.</summary>
 public sealed class AgentPluginTests : IDisposable
 {
-    private const string Plugin = "BYO.Plugin.Factory";
+    private const string Plugin = "BYO.Plugin.Agents";
     private readonly TemporaryStorageScope _storage = new(isolateEncryptionKey: true);
 
     [Fact]
@@ -158,10 +158,7 @@ public sealed class AgentPluginTests : IDisposable
         // A missing working directory fails after the plugin agent is found and before anything launches.
         SettingsService.Update("System:Agents:triager:Prompt", "Triage the new tickets.");
         SettingsService.Update("System:Agents:triager:Directory", Path.Combine(_storage.Root, "missing"));
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler
-        {
-            Bookmark = "Support", Name = "triager"
-        }.ExecuteAsync);
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "triager", Tool = "claude", Model = "sonnet" }.ExecuteAsync);
     }
 
     [Fact]

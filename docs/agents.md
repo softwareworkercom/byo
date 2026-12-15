@@ -2,7 +2,7 @@
 
 An AI agent in BYO is a named, composable definition: an ACP runtime, Markdown instructions, chosen MCP servers, and optionally a base agent it extends. An agent can also be a **Hub-and-Spoke package**: a folder whose hub holds the agent's instructions and whose spokes (playbooks, templates, scripts, tests) the agent reads when the hub tells it to.
 
-You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run agent` finds an agent by its bookmark and name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Everything else about a run comes from [settings](#run-settings).
+You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run agent` finds an agent by its name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Every run names the AI tool and model that run the agent with the required `--tool` and `--model` options; everything else about a run comes from [settings](#run-settings).
 
 ## Quick start
 
@@ -13,7 +13,7 @@ npm install -g @agentclientprotocol/claude-agent-acp
 byo agents model list --tool claude    # checks that the adapter starts and you are signed in
 byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
 byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --bookmark Factory --tool claude --mcpservers github
-byo run agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
+byo run agent --name agent-architect --tool claude --model sonnet --task 'Design an agent that triages support tickets.'
 ```
 
 To run agents on your own machine with no AI tool to install or sign in to, use the built-in `local` tool. See [Local models](#local-models).
@@ -39,10 +39,10 @@ To run agents on your own machine with no AI tool to install or sign in to, use 
 | `--bookmark` | Bookmark hierarchy path that organises the agent, such as `DevOps/Release` |
 | `--instructions` / `--file` | Markdown instructions, inline or from a UTF-8 file. At most one, and not with `--path` |
 | `--extends` | An existing base agent |
-| `--tool` | AI tool ID that runs the agent. See [Runtimes](#runtimes) |
+| `--tool` | AI tool ID the agent is meant for. Runs on that tool keep `--command` and `--args`. See [Runtimes](#runtimes) |
 | `--command` | ACP executable or adapter that runs the agent, instead of the tool's built-in launcher |
 | `--args` | Launcher arguments as a JSON string array; replaces the default arguments |
-| `--model` | Model ID the runtime selects when the agent runs; requires `--tool` or `--command`. See [Models](#models) |
+| `--model` | Model ID meant for the agent, which `set` suggests in its run command; requires `--tool` or `--command`. Runs select the model they name with `--model`. See [Models](#models) |
 | `--mcpservers` | Comma-separated MCP server names, or `*` for every server |
 
 In an interactive terminal, `set` asks for a missing name or description. Replacing an existing agent asks for confirmation and replaces the whole definition: an option you leave out is cleared, not kept. Scripts cannot replace an agent; delete it first. The base agent must already exist. Missing MCP servers are accepted but reported, because the agent cannot run until they exist; `list` reports the same problems. `delete` is interactive, like deleting a command or workflow, and an agent that others extend cannot be deleted until they are deleted or changed. Deleting an agent removes its installed package, never its MCP servers or base agent. Agents that plugins register are listed with their plugin and cannot be deleted; uninstall the plugin to remove them, or set an agent with the same name to override one. See [Building an agent plugin](building-an-agent-plugin.md).
@@ -69,12 +69,19 @@ When a packaged agent runs, BYO tells it where its package is and to read spokes
 ## Running agents
 
 ```powershell
-byo run agent --bookmark Factory --name agent-architect --task 'Design an agent that triages support tickets.'
-byo run agent --name release-reviewer --task "Review the $branch branch and list the blockers."
+byo run agent --name agent-architect --tool claude --model sonnet --task 'Design an agent that triages support tickets.'
+byo run agent --name release-reviewer --tool codex --model gpt-5 --task "Review the $branch branch and list the blockers."
 byo run agent
 ```
 
-`--bookmark` and `--name` find the agent, as they do for commands and workflows. Names are unique, so `--name` alone also finds an agent in any bookmark; when `--bookmark` is given, the agent must be in it. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent bookmarks and names.
+`--name` finds the agent. Names are unique across bookmarks, so `run agent` takes no `--bookmark`. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent names and the `--tool` IDs.
+
+`--tool` and `--model` are required: every run names the AI tool that runs the agent and the model it selects, whatever the agent was saved with. A script that leaves either out fails before anything starts; an interactive run asks for them.
+
+- `--tool` names an AI tool from the [runtime list](#runtimes) and starts that tool's built-in launcher. When the agent's own runtime is for the same tool, its `Command` and `Args` are kept, so a custom launcher still works.
+- `--model` names one of the models the tool offers; `byo agents model list --tool <id>` lists them. `--model default` keeps the tool's own default model, for a tool that does not let clients choose one. See [Models](#models).
+
+While the agent works, BYO streams its reply and shows each tool call on one grey line: `Tool: <title>` once the call's input is known, and `Tool failed: <title>` if it fails. The run ends with the [run meter](#run-meter-and-budgets) line.
 
 ### Asking for a task
 
@@ -84,27 +91,27 @@ Without `--task`, the run uses the agent's `Prompt` or `PromptFile` [run setting
 
 ### Run settings
 
-`--task` is the only agent option on `byo run`. Everything else about a run is read from `System:Agents:<agent>:<Option>`, then from the shared default `System:Agents:<Option>`, so you can set a default for every agent and override it for one. Blank values count as unset.
+Besides `--name`, `byo run agent` takes only `--task` and the required `--tool` and `--model`. Everything else about a run is read from `System:Agents:<agent>:<Option>`, then from the shared default `System:Agents:<Option>`, so you can set a default for every agent and override it for one. Blank values count as unset.
 
 | Option | Description |
 | --- | --- |
 | `Prompt` | The request to use when `--task` is not given, such as the task of a scheduled run. Set this or `PromptFile` |
 | `PromptFile` | UTF-8 file holding the request to use when `--task` is not given |
 | `Directory` | Existing session working directory; defaults to the current directory |
-| `Tool` | AI tool ID that runs the agent, replacing its composed runtime with the tool's built-in launcher |
-| `Model` | Model ID to select for the run, overriding the agent's saved model. See [Models](#models) |
 | `Auth` | ACP authentication method ID advertised by the agent |
 | `Permissions` | `prompt`, `deny`, or `allow`. See [Permissions](#permissions-authentication-and-cancellation) |
-| `Timeout` | Positive integer seconds for the run, up to 4294967; default `300` |
+| `Timeout` | Positive integer seconds for the run, up to 4294967; default `3600` (one hour). See [cancellation](#permissions-authentication-and-cancellation) |
 | `MaxTurns` | Positive whole number: the most turns the agent may take. See [Run meter and budgets](#run-meter-and-budgets) |
 | `MaxCostUsd` | Positive amount of US dollars, such as `2.50`: the most the run may cost, as the agent reports it. See [Run meter and budgets](#run-meter-and-budgets) |
+
+The AI tool and model are not run settings: every run names them with `--tool` and `--model`. A run that still finds the earlier `Tool` or `Model` setting ignores it and warns, naming the key to remove.
 
 ```powershell
 byo settings set --key System:Agents:Permissions --value deny
 byo settings set --key System:Agents:release-reviewer:PromptFile --value 'C:\Prompts\release-review.md'
 byo settings set --key System:Agents:release-reviewer:Directory --value 'C:\Projects\Example'
 byo settings set --key System:Agents:release-reviewer:MaxCostUsd --value 2.50
-byo run agent --name release-reviewer --schedule 1d
+byo run agent --name release-reviewer --tool claude --model sonnet --schedule 1d
 ```
 
 The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line, and `{{File:path}}` tokens that insert a file; `--task` text is not replaced. Errors name the setting key that held the bad value. A setting whose value names a secret sends that secret to the agent, so, like a command that uses one, it must be approved with [`byo secrets approve`](secrets.md#secrets-approve).
@@ -157,7 +164,7 @@ When an agent runs, BYO follows its `extends` chain to the root base agent and c
 
 A missing base agent, package hub, or MCP server fails the run with its name, instead of running without it. Circular chains are rejected when installed and when run.
 
-An agent with no runtime anywhere in its chain is portable: set its `Tool` run setting, so each teammate can use the AI tool they have installed.
+Every run names its AI tool with `--tool`, so an agent with no runtime anywhere in its chain is portable: each teammate runs it on the AI tool they have installed.
 
 ### Installing agents from the SDK
 
@@ -178,7 +185,7 @@ McpService.Update("tickets", new McpServerConfiguration
 var triager = AgentService.ReadPackage(Path.Combine(pluginDirectory, "agents", "ticket-triager"));
 triager.Bookmark = "Support";                            // optional; organises the agent like commands and workflows
 triager.Extends = "team-base";                           // optional; must already be installed
-triager.Runtime = new AgentRuntime { Tool = "claude", Model = "sonnet" };  // optional; omit to inherit or choose with the Tool setting
+triager.Runtime = new AgentRuntime { Tool = "claude", Model = "sonnet" };  // optional; runs still name their tool and model
 triager.McpServers = ["tickets"];
 AgentService.Install(triager, overwrite: true);
 
@@ -192,7 +199,7 @@ AgentService.Install(new Agent
 }, overwrite: true);
 ```
 
-Users then ask them for tasks with `byo run agent --bookmark Support --name ticket-triager --task 'Triage the new tickets.'`.
+Users then ask them for tasks with `byo run agent --name ticket-triager --tool claude --model sonnet --task 'Triage the new tickets.'`.
 
 | Member | Purpose |
 | --- | --- |
@@ -209,7 +216,7 @@ Installed agents are trusted configuration. Their instructions and package files
 
 ## Runtimes
 
-A runtime's `Tool`, and the `Tool` run setting, name one of these IDs. Each starts the command shown, which BYO talks to over ACP. BYO does not install any of them: install what the third column lists, make sure the command is on `PATH`, and sign in with the tool before the first run. The last row, `local`, is the exception: it is BYO's own ACP agent for [local models](#local-models), so there is nothing to install or sign in to.
+The `--tool` option of `byo run agent`, and a runtime's `Tool`, name one of these IDs. Each starts the command shown, which BYO talks to over ACP. BYO does not install any of them: install what the third column lists, make sure the command is on `PATH`, and sign in with the tool before the first run. The last row, `local`, is the exception: it is BYO's own ACP agent for [local models](#local-models), so there is nothing to install or sign in to.
 
 Most tools speak ACP from their own CLI. Claude Code, Codex and Amp do not: BYO reaches them through an **ACP adapter**, a separate program that translates between ACP and the tool, so their rows install the adapter. The `npm` installs need [Node.js](https://nodejs.org/).
 
@@ -239,7 +246,7 @@ To check a runtime before using it in an agent, run `byo agents model list --too
 
 Commands and packages follow the [ACP agent registry](https://agentclientprotocol.com/registry) as of 5 December 2026, and vendor documentation. Availability and platform support depend on the installed version.
 
-A runtime's `Command` replaces the tool's launcher with one executable (a path or a name on `PATH`, never a shell command string), and `Args` replaces the default arguments; a custom command defaults to none. Its optional `Model` selects one of the models the tool offers; see [Models](#models). A runtime can also be a `Command` alone, for an ACP adapter that is not in the list. The command must speak ACP v1 over stdio; BYO never falls back to a plain-text CLI invocation. The `Tool` run setting swaps the whole composed runtime for that tool's built-in launcher.
+A runtime's `Command` replaces the tool's launcher with one executable (a path or a name on `PATH`, never a shell command string), and `Args` replaces the default arguments; a custom command defaults to none. Its optional `Model` records the model meant for the agent, which `byo agents set` suggests in its run command; runs select the model they name with `--model`. See [Models](#models). A runtime can also be a `Command` alone, for an ACP adapter that is not in the list, but `byo run agent` only starts a runtime's `Command` when the run names the runtime's `Tool`. The command must speak ACP v1 over stdio; BYO never falls back to a plain-text CLI invocation. A run on any other tool starts that tool's built-in launcher instead.
 
 ### Local models
 
@@ -249,10 +256,10 @@ The `local` tool is BYO's own ACP agent. It is part of BYO: there is no AI tool,
 byo agents model list --tool local            # the models you can download, and the ones you have
 byo agents model download --model qwen3-4b    # once; about 3 GB
 byo agents set --name local-helper --description 'Answers on this machine.' --tool local --model qwen3-4b
-byo run agent --name local-helper --task 'Summarise README.md in five lines.'
+byo run agent --name local-helper --tool local --model qwen3-4b --task 'Summarise README.md in five lines.'
 ```
 
-Models come from the Foundry Local model catalog. BYO lists the chat models that support tools, because an agent needs tools to read files and use MCP servers; each row shows whether the model is downloaded, its size, and its context window. A model ID is the catalog's alias, such as `qwen3-4b` or `phi-4-mini`. Save one with `--model` or choose one with the `Model` [run setting](#run-settings), as for any other tool; see [Models](#models).
+Models come from the Foundry Local model catalog. BYO lists the chat models that support tools, because an agent needs tools to read files and use MCP servers; each row shows whether the model is downloaded, its size, and its context window. A model ID is the catalog's alias, such as `qwen3-4b` or `phi-4-mini`. Name one with `--model` when you run an agent, as for any other tool, or use `--model default` for the `System:Local:Model` setting below; see [Models](#models).
 
 Models are gigabytes in size, so BYO downloads one only when you run `byo agents model download`, never as a side effect of a run. A run on a model that is not downloaded fails with the command to run. In an interactive terminal, leave out `--model` to pick from the models you do not have yet. Downloads are kept in `~/byo/local/models`; delete a model's folder there to remove it. Each run loads its model into memory and frees it when the run ends.
 
@@ -277,7 +284,7 @@ Things to know about local models:
 
 - **Model size.** Small models are quick to download and start, but the smallest, such as `qwen3-0.6b`, often misuse tools or reason in circles. Use them to check your setup, and a model of about 4 billion parameters or more for real tasks.
 - **Context window.** Each model has its own, shown in the model list. A conversation that outgrows it fails the run with an error that says so; nothing is dropped to make it fit. BYO returns long files and tool results to the model in parts sized for the model's window.
-- **Speed.** Models run on the processor unless `System:Local:Acceleration` is `gpu`. Runs stop after the `Timeout` run setting, 300 seconds by default, so raise it for large models or long tasks. A reply that reaches `System:Local:MaxOutputTokens` before the model finishes fails the run rather than passing as complete.
+- **Speed.** Models run on the processor unless `System:Local:Acceleration` is `gpu`. Runs stop after the `Timeout` run setting, one hour by default, so raise it for large models or long tasks. A reply that reaches `System:Local:MaxOutputTokens` before the model finishes fails the run rather than passing as complete.
 - **Turns.** The agent reports each turn as it begins, with the tokens the runtime counted and a cost of `$0.00`, so the [run meter](#run-meter-and-budgets) shows exact numbers and `MaxTurns` stops the model as soon as it begins one turn more than the limit. Without `MaxTurns`, a prompt stops after 50 turns.
 - **Platforms.** Windows and Linux on x64 and ARM64, and macOS on Apple silicon. On an Intel Mac the tool reports that local models are not available.
 - **Telemetry.** BYO turns off the runtime's non-essential telemetry.
@@ -292,16 +299,16 @@ byo agents model list --tool claude
 byo agents model list --name release-reviewer
 ```
 
-`--tool` asks a tool from the [runtime list](#runtimes). `--name` asks the agent's own runtime, with the same `Tool`, `Auth` and `Directory` [run settings](#run-settings) a run of that agent would use. In an interactive terminal, leave out both to pick a tool. The command starts the tool, opens an ACP session, prints each model's ID, name and description, marks the tool's default, and closes the session; it sends no prompt. The tool must be installed and signed in, as for a run; see [Runtimes](#runtimes) for what each tool needs.
+`--tool` asks a tool from the [runtime list](#runtimes). `--name` asks the agent's saved runtime, with its `Auth` and `Directory` [run settings](#run-settings); it fails for an agent without one. In an interactive terminal, leave out both to pick a tool. The command starts the tool, opens an ACP session, prints each model's ID, name and description, marks the tool's default, and closes the session; it sends no prompt. The tool must be installed and signed in, as for a run; see [Runtimes](#runtimes) for what each tool needs.
 
-Save a model with the agent's runtime, or choose one for runs with a setting:
+Every run names its model with the required `--model`, next to the `--tool` it belongs to:
 
 ```powershell
-byo agents set --name release-reviewer --description 'Reviews a release candidate.' --tool claude --model sonnet
-byo settings set --key System:Agents:release-reviewer:Model --value opus
+byo run agent --name release-reviewer --tool claude --model haiku --task 'Summarise the release notes.'
+byo run agent --name release-reviewer --tool copilot --model default --task 'Summarise the release notes.'
 ```
 
-When an agent runs, the `Model` setting wins over the saved model. A `Tool` setting replaces the agent's runtime, saved model included, because the saved ID belongs to the original tool; set `Model` too to choose a model for the replacement. With no model, the tool uses its default.
+A model saved with the agent's runtime (`byo agents set --tool claude --model sonnet`) only records what the agent is meant for: `set` prints it in the run command it suggests, and runs never fall back to it. `--model default` keeps the tool's own default model, which is the only choice for a tool that does not let clients choose a model.
 
 BYO selects the model on the session before sending the prompt, using ACP session config options (the option with category `model`), or the `models` field and `session/set_model` request of agents built on the earlier protocol. The run fails before the prompt is sent when the tool does not offer the model, listing the models it does offer, or when the tool does not let clients choose a model at all. A model the tool already uses by default is not set again.
 
@@ -342,4 +349,4 @@ byo settings set --key System:Agents:release-reviewer:Permissions --value allow
 
 Existing CLI authentication is normally reused. If an agent supports an ACP authentication flow that does not require client terminal support, the `Auth` setting names the advertised method to invoke before creating the session. Otherwise log in using the agent's normal CLI and retry. Authentication failures include guidance instead of triggering an automatic login flow.
 
-Ctrl+C or the timeout sends `session/cancel` when a session exists, then closes the transport and shuts down the agent process. A [budget](#run-meter-and-budgets) stop also sends `session/cancel`, but first gives the agent time to end its turn. Protocol-version mismatches, agent errors, unexpected disconnections, malformed responses, budget stops, and stop reasons other than `end_turn` are reported as failed runs. Sessions are not persisted or resumed.
+Ctrl+C or the timeout stops the agent the way a [budget](#run-meter-and-budgets) stop does: once a session exists, BYO sends `session/cancel`, refuses the agent's further permission requests, and waits up to 10 seconds for the agent to end its turn, so that the run meter still gets its final report. Then it closes the transport and shuts down the agent process. A timeout fails the run with a message that names the `Timeout` setting to raise. Protocol-version mismatches, agent errors, unexpected disconnections, malformed responses, budget stops, and stop reasons other than `end_turn` are reported as failed runs. Sessions are not persisted or resumed.

@@ -16,10 +16,10 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
     [Parameter("instructions", "Markdown agent instructions (optional; use this or --file; not with --path)", false, null)]
     [Parameter("file", "UTF-8 file containing Markdown agent instructions (not with --path)", false, null)]
     [Parameter("extends", "Agent whose runtime, instructions, and MCP servers are inherited", false, null)]
-    [Parameter("tool", "AI tool ID that runs the agent, such as claude or copilot", false, null)]
-    [Parameter("command", "ACP executable or adapter that runs the agent (never a shell command string)", false, null)]
+    [Parameter("tool", "AI tool ID the agent is meant for, such as claude or copilot; runs on it use --command and --args", false, null)]
+    [Parameter("command", "ACP executable or adapter that runs the agent on its --tool (never a shell command string)", false, null)]
     [Parameter("args", "ACP launcher arguments as a JSON string array; replaces default arguments", false, null)]
-    [Parameter("model", "Model ID for the runtime (requires --tool or --command; see 'agents model list')", false, null)]
+    [Parameter("model", "Model ID suggested for the runtime (requires --tool or --command); runs name theirs with --model", false, null)]
     [Parameter("mcpservers", "Comma-separated MCP server names from 'agents mcp add', or * for every server", false, null)]
     internal sealed class AgentSetHandler : BaseCommandHandler
     {
@@ -121,20 +121,18 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
             }
 
             // MCP servers can be added after the agent, so missing references are reported rather than rejected.
+            AgentRuntime? runtime = null;
             try
             {
-                if (AgentService.Compose(installed.Name).Runtime == null)
-                {
-                    UserInterfaceService.ShowGrey($"No runtime is defined in this agent or its base agents, so set 'System:Agents:{installed.Name}:Tool' before running it.");
-                }
+                runtime = AgentService.Compose(installed.Name).Runtime;
             }
             catch (Exception exception) when (exception is KeyNotFoundException or InvalidDataException or JsonException)
             {
                 UserInterfaceService.ShowWarning($"The agent cannot run until this is fixed: {exception.Message}");
             }
 
-            var bookmark = installed.Bookmark == null ? string.Empty : $" --bookmark '{installed.Bookmark}'";
-            UserInterfaceService.ShowGrey($"Run it with: byo run agent{bookmark} --name {installed.Name} (set its prompt in 'System:Agents:{installed.Name}:Prompt', or enter it when asked)");
+            // Every run names its tool and model; the saved runtime only suggests them.
+            UserInterfaceService.ShowGrey($"Run it with: byo run agent --name {installed.Name} --tool {runtime?.Tool ?? "<tool>"} --model {runtime?.Model ?? "<model>"} --task '<what to do>'");
         }
 
         /// <summary>Parses an --args value: a JSON array of non-null strings, or null when the option was not supplied.</summary>

@@ -11,7 +11,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
     [Command("model", "Models that AI tools offer agents", Level = 2)]
     [Command("list", "List the models an AI tool offers, by asking it over ACP", Level = 3)]
     [Parameter("tool", "AI tool ID to ask, such as claude or copilot", false, null)]
-    [Parameter("name", "Agent whose runtime to ask, using its System:Agents run settings", false, null)]
+    [Parameter("name", "Agent whose saved runtime to ask, using its Directory and Auth run settings", false, null)]
     internal sealed class AgentModelListHandler : BaseCommandHandler
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
@@ -31,11 +31,11 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
             string? auth;
             if (Name != null)
             {
-                // The same launcher and settings a run of the agent would use.
+                // The launcher a run on the agent's own tool would use, with the same settings.
                 var agent = AgentService.Compose(AgentService.GetByName(Name)?.Name
                     ?? throw new KeyNotFoundException($"Agent '{Name}' was not found. Use 'byo agents list' to see your agents."));
                 var settings = new RunAgentHandler.AgentRunSettings(agent.Name);
-                launcher = AgentService.ResolveRuntime(agent, settings.Get("Tool"));
+                launcher = AgentService.ResolveRuntime(agent);
                 directory = settings.Get("Directory");
                 auth = settings.Get("Auth");
             }
@@ -74,7 +74,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 
             if (models.Count == 0)
             {
-                UserInterfaceService.ShowWarning($"{launcher.DisplayName} does not let clients choose a model over ACP, so agents run with its default model.");
+                UserInterfaceService.ShowWarning($"{launcher.DisplayName} does not let clients choose a model over ACP, so run agents on it with '--model {RunAgentHandler.ToolDefaultModel}'.");
                 return;
             }
 
@@ -90,7 +90,8 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
             }
 
             UserInterfaceService.ShowTable(table);
-            UserInterfaceService.ShowGrey("Save a model with 'byo agents set --model <model>', or choose one for a run with the 'System:Agents:<agent>:Model' setting.");
+            var toolId = AgentService.GetTools().Any(item => item.Id == launcher.Id) ? launcher.Id : "<tool>";
+            UserInterfaceService.ShowGrey($"Run an agent on one with 'byo run agent --name <agent> --tool {toolId} --model <model>'.");
         }
     }
 }

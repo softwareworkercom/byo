@@ -72,7 +72,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
                 }
 
                 UserInterfaceService.ShowGreen($"Model '{name}' is downloaded.");
-                UserInterfaceService.ShowGrey($"Use it with 'byo agents set --tool {LocalAgent.ToolId} --model {name}', or the 'System:Agents:<agent>:Model' setting.");
+                UserInterfaceService.ShowGrey($"Use it with 'byo run agent --name <agent> --tool {LocalAgent.ToolId} --model {name}'.");
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {

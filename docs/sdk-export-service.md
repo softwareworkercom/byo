@@ -8,8 +8,10 @@ Use this helper when your SDK integration already produces `DataTable` results a
 
 ## Behavior
 
-- Writes a file named like `export_20250915083045.json` by default (UTC timestamp)
-- Pass `includeTimestamp: false` to write `export.json` instead; an existing file with that name is overwritten
+- Uses the file name exactly as given, extension included: no extension is added, so pass `customers.json` to get a `.json` file
+- Without a file name, writes `export.json`
+- Adds a UTC timestamp before the extension by default, such as `customers_20250915083045.json`
+- Pass `includeTimestamp: false` to write the file name as given; an existing file with that name is overwritten
 - Saves the file in the current working directory
 - Serializes output as indented camelCase JSON
 - Includes table metadata, column metadata, and row data
@@ -40,7 +42,7 @@ table.Rows.Add(2, "Grace Hopper", "grace@example.com");
 
 table.ExtendedProperties["SchemaName"] = "dbo";
 
-var exportPath = await ExportService.ExportFile(new[] { table }, "customers");
+var exportPath = await ExportService.ExportFile(new[] { table }, "customers.json");
 
 Console.WriteLine($"Export written to: {exportPath}");
 ```
@@ -50,7 +52,7 @@ Console.WriteLine($"Export written to: {exportPath}");
 To omit the timestamp:
 
 ```csharp
-var exportPath = await ExportService.ExportFile(new[] { table }, "customers", includeTimestamp: false);
+var exportPath = await ExportService.ExportFile(new[] { table }, "customers.json", includeTimestamp: false);
 ```
 
 This writes `customers.json` in the current working directory.
@@ -108,7 +110,7 @@ Example output:
 You can export multiple tables in a single file:
 
 ```csharp
-var exportPath = await ExportService.ExportFile(new[] { customersTable, ordersTable }, "export");
+var exportPath = await ExportService.ExportFile(new[] { customersTable, ordersTable }, "export.json");
 ```
 
 Each `DataTable` becomes one item in the exported `tables` array.
