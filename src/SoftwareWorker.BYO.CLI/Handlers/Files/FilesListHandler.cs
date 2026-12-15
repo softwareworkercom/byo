@@ -6,11 +6,9 @@ using Spectre.Console;
 namespace SoftwareWorker.BYO.CLI.Handlers.Files
 {
     [Command("files", "Saved text files operations")]
-    [Command("list", "Read saved files", Level = 2)]
+    [Command("list", "List saved files with their paths and current sizes", Level = 2)]
     public class FilesListHandler : BaseCommandHandler
     {
-        private const int PreviewLength = 60;
-
         public override async Task ExecuteAsync()
         {
             var files = FilesService.GetList() ?? new Dictionary<string, string>();
@@ -24,15 +22,15 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Files
             var filesTable = new Table();
             filesTable.Title = new TableTitle("Files");
             filesTable.AddColumn("Name");
+            filesTable.AddColumn("File");
             filesTable.AddColumn(new TableColumn("Characters").RightAligned());
-            filesTable.AddColumn("First line");
 
             foreach (var item in files.OrderBy(c => c.Key))
             {
                 filesTable.AddRow(
                     Markup.Escape(item.Key),
-                    item.Value.Length.ToString(),
-                    Markup.Escape(Preview(item.Value))
+                    FileCell(item.Value),
+                    CharactersCell(item.Key, item.Value)
                 );
             }
 
@@ -40,14 +38,30 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Files
             await Task.CompletedTask;
         }
 
-        private static string Preview(string contents)
+        /// <summary>The saved path. A value saved by an earlier version of BYO is a copy of the contents, which is never shown.</summary>
+        private static string FileCell(string savedValue)
         {
-            var firstLine = contents
-                .Split('\n')
-                .Select(line => line.TrimEnd('\r'))
-                .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line)) ?? string.Empty;
+            return FilesService.IsSavedPath(savedValue)
+                ? Markup.Escape(savedValue)
+                : "[yellow]Contents saved by an earlier version of BYO: save the path again[/]";
+        }
 
-            return firstLine.Length > PreviewLength ? firstLine[..PreviewLength] + "..." : firstLine;
+        /// <summary>The file's size now, or why it cannot be read.</summary>
+        private static string CharactersCell(string key, string savedValue)
+        {
+            if (!FilesService.IsSavedPath(savedValue))
+            {
+                return "-";
+            }
+
+            if (!File.Exists(savedValue))
+            {
+                return "[red]not found[/]";
+            }
+
+            return FilesService.TryReadSavedFile(key, out _, out var contents, out var error)
+                ? contents.Length.ToString()
+                : $"[red]{Markup.Escape(error)}[/]";
         }
     }
 }

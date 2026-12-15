@@ -81,7 +81,7 @@ Behavior details:
 
 ## File tokens
 
-`{{File:<path>}}` is replaced with the contents of the file at `<path>`, read each time the token is resolved. Use it to keep a value, a request body, a script or a prompt in its own file instead of in the command or setting. To save a copy of a file in BYO and reference it by key instead, as you do settings and secrets, use [`byo files set`](files.md).
+`{{File:<path>}}` is replaced with the contents of the file at `<path>`, read each time the token is resolved. Use it to keep a value, a request body, a script or a prompt in its own file instead of in the command or setting. To save a file's path in BYO and reference the file by key instead, as you do settings and secrets, use [`byo files set`](files.md).
 
 ```powershell
 byo settings set --key Demo:RepoRoot --value 'C:\Projects\Example'
@@ -130,7 +130,7 @@ If a resolved setting or secret value contains pipe-separated values such as `va
 
 A token that names a secret is filled in only when a person approved the exact text it is in: the command, the workflow step's command or the setting value. Otherwise anything that can save a command could save `echo {{Demo:ApiToken}}` and read the secret. The first time you run such a command in a terminal, BYO shows the text and asks you to approve it. A script, a scheduled run or an AI agent is refused until you approve it with [`byo secrets approve`](secrets.md#secrets-approve). Changing the text withdraws the approval. BYO shows a secret token as `s********e` when it resolves it, and masks the value in the command's output when it captures it, and in `logs.txt`.
 
-A saved file is inserted whole, with the line breaks at its end removed, and a `|` in it is not a list of choices. BYO shows the file's size when it resolves the token, never its contents.
+BYO saves only a saved file's path, and reads the file when it resolves the token. The contents are inserted whole, with the line breaks at the end removed, and a `|` in them is not a list of choices. BYO shows the file's path and size when it resolves the token, never its contents. A file that cannot be read, such as one that was moved or deleted, is replaced with an empty string, with a warning that gives the reason.
 
 ## Programmatic token overrides
 

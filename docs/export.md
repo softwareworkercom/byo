@@ -47,7 +47,7 @@ The `byo` folder contains the following files and directories:
 ├── secrets.json       # Encrypted secrets (encrypted at rest)
 ├── approvals.json     # The commands, settings and MCP servers a person approved to receive secrets (signed)
 ├── seal.json          # Only while secrets are sealed: their key, encrypted under your passphrase
-├── files.json         # Text files saved with `byo files set`, by key (not encrypted)
+├── files.json         # Paths of text files saved with `byo files set`, by key (no contents)
 ├── mcp.json           # MCP server definitions and Secrets key references (no credentials)
 ├── agents.json        # Installed AI agents: runtime, instructions, MCP servers, base agent and bookmark
 ├── agents/            # Installed Hub-and-Spoke agent packages, one folder per agent
@@ -178,17 +178,18 @@ For larger values (> 446 bytes):
 
 ```json
 {
-  "Demo:SearchBody": "{\r\n  \"q\": \"transport\",\r\n  \"rows\": 3\r\n}\r\n",
-  "Prompts:ReleaseReview": "Review the release branch and list the blockers.\n"
+  "Demo:SearchBody": "C:\\Projects\\Example\\requests\\search.json",
+  "Prompts:ReleaseReview": "C:\\Users\\<YourUsername>\\prompts\\release-review.md"
 }
 ```
 
 **Notes:**
 
-- Files saved with [`byo files set`](files.md) are stored as a flat dictionary of key to file contents, like settings
-- Each value is a copy of the file's text, line breaks included, made when it was saved. The original file is not referenced again
-- Values are unencrypted; keep sensitive values in secrets
+- Files saved with [`byo files set`](files.md) are stored as a flat dictionary of key to the file's full path, like settings
+- Only the path is stored. The file is read each time a `{{Key}}` token uses it, so it must stay at that path; moving it needs `files set` again
+- A file's contents are not encrypted or treated as secrets; keep sensitive values in secrets
 - A key is unique across `settings.json`, `secrets.json` and `files.json`
+- Earlier versions of BYO stored a copy of the file's contents as the value. Such a value is never read as a path: delete the key and save the path again
 
 ### Workflows
 

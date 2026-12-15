@@ -59,14 +59,13 @@ namespace SoftwareWorker.BYO.SDK.Services
                 }
 
                 var value = ResolveToken(token, text, label, obj, effectiveTokenOverrides, out var kind);
-                if (value != null)
+
+                // A saved file is reported, with its path, when it is read.
+                if (value != null && kind != TokenValueKind.SavedFile)
                 {
-                    var displayValue = kind switch
-                    {
-                        TokenValueKind.Secret => SecretRedactionService.MaskValue(value),
-                        TokenValueKind.SavedFile => $"a saved file ({value.Length} characters)",
-                        _ => SecretRedactionService.Redact(value)
-                    };
+                    var displayValue = kind == TokenValueKind.Secret
+                        ? SecretRedactionService.MaskValue(value)
+                        : SecretRedactionService.Redact(value);
                     UserInterfaceService.ShowGrey($"Token {{{{{token}}}}} resolved with {displayValue}");
                 }
 
@@ -324,15 +323,19 @@ namespace SoftwareWorker.BYO.SDK.Services
 
             if (files?.ContainsKey(selectedKey) == true)
             {
-                value = files[selectedKey];
-                if (string.IsNullOrEmpty(value))
+                // Only the path is saved: the file is read now, so the token gets its current contents. A file that
+                // cannot be read is reported and replaced with an empty string, as a {{File:path}} token's is.
+                kind = TokenValueKind.SavedFile;
+                if (!FilesService.TryReadSavedFile(selectedKey, out var fullPath, out var contents, out var error))
                 {
-                    return false;
+                    UserInterfaceService.ShowWarning(SecretRedactionService.Redact($"Token {{{{{token}}}}} could not be resolved and has been replaced with an empty string: {error}"));
+                    value = string.Empty;
+                    return true;
                 }
 
                 // A saved file is inserted whole: a '|' in it is content, not a list of choices.
-                kind = TokenValueKind.SavedFile;
-                value = TrimTrailingLineBreaks(value);
+                value = TrimTrailingLineBreaks(contents);
+                UserInterfaceService.ShowGrey(SecretRedactionService.Redact($"Token {{{{{token}}}}} resolved with the contents of {fullPath} ({value.Length} characters)"));
                 return true;
             }
 

@@ -630,7 +630,7 @@ public sealed class TokenServiceTests : IDisposable
     public void ResolveTokens_ShouldReplaceAKeyWithTheContentsOfTheFileSavedUnderIt()
     {
         var key = NewKey("file");
-        FilesService.Update(key, "{\n  \"name\": \"byo\"\n}\n\n");
+        FilesService.Update(key, WriteFile("body.json", "{\n  \"name\": \"byo\"\n}\n\n"));
 
         var result = TokenService.ResolveTokens($"Body={{{{{key}}}}};");
 
@@ -638,10 +638,23 @@ public sealed class TokenServiceTests : IDisposable
     }
 
     [Fact]
+    public void ResolveTokens_ShouldReadASavedFileAsItIsNow_NotAsItWasWhenSaved()
+    {
+        var key = NewKey("file");
+        var path = WriteFile("prompt.md", "original");
+        FilesService.Update(key, path);
+        File.WriteAllText(path, "changed");
+
+        var result = TokenService.ResolveTokens($"{{{{{key}}}}}");
+
+        Assert.Equal("changed", result);
+    }
+
+    [Fact]
     public void ResolveTokens_ShouldInsertASavedFileWhole_WithoutAskingToChooseBetweenPipeSeparatedValues()
     {
         var key = NewKey("script");
-        FilesService.Update(key, "Get-Process | Sort-Object CPU | Select-Object -First 5");
+        FilesService.Update(key, WriteFile("script.ps1", "Get-Process | Sort-Object CPU | Select-Object -First 5"));
 
         var result = TokenService.ResolveTokens($"{{{{{key}}}}}");
 
@@ -649,16 +662,47 @@ public sealed class TokenServiceTests : IDisposable
     }
 
     [Fact]
-    public void ResolveTokens_ShouldReportTheSizeOfASavedFile_NotItsContents()
+    public void ResolveTokens_ShouldReportThePathAndSizeOfASavedFile_NotItsContents()
     {
         using var console = new ConsoleScope(width: 1000);
         var key = NewKey("file");
-        FilesService.Update(key, "do-not-show-this\n");
+        var path = WriteFile("secret.txt", "do-not-show-this\n");
+        FilesService.Update(key, path);
 
         TokenService.ResolveTokens($"Value={{{{{key}}}}}");
 
         Assert.DoesNotContain("do-not-show-this", console.Output);
-        Assert.Contains($"Token {{{{{key}}}}} resolved with a saved file (16 characters)", console.Output);
+        Assert.Contains($"Token {{{{{key}}}}} resolved with the contents of {path} (16 characters)", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldReplaceASavedFileThatIsGoneWithAnEmptyString_AndWarn()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        var key = NewKey("file");
+        var path = WriteFile("gone.md", "gone");
+        FilesService.Update(key, path);
+        File.Delete(path);
+
+        var result = TokenService.ResolveTokens($"Value={{{{{key}}}}};");
+
+        Assert.Equal("Value=;", result);
+        Assert.Contains($"Token {{{{{key}}}}} could not be resolved and has been replaced with an empty string", console.Output);
+        Assert.Contains("gone.md", console.Output);
+    }
+
+    [Fact]
+    public void ResolveTokens_ShouldNotInsertContentsSavedByAnEarlierVersion_AndSayHowToSaveThePath()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        var key = NewKey("file");
+        StorageService.SaveDictionary(FilesService.FilesFilePath, new Dictionary<string, string> { [key] = "do-not-show-this\n" });
+
+        var result = TokenService.ResolveTokens($"Value={{{{{key}}}}};");
+
+        Assert.Equal("Value=;", result);
+        Assert.Contains("earlier version of BYO", console.Output);
+        Assert.DoesNotContain("do-not-show-this", console.Output);
     }
 
     [Fact]

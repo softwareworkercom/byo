@@ -4,26 +4,68 @@ namespace SoftwareWorker.BYO.SDK.Services
 {
     /// <summary>
     /// Text files saved under a key, the way settings and secrets are, so token replacement inserts a file's contents
-    /// with <c>{{Key}}</c>. Saving copies the contents into <see cref="FilesFilePath"/>: later changes to the original
-    /// file are picked up only when it is saved again. A key is unique across settings, secrets and files.
+    /// with <c>{{Key}}</c>. Saving keeps only the file's full path in <see cref="FilesFilePath"/>, never its contents:
+    /// the file is read each time the key is used, so edits to it are picked up without saving it again.
+    /// A key is unique across settings, secrets and files.
     /// </summary>
     public static class FilesService
     {
         public static string FilesFilePath { get; set; } = SystemConstants.STORAGE_FILES_FILE;
 
-        /// <summary>Returns the saved contents of the file with exactly this key, or null with an error when there is none.</summary>
-        public static string? Get(string key)
+        /// <summary>Returns the path saved with exactly this key, or null with an error when there is none.</summary>
+        public static string? GetPath(string key)
         {
-            if (StorageService.LoadDictionary(FilesFilePath).TryGetValue(key, out var contents))
+            if (StorageService.LoadDictionary(FilesFilePath).TryGetValue(key, out var path))
             {
-                return contents;
+                return path;
             }
 
             UserInterfaceService.ShowError($"Error: Key '{key}' was not found in Files.");
             return null;
         }
 
-        /// <summary>Returns the saved files whose keys start with <paramref name="startsWithKey"/>, or null when there are none.</summary>
+        /// <summary>
+        /// Reads the file saved under exactly this key, as it is on disk now.
+        /// </summary>
+        /// <param name="key">The key the file was saved under.</param>
+        /// <param name="fullPath">The path that was read, when the key holds one.</param>
+        /// <param name="contents">The file's text, exactly as stored.</param>
+        /// <param name="error">Why the file could not be read. It never contains a saved value that is not a path.</param>
+        /// <returns>True when the file was read; otherwise false, with <paramref name="error"/> set.</returns>
+        public static bool TryReadSavedFile(string key, out string fullPath, out string contents, out string error)
+        {
+            fullPath = string.Empty;
+            contents = string.Empty;
+
+            if (!StorageService.LoadDictionary(FilesFilePath).TryGetValue(key, out var savedPath))
+            {
+                error = $"no file is saved under key '{key}'";
+                return false;
+            }
+
+            if (!IsSavedPath(savedPath))
+            {
+                error = $"key '{key}' holds a copy of a file's contents, saved by an earlier version of BYO, instead of its path. " +
+                    $"Delete it with 'byo files delete --key {key}' and save the path with 'byo files set --key {key} --file <path>'";
+                return false;
+            }
+
+            return TryReadTextFile(savedPath, out fullPath, out contents, out error);
+        }
+
+        /// <summary>
+        /// Whether a value in <see cref="FilesFilePath"/> is a path. Earlier versions of BYO saved a copy of the
+        /// file's contents instead, and those values must never be shown or read as paths.
+        /// </summary>
+        public static bool IsSavedPath(string savedValue)
+        {
+            return !savedValue.Contains('\n') && Path.IsPathFullyQualified(savedValue);
+        }
+
+        /// <summary>
+        /// Returns the paths saved under keys that start with <paramref name="startsWithKey"/>, by key, or null when
+        /// there are none. A value saved by an earlier version of BYO may be a file's contents instead: see <see cref="IsSavedPath"/>.
+        /// </summary>
         public static Dictionary<string, string>? GetList(string startsWithKey = "")
         {
             var result = StorageService.LoadDictionary(FilesFilePath)
@@ -39,10 +81,13 @@ namespace SoftwareWorker.BYO.SDK.Services
         }
 
         /// <summary>
-        /// Saves <paramref name="contents"/> under <paramref name="key"/>, replacing a file saved with that key.
-        /// Returns the contents, or null with an error when a setting or secret already uses the key.
+        /// Saves the full path of <paramref name="path"/> under <paramref name="key"/>, replacing a file saved with that
+        /// key. The file itself is not read or copied. Returns the full path that was saved, or null with an error when
+        /// a setting or secret already uses the key.
         /// </summary>
-        public static string? Update(string key, string contents)
+        /// <param name="key">The key to save the path under.</param>
+        /// <param name="path">The file's path. A relative path is resolved against the current directory.</param>
+        public static string? Update(string key, string path)
         {
             if (SettingsService.GetList()?.ContainsKey(key) == true)
             {
@@ -56,14 +101,18 @@ namespace SoftwareWorker.BYO.SDK.Services
                 return null;
             }
 
+            var fullPath = Path.GetFullPath(path);
             var files = StorageService.LoadDictionary(FilesFilePath);
-            files[key] = contents;
+            files[key] = fullPath;
             StorageService.SaveDictionary(FilesFilePath, files);
 
-            return contents;
+            return fullPath;
         }
 
-        /// <summary>Deletes the file saved with exactly this key. Returns false, with an error, when there is none.</summary>
+        /// <summary>
+        /// Deletes the key saved with exactly this name. The file on disk is not touched. Returns false, with an error,
+        /// when there is none.
+        /// </summary>
         public static bool Delete(string key)
         {
             var files = StorageService.LoadDictionary(FilesFilePath);
@@ -79,7 +128,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         }
 
         /// <summary>
-        /// Reads a text file the way <c>byo files set</c> and <c>{{File:path}}</c> tokens do. Spaces and double quotes
+        /// Reads a text file the way saved files and <c>{{File:path}}</c> tokens do. Spaces and double quotes
         /// around the path are removed, a relative path is resolved against <paramref name="baseDirectory"/>, and a
         /// leading <c>~</c> against the user's home folder. The file is read as UTF-8 unless it starts with a byte order mark.
         /// </summary>

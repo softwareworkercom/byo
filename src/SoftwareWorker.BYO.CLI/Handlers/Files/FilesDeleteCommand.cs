@@ -5,7 +5,7 @@ using SoftwareWorker.BYO.SDK.Services;
 namespace SoftwareWorker.BYO.CLI.Handlers.Files
 {
     [Command("files", "Saved text files operations")]
-    [Command("delete", "Delete a saved file", Level = 2)]
+    [Command("delete", "Delete a saved file's key; the file on disk is not touched", Level = 2)]
     [Parameter("key", "The key to delete", true, null)]
     public class FilesDeleteCommand : BaseCommandHandler
     {

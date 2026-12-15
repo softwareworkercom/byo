@@ -11,7 +11,7 @@ Help the user get from a natural-language task to a working BYO setup quickly, w
 - Save repeatable shell commands with `byo commands set`
 - Store reusable configuration with `byo settings set`
 - Store sensitive values with `byo secrets set` or workflow secret input steps
-- Store reusable text files, such as request bodies, scripts and prompts, with `byo files set`
+- Refer to reusable text files, such as request bodies, scripts and prompts, by key with `byo files set`. BYO saves only the path and reads the file each time `{{Key}}` uses it
 - Orchestrate multi-step automation with `byo workflows set`
 - Define AI agents with `byo agents set`, including Hub-and-Spoke agent packages, and the MCP servers they use with `byo agents mcp add`
 - Run saved commands, workflows, or agents with `byo run`

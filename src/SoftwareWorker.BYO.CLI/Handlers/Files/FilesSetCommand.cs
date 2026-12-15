@@ -6,9 +6,9 @@ using Spectre.Console;
 namespace SoftwareWorker.BYO.CLI.Handlers.Files
 {
     [Command("files", "Saved text files operations")]
-    [Command("set", "Save a text file under a key", Level = 2)]
-    [Parameter("key", "The key to save the file under", true, null)]
-    [Parameter("file", "Path of the text file to save", true, null)]
+    [Command("set", "Save the path of a text file under a key; the file is read each time the key is used", Level = 2)]
+    [Parameter("key", "The key to save the file's path under", true, null)]
+    [Parameter("file", "Path of the text file. Only the path is saved, not the contents", true, null)]
     public class FilesSetCommand : BaseCommandHandler
     {
         public string? Key { get; set; }
@@ -31,10 +31,11 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Files
 
             if (string.IsNullOrWhiteSpace(File))
             {
-                File = UserInterfaceService.Ask<string>($"Path of the file to save as [cyan]{Markup.Escape(Key)}[/]:");
+                File = UserInterfaceService.Ask<string>($"Path of the file to save under [cyan]{Markup.Escape(Key)}[/]:");
             }
 
-            if (!FilesService.TryReadTextFile(File, out var fullPath, out var contents, out var error))
+            // The file is read only to check that the path names a text file. Its contents are not saved.
+            if (!FilesService.TryReadTextFile(File, out var fullPath, out _, out var error))
             {
                 UserInterfaceService.ShowError($"Error: Cannot save file '{File}': {error}");
                 ExitCode = 1;
@@ -57,13 +58,13 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Files
                 }
             }
 
-            if (FilesService.Update(Key, contents) is null)
+            if (FilesService.Update(Key, fullPath) is null)
             {
                 ExitCode = 1;
                 return;
             }
 
-            UserInterfaceService.ShowGreen($"Key={Key}, File={fullPath} ({contents.Length} characters)");
+            UserInterfaceService.ShowGreen($"Key={Key}, File={fullPath}");
             await Task.CompletedTask;
         }
     }

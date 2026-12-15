@@ -1,6 +1,6 @@
 # files command group
 
-Save text files under a key, the way settings and secrets are saved, and insert their contents into commands, workflows and settings with `{{Key}}`. Use a saved file for a value too long or too structured to type as a setting: a request body, a script, a prompt or a template.
+Save the path of a text file under a key, the way settings and secrets are saved, and insert the file's contents into commands, workflows and settings with `{{Key}}`. Use a saved file for a value too long or too structured to type as a setting: a request body, a script, a prompt or a template. BYO keeps only the path and reads the file each time the key is used, so the file stays where it is and your edits to it are picked up straight away.
 
 ## Table of Contents
 
@@ -18,7 +18,7 @@ Save text files under a key, the way settings and secrets are saved, and insert 
 
 ## files set
 
-Save a copy of a text file under a key.
+Save the path of a text file under a key.
 
 ### Syntax
 
@@ -30,8 +30,8 @@ byo files set --key <key> --file <path>
 
 | Option | Required | Description |
 |--------|----------|-------------|
-| `--key` | Yes | Key to save the file under |
-| `--file` | Yes | Path of the text file to save |
+| `--key` | Yes | Key to save the file's path under |
+| `--file` | Yes | Path of the text file. Only the path is saved, not the contents |
 
 ### Examples
 
@@ -42,17 +42,18 @@ byo files set --key Prompts:ReleaseReview --file '~/prompts/release-review.md'
 
 ### Behavior
 
-- Copies the file's contents into BYO, so commands keep working if the original file moves or is deleted. Changes to the original are picked up only when you run `files set` again
-- A relative `--file` path is resolved against the current directory, like any path you type on the command line, and a path that starts with `~` against your home folder. Spaces and double quotes around the path are removed. A relative path in a `{{File:path}}` token is different: it is resolved against BYO's [storage location](export.md#storage-location)
-- Saves text files only. The file is read as UTF-8 unless it starts with a byte order mark for another encoding, and a file that contains null characters, such as an image, is refused
+- Saves the file's full path, never its contents. The file is read each time a `{{Key}}` token uses it, so edit the file and the next command picks up the change. If you move, rename or delete the file, the token is replaced with an empty string and a warning; run `files set` again with the new path
+- A relative `--file` path is resolved against the current directory, like any path you type on the command line, and a path that starts with `~` against your home folder, and the resulting full path is saved. Spaces and double quotes around the path are removed. A relative path in a `{{File:path}}` token is different: it is resolved against BYO's [storage location](export.md#storage-location)
+- The file must exist and be a text file when you save it. It is read as UTF-8 unless it starts with a byte order mark for another encoding, and a file that contains null characters, such as an image, is refused
 - A key belongs to one of settings, secrets or files: saving a file under a key that a setting or secret uses fails, and so does the reverse
 - Prompts before replacing an existing file. Scripts cannot replace one; delete it first
 - In an interactive session, omitting `--key` lets you pick an existing file to replace and omitting `--file` prompts for the path
-- Saved files are stored unencrypted in `files.json`. Keep sensitive values in [secrets](secrets.md)
+- The file's contents are not encrypted or treated as secrets. Keep sensitive values in [secrets](secrets.md)
+- Earlier versions of BYO saved a copy of the file's contents instead of its path. Such a key is no longer inserted: `files list` marks it, and a token that uses it is replaced with an empty string and a warning. Delete it and save the path again
 
 ## files list
 
-List saved files with their size in characters and their first line.
+List saved files with their paths and each file's current size in characters, or `not found` for a file that is no longer there.
 
 ### Syntax
 
@@ -62,7 +63,7 @@ byo files list
 
 ## files delete
 
-Delete a saved file.
+Delete a saved file's key.
 
 ### Syntax
 
@@ -73,7 +74,7 @@ byo files delete --key <key>
 ### Behavior
 
 - Deletes the exact key provided by `--key`, and fails when no file is saved under it
-- Does not touch the original file on disk
+- Does not touch the file on disk
 
 ## Using a saved file
 
@@ -84,7 +85,8 @@ byo commands set --name "Search Packages" --bookmark "Examples/Files" --shell Wi
 byo settings set --key System:Agents:release-reviewer:Prompt --value '{{Prompts:ReleaseReview}}'
 ```
 
-- The contents are inserted whole. Line breaks at the end of the file are removed so a one-line file fits inside a command; everything else is kept
+- The file is read when the token is resolved, and its contents are inserted whole. Line breaks at the end of the file are removed so a one-line file fits inside a command; everything else is kept
 - A `|` in a saved file is content, not a list of values to choose from as it is in a setting
-- BYO shows the file's size when it resolves the token, never its contents
-- To read a file from disk each time instead of saving a copy, use a [`{{File:path}}` token](token-replacement.md#file-tokens)
+- BYO shows the file's path and size when it resolves the token, never its contents
+- A file that cannot be read, such as a missing file, is replaced with an empty string, with a warning that gives the reason
+- A [`{{File:path}}` token](token-replacement.md#file-tokens) also reads a file each time, but its path is written in the command itself. A saved file keeps the path in one place under a key: commands refer to it by name, and when the file moves you change the path once with `files set`

@@ -34,39 +34,40 @@ public sealed class FilesCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task FilesSet_ShouldSaveTheFileContentsExactly_InFilesJson()
+    public async Task FilesSet_ShouldSaveTheFullPath_NotTheContents()
     {
         using var console = new ConsoleScope(width: 1000);
-        var path = WriteFile("body.json", "{\r\n  \"name\": \"byo\"\r\n}\r\n");
+        var path = WriteFile("body.json", "{\r\n  \"name\": \"do-not-copy-this\"\r\n}\r\n");
 
         var command = new FilesSetCommand { Key = "Demo:Body", File = path };
         await command.ExecuteAsync();
 
         Assert.Equal(0, command.ExitCode);
-        Assert.Equal("{\r\n  \"name\": \"byo\"\r\n}\r\n", FilesService.Get("Demo:Body"));
-        Assert.Equal("{\r\n  \"name\": \"byo\"\r\n}\r\n", StorageService.LoadDictionary(FilesService.FilesFilePath)["Demo:Body"]);
-        Assert.Contains($"Key=Demo:Body, File={path} (23 characters)", console.Output);
+        Assert.Equal(path, FilesService.GetPath("Demo:Body"));
+        Assert.Equal(path, StorageService.LoadDictionary(FilesService.FilesFilePath)["Demo:Body"]);
+        Assert.DoesNotContain("do-not-copy-this", File.ReadAllText(FilesService.FilesFilePath));
+        Assert.Contains($"Key=Demo:Body, File={path}", console.Output);
     }
 
     [Fact]
-    public async Task FilesSet_ShouldKeepTheSavedCopy_WhenTheOriginalFileChangesOrIsDeleted()
+    public async Task FilesSet_ShouldReadTheFileAsItIsNow_WhenItChangesAfterSaving()
     {
         using var console = new ConsoleScope();
         var path = WriteFile("prompt.md", "original");
 
         await new FilesSetCommand { Key = "Demo:Prompt", File = path }.ExecuteAsync();
         File.WriteAllText(path, "changed");
-        Assert.Equal("original", FilesService.Get("Demo:Prompt"));
 
-        File.Delete(path);
-        Assert.Equal("original", FilesService.Get("Demo:Prompt"));
+        Assert.True(FilesService.TryReadSavedFile("Demo:Prompt", out var fullPath, out var contents, out _));
+        Assert.Equal(path, fullPath);
+        Assert.Equal("changed", contents);
     }
 
     [Fact]
-    public async Task FilesSet_ShouldResolveARelativeFileOptionAgainstTheCurrentDirectory()
+    public async Task FilesSet_ShouldSaveARelativeFileOptionAsAFullPath_ResolvedAgainstTheCurrentDirectory()
     {
         using var console = new ConsoleScope();
-        WriteFile("relative.txt", "relative");
+        var path = WriteFile("relative.txt", "relative");
         var originalDirectory = Environment.CurrentDirectory;
 
         try
@@ -79,7 +80,7 @@ public sealed class FilesCommandTests : IDisposable
             Environment.CurrentDirectory = originalDirectory;
         }
 
-        Assert.Equal("relative", FilesService.Get("Demo:Relative"));
+        Assert.Equal(path, FilesService.GetPath("Demo:Relative"));
     }
 
     [Fact]
@@ -116,14 +117,15 @@ public sealed class FilesCommandTests : IDisposable
     public async Task FilesSet_ShouldNotReplaceAnExistingFile_InAScript()
     {
         using var console = new ConsoleScope(width: 1000);
-        FilesService.Update("Demo:Body", "old");
+        var oldPath = WriteFile("old.json", "old");
+        FilesService.Update("Demo:Body", oldPath);
         var path = WriteFile("body.json", "new");
 
         var command = new FilesSetCommand { Key = "Demo:Body", File = path };
         await command.ExecuteAsync();
 
         Assert.Equal(1, command.ExitCode);
-        Assert.Equal("old", FilesService.Get("Demo:Body"));
+        Assert.Equal(oldPath, FilesService.GetPath("Demo:Body"));
         Assert.Contains("byo files delete --key Demo:Body", console.Output);
     }
 
@@ -131,7 +133,7 @@ public sealed class FilesCommandTests : IDisposable
     public async Task FilesSet_ShouldReplaceAnExistingFile_WhenConfirmedInATerminal()
     {
         using var console = new ConsoleScope(interactive: true);
-        FilesService.Update("Demo:Body", "old");
+        FilesService.Update("Demo:Body", WriteFile("old.json", "old"));
         var path = WriteFile("body.json", "new");
         console.Input.PushTextWithEnter("y");
 
@@ -139,21 +141,22 @@ public sealed class FilesCommandTests : IDisposable
         await command.ExecuteAsync();
 
         Assert.Equal(0, command.ExitCode);
-        Assert.Equal("new", FilesService.Get("Demo:Body"));
+        Assert.Equal(path, FilesService.GetPath("Demo:Body"));
     }
 
     [Fact]
     public async Task FilesSet_ShouldKeepAnExistingFile_WhenReplacingIsDeclined()
     {
         using var console = new ConsoleScope(interactive: true);
-        FilesService.Update("Demo:Body", "old");
+        var oldPath = WriteFile("old.json", "old");
+        FilesService.Update("Demo:Body", oldPath);
         var path = WriteFile("body.json", "new");
         console.Input.PushTextWithEnter("n");
 
         var command = new FilesSetCommand { Key = "Demo:Body", File = path };
         await command.ExecuteAsync();
 
-        Assert.Equal("old", FilesService.Get("Demo:Body"));
+        Assert.Equal(oldPath, FilesService.GetPath("Demo:Body"));
         Assert.Contains("File update cancelled.", console.Output);
     }
 
@@ -179,7 +182,7 @@ public sealed class FilesCommandTests : IDisposable
         var secrets = new Dictionary<string, string> { ["Demo:Shared"] = "encrypted-value" };
         StorageService.SaveDictionary(SecretsService.SecretsFilePath, secrets);
 
-        Assert.Null(FilesService.Update("Demo:Shared", "file"));
+        Assert.Null(FilesService.Update("Demo:Shared", WriteFile("shared.txt", "file")));
         Assert.Contains("because it already exists in Secrets", console.Output);
     }
 
@@ -187,7 +190,7 @@ public sealed class FilesCommandTests : IDisposable
     public void SettingsAndSecretsUpdate_ShouldRefuseAKeyUsedByAFile()
     {
         using var console = new ConsoleScope(width: 1000);
-        FilesService.Update("Demo:Shared", "file");
+        FilesService.Update("Demo:Shared", WriteFile("shared.txt", "file"));
 
         Assert.Null(SettingsService.Update("Demo:Shared", "setting"));
         Assert.Null(SecretsService.Update("Demo:Shared", "secret"));
@@ -196,18 +199,63 @@ public sealed class FilesCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task FilesList_ShouldShowEachKeyWithItsSizeAndFirstLine()
+    public void TryReadSavedFile_ShouldRefuseContentsSavedByAnEarlierVersion_WithoutShowingThem()
     {
-        using var console = new ConsoleScope(width: 200);
-        FilesService.Update("Demo:Body", "\n{\n  \"name\": \"byo\"\n}\n");
-        FilesService.Update("Demo:Prompt", "Review the branch.");
+        StorageService.SaveDictionary(FilesService.FilesFilePath, new Dictionary<string, string> { ["Demo:Old"] = "do-not-show-this\n" });
+
+        Assert.False(FilesService.TryReadSavedFile("Demo:Old", out _, out var contents, out var error));
+        Assert.Equal(string.Empty, contents);
+        Assert.Contains("earlier version of BYO", error);
+        Assert.Contains("byo files set --key Demo:Old --file <path>", error);
+        Assert.DoesNotContain("do-not-show-this", error);
+    }
+
+    [Fact]
+    public async Task FilesList_ShouldShowEachKeyWithItsPathAndCurrentSize()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        var bodyPath = WriteFile("body.json", "\n{\n  \"name\": \"byo\"\n}\n");
+        var promptPath = WriteFile("prompt.md", "Review the branch.");
+        FilesService.Update("Demo:Body", bodyPath);
+        FilesService.Update("Demo:Prompt", promptPath);
+        File.WriteAllText(promptPath, "Review the release branch.");
 
         await new FilesListHandler().ExecuteAsync();
 
-        Assert.Contains("Demo:Body", console.Output);
-        Assert.Contains("Demo:Prompt", console.Output);
-        Assert.Contains("Review the branch.", console.Output);
-        Assert.Contains("18", console.Output);
+        var bodyRow = Assert.Single(console.Output.Split('\n'), line => line.Contains("Demo:Body"));
+        var promptRow = Assert.Single(console.Output.Split('\n'), line => line.Contains("Demo:Prompt"));
+        Assert.Contains(bodyPath, bodyRow);
+        Assert.Contains(" 21 ", bodyRow);
+        Assert.Contains(promptPath, promptRow);
+        Assert.Contains(" 26 ", promptRow);
+        Assert.DoesNotContain("Review the", console.Output);
+    }
+
+    [Fact]
+    public async Task FilesList_ShouldSayWhenAFileIsNotFound()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        var path = WriteFile("gone.md", "gone");
+        FilesService.Update("Demo:Gone", path);
+        File.Delete(path);
+
+        await new FilesListHandler().ExecuteAsync();
+
+        Assert.Contains(path, console.Output);
+        Assert.Contains("not found", console.Output);
+    }
+
+    [Fact]
+    public async Task FilesList_ShouldNotShowContentsSavedByAnEarlierVersion()
+    {
+        using var console = new ConsoleScope(width: 1000);
+        StorageService.SaveDictionary(FilesService.FilesFilePath, new Dictionary<string, string> { ["Demo:Old"] = "do-not-show-this\n" });
+
+        await new FilesListHandler().ExecuteAsync();
+
+        Assert.Contains("Demo:Old", console.Output);
+        Assert.Contains("save the path again", console.Output);
+        Assert.DoesNotContain("do-not-show-this", console.Output);
     }
 
     [Fact]
@@ -221,16 +269,18 @@ public sealed class FilesCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task FilesDelete_ShouldRemoveTheSavedFile()
+    public async Task FilesDelete_ShouldRemoveTheKey_AndLeaveTheFileOnDisk()
     {
         using var console = new ConsoleScope();
-        FilesService.Update("Demo:Body", "body");
+        var path = WriteFile("body.json", "body");
+        FilesService.Update("Demo:Body", path);
 
         var command = new FilesDeleteCommand { Key = "Demo:Body" };
         await command.ExecuteAsync();
 
         Assert.Equal(0, command.ExitCode);
         Assert.Null(FilesService.GetList());
+        Assert.True(File.Exists(path));
         Assert.Contains("Deleted file with Key=Demo:Body", console.SystemOutput);
     }
 

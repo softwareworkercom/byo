@@ -125,7 +125,7 @@ BYO CLI is built around nine command groups:
 - **[commands](docs/commands.md)**: Manage saved shell commands
 - **[settings](docs/settings.md)**: Manage configuration key-value pairs
 - **[secrets](docs/secrets.md)**: Manage encrypted sensitive values
-- **[files](docs/files.md)**: Save text files under a key, such as request bodies, scripts and prompts
+- **[files](docs/files.md)**: Save the paths of text files under a key, such as request bodies, scripts and prompts, and insert their current contents with `{{Key}}`
 - **[workflows](docs/workflows.md)**: Manage multi-step automation workflows
 - **[plugins](docs/plugins.md)**: Discover, install, and uninstall plugins from NuGet.org, your own NuGet feeds or local folders
 - **[alias](docs/alias.md)**: Give the CLI your own name
