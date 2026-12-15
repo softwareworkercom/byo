@@ -22,6 +22,12 @@ namespace SoftwareWorker.BYO.SDK.Acp
     {
         public const string Name = "byo";
 
+        /// <summary>
+        /// Set to <c>utf-8</c> in the BYO this tool starts, which then writes its redirected output as UTF-8, the way this
+        /// tool reads it. Otherwise .NET writes in the console's code page, which cannot hold every character.
+        /// </summary>
+        internal const string OutputEncodingVariable = "BYO_OUTPUT_ENCODING";
+
         /// <summary>How long a finished command's output may take to arrive, when something it started holds it open.</summary>
         private static readonly TimeSpan OutputGrace = TimeSpan.FromSeconds(10);
 
@@ -101,6 +107,7 @@ namespace SoftwareWorker.BYO.SDK.Acp
 
             // As in the commands an external agent runs: BYO refuses at once to show a secret.
             start.Environment[AgentContext.Variable] = LocalAgent.ToolId;
+            start.Environment[OutputEncodingVariable] = "utf-8";
             start.Environment["NO_COLOR"] = "1";
 
             using var process = Process.Start(start) ?? throw new InvalidOperationException($"'{command}' could not be started.");
@@ -145,8 +152,11 @@ namespace SoftwareWorker.BYO.SDK.Acp
             return text.Length == 0 ? "(the command printed nothing)" : text;
         }
 
-        /// <summary>Unquoted words that a shell would act on: pipes, command separators and redirections.</summary>
-        [GeneratedRegex(@"^(\|\|?|&&?|;|[0-9]?>>?.*|&>.*|<)$")]
+        /// <summary>
+        /// Unquoted words that a shell would act on: pipes, command separators (also at the end of a word, as in
+        /// <c>search;</c>) and redirections.
+        /// </summary>
+        [GeneratedRegex(@"^(\|\|?|&&?|.*;|[0-9]?>>?.*|&>.*|<)$")]
         private static partial Regex ShellSyntax();
 
         [GeneratedRegex(@"\s+")]

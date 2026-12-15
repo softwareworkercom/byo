@@ -10,9 +10,10 @@ namespace SoftwareWorker.BYO.SDK.Acp
     /// <summary>
     /// BYO's own ACP agent, which answers prompts with a model that runs inside the BYO process, on an
     /// <see cref="ILocalModelEngine"/>. It speaks ACP v1 over the transport it is given: it offers the engine's models
-    /// as the session's model option, gives the model file tools for the session's folders and the tools of the
-    /// session's MCP servers, and asks the client for permission before a tool changes anything. Nothing leaves the
-    /// machine except what MCP servers send.
+    /// as the session's model option, gives the model file tools for the session's folders, a tool that runs BYO
+    /// commands (<see cref="LocalByoTool"/>) and the tools of the session's MCP servers, and asks the client for
+    /// permission before a tool changes anything or runs a command. Nothing leaves the machine except what MCP servers
+    /// and BYO commands send.
     /// </summary>
     internal sealed class LocalAgent
     {
@@ -188,7 +189,7 @@ namespace SoftwareWorker.BYO.SDK.Acp
             Session? session = null;
             // Read when a tool runs: the limit follows the model the session ends up using.
             int ResultLimit() => session?.ResultLimit ?? MinimumResultCharacters;
-            var tools = new List<LocalAgentTool>(LocalFileTools.Create(cwd, additionalDirectories, ResultLimit));
+            var tools = new List<LocalAgentTool>(LocalFileTools.Create(cwd, additionalDirectories, ResultLimit)) { LocalByoTool.Create(cwd, ResultLimit) };
             var servers = GetItems(parameters, "mcpServers").Any() ? parameters.GetProperty("mcpServers") : default;
             var mcp = servers.ValueKind == JsonValueKind.Array
                 ? await LocalMcpTools.ConnectAsync(servers, cwd, _mcpHttp, tools.Select(tool => tool.Name), ResultLimit, cancellationToken)
@@ -248,6 +249,7 @@ namespace SoftwareWorker.BYO.SDK.Acp
             }
 
             prompt.Append("\n\nUse your tools instead of guessing. read_file and list_directory read files in those folders, and write_file creates or replaces a file in the working directory. Relative paths start at the working directory.");
+            prompt.Append(" byo runs a BYO CLI command in the working directory: when the request or your instructions say to run `byo <command>`, call byo with <command> and use what it prints. Never write a command's output yourself.");
             if (hasMcpServers)
             {
                 prompt.Append(" Tools named <server>__<tool> come from MCP servers.");

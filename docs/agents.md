@@ -269,22 +269,23 @@ These settings configure the tool for every agent that uses it. All are optional
 | --- | --- |
 | `System:Local:Model` | The model to use when a run selects none. Defaults to the model you downloaded last, so set it to keep runs on the same model after you download another |
 | `System:Local:Acceleration` | `cpu`, the default, or `gpu`. With `gpu`, the first use downloads a GPU runtime of about 30 MB, and models run in their GPU builds, which are separate downloads: run `byo agents model download` again after you change this |
-| `System:Local:MaxOutputTokens` | The most tokens the model writes in one reply, reasoning included. Defaults to `4096` |
 | `System:Local:ModelDirectory` | Where downloaded models are kept, instead of `~/byo/local/models` |
 
 The model works with these tools:
 
 - `read_file` and `list_directory` read text files and folders in the session's working directory and in the agent's own Hub-and-Spoke package folders. They do not ask for permission, and they refuse every other path.
 - `write_file` creates or replaces a file in the working directory only, and asks for permission each time. An agent cannot change its installed package.
+- `byo` runs one BYO command in the working directory and gives the model what it prints, so a local model can run the `byo ...` commands its instructions name, such as `byo factory board search`, as Claude and Copilot do in their shells. The model writes the command as you would type it at the `byo>` prompt. Each call asks for permission, and the request shows the command. The command gets no input, so it cannot stop to ask a question, and it runs as an agent's command, so it refuses to show a secret. Its output is cut short to fit the model's context window, and a command that fails gives the model its output and exit code. This tool is not a shell: it runs only BYO, without pipes or redirections.
 - Every tool of the MCP servers the agent is composed from, offered to the model as `<server>__<tool>`. Each call asks for permission. A server that cannot be reached fails the run before the model is loaded.
 
-Permission requests follow your [permission policy](#permissions-authentication-and-cancellation). When an operation is denied, the model is told, and it carries on without it. The agent cannot run commands and does not take images.
+Permission requests follow your [permission policy](#permissions-authentication-and-cancellation). When an operation is denied, the model is told, and it carries on without it. Apart from BYO commands, the agent cannot run commands, and it does not take images.
 
 Things to know about local models:
 
 - **Model size.** Small models are quick to download and start, but the smallest, such as `qwen3-0.6b`, often misuse tools or reason in circles. Use them to check your setup, and a model of about 4 billion parameters or more for real tasks.
 - **Context window.** Each model has its own, shown in the model list. A conversation that outgrows it fails the run with an error that says so; nothing is dropped to make it fit. BYO returns long files and tool results to the model in parts sized for the model's window.
-- **Speed.** Models run on the processor unless `System:Local:Acceleration` is `gpu`. Runs stop after the `Timeout` run setting, one hour by default, so raise it for large models or long tasks. A reply that reaches `System:Local:MaxOutputTokens` before the model finishes fails the run rather than passing as complete.
+- **Reply length.** BYO puts no limit on the tokens of a reply: before each reply it gives the model all the room the conversation leaves in the context window, instead of the shorter default the runtime uses, such as 2048 tokens. The model writes until it is done, and a reply that fills the window fails the run rather than passing as complete.
+- **Speed.** Models run on the processor unless `System:Local:Acceleration` is `gpu`. Runs stop after the `Timeout` run setting, one hour by default, so raise it for large models or long tasks.
 - **Turns.** The agent reports each turn as it begins, with the tokens the runtime counted and a cost of `$0.00`, so the [run meter](#run-meter-and-budgets) shows exact numbers and `MaxTurns` stops the model as soon as it begins one turn more than the limit. Without `MaxTurns`, a prompt stops after 50 turns.
 - **Platforms.** Windows and Linux on x64 and ARM64, and macOS on Apple silicon. On an Intel Mac the tool reports that local models are not available.
 - **Telemetry.** BYO turns off the runtime's non-essential telemetry.

@@ -24,6 +24,7 @@ public sealed class LocalAgentTests : IDisposable
 {
     private readonly TemporaryStorageScope _storage = new(isolateEncryptionKey: true);
     private readonly Func<ILocalModelEngine>? _originalFactory = AgentService.LocalEngineFactory;
+    private readonly Func<string[], (string Command, string[] Arguments)> _originalByoInvocation = LocalByoTool.Invocation;
     private readonly FakeEngine _engine = new();
     private readonly string _workspace;
 
@@ -72,17 +73,11 @@ public sealed class LocalAgentTests : IDisposable
         {
         }
 
-        foreach (var (key, bad, good) in new[]
+        SettingsService.Update(SystemConstants.SYSTEM_LocalAcceleration, "cuda");
+        Assert.Contains(SystemConstants.SYSTEM_LocalAcceleration, Assert.Throws<ArgumentException>(FoundryLocalEngine.FromSettings).Message);
+        SettingsService.Update(SystemConstants.SYSTEM_LocalAcceleration, "GPU");
+        await using (FoundryLocalEngine.FromSettings())
         {
-            (SystemConstants.SYSTEM_LocalAcceleration, "cuda", "GPU"),
-            (SystemConstants.SYSTEM_LocalMaxOutputTokens, "0", "2048"),
-            (SystemConstants.SYSTEM_LocalMaxOutputTokens, "4k", "8192")
-        })
-        {
-            SettingsService.Update(key, bad);
-            Assert.Contains(key, Assert.Throws<ArgumentException>(FoundryLocalEngine.FromSettings).Message);
-            SettingsService.Update(key, good);
-            await using var engine = FoundryLocalEngine.FromSettings();
         }
     }
 
@@ -145,7 +140,7 @@ public sealed class LocalAgentTests : IDisposable
         var chat = Assert.Single(_engine.Chats);
         Assert.Equal("phi-4-mini", chat.Model);
         Assert.Contains($"Working directory: {_workspace}", chat.SystemPrompt);
-        Assert.Equal(["read_file", "list_directory", "write_file"], chat.Tools.Select(tool => tool.Name));
+        Assert.Equal(["read_file", "list_directory", "write_file", "byo"], chat.Tools.Select(tool => tool.Name));
         var turn = Assert.Single(chat.Turns);
         Assert.StartsWith("You are acting as the BYO agent 'greeter': Greets people.", turn.UserMessage);
         Assert.Contains("Be brief.", turn.UserMessage);
@@ -312,9 +307,9 @@ public sealed class LocalAgentTests : IDisposable
         Assert.Equal(["ticket desk: Create ticket"], asked);
         // The server's own schema reaches the model, under a name the model API accepts.
         var offered = _engine.Chats[0].Tools;
-        Assert.Equal(["read_file", "list_directory", "write_file", "ticket_desk__create"], offered.Select(tool => tool.Name));
-        Assert.Equal("Creates a ticket.", offered[3].Description);
-        Assert.Equal("integer", offered[3].Schema["properties"]!["details"]!["properties"]!["priority"]!["type"]!.GetValue<string>());
+        Assert.Equal(["read_file", "list_directory", "write_file", "byo", "ticket_desk__create"], offered.Select(tool => tool.Name));
+        Assert.Equal("Creates a ticket.", offered[4].Description);
+        Assert.Equal("integer", offered[4].Schema["properties"]!["details"]!["properties"]!["priority"]!["type"]!.GetValue<string>());
         Assert.Contains("<server>__<tool>", _engine.Chats[0].SystemPrompt);
         var call = Assert.Single(mcp.Requests, request => request.Body.Contains("\"tools/call\""));
         using (var body = JsonDocument.Parse(call.Body))
@@ -631,6 +626,112 @@ public sealed class LocalAgentTests : IDisposable
     }
 
     [Fact]
+    public void ByoTool_ShouldSplitTheCommandAsTheShellPromptDoesAndRefuseShellSyntax()
+    {
+        // Models often repeat the "byo" their instructions show; quotes group words, and Windows paths need no escaping.
+        Assert.Equal(["agent", "product-manager", "metrics", "--root", "."], LocalByoTool.Parse("byo agent product-manager metrics --root ."));
+        Assert.Equal(["factory", "board", "comment", "--text", "a > b | c", "--file", @"C:\drafts\reply one.md"],
+            LocalByoTool.Parse(@"factory board comment --text ""a > b | c"" --file 'C:\drafts\reply one.md'"));
+        Assert.Equal(["byo"], LocalByoTool.Parse("\"byo\""));
+
+        foreach (var shell in new[] { "factory board search | findstr login", "factory board get --id US-4 2>&1", "factory board search > items.txt",
+            "factory board search && byo factory board get --id US-4", "factory board search; echo done" })
+        {
+            Assert.Contains("is shell syntax", Assert.Throws<ArgumentException>(() => LocalByoTool.Parse(shell)).Message);
+        }
+
+        Assert.Contains("not closed", Assert.Throws<ArgumentException>(() => LocalByoTool.Parse("factory board search --text \"login")).Message);
+        Assert.Contains("Give the BYO command", Assert.Throws<ArgumentException>(() => LocalByoTool.Parse("  byo ")).Message);
+    }
+
+    [Fact]
+    public async Task Run_ShouldRunByoCommandsForTheModelOnlyWithPermission()
+    {
+        using var console = new ConsoleScope();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        var fixture = await BuildFakeByoAsync(timeout.Token);
+        // The fake stands in for BYO, which would read the user's own settings and plugins.
+        LocalByoTool.Invocation = arguments => ("dotnet", [fixture, .. arguments]);
+        var calls = Path.Combine(_workspace, "byo-calls.txt");
+        var agent = Compose("product-manager", "Runs the board.", "Run `byo factory board search` to see the board.");
+        var output = new StringBuilder();
+        var activity = new List<string>();
+        var asked = new List<string>();
+        Task Run(string policy) => AgentService.RunAsync(AgentService.ResolveTool("local"), agent, "What is on the board?", _workspace, null, null,
+            text => output.Append(text), activity.Add, (request, token) =>
+            {
+                var toolCall = request.GetProperty("toolCall");
+                Assert.Equal("execute", toolCall.GetProperty("kind").GetString());
+                asked.Add(toolCall.GetProperty("title").GetString()!);
+                return RunAgentHandler.SelectPermissionAsync(request, policy, token);
+            }, timeout.Token);
+
+        // Denied: BYO never starts, and the model is told.
+        _engine.Reply(Call("byo", new { command = "factory board search" }), Done(LocalFinishReason.ToolCalls));
+        _engine.Reply(Text("I could not look."), Done());
+        await Run("deny");
+        Assert.Equal(["byo factory board search"], asked);
+        Assert.Equal("Error: The user did not allow this operation.", _engine.Chats[0].Turns[1].ToolResults[0].Text);
+        Assert.False(File.Exists(calls));
+        var chat = _engine.Chats[0];
+        Assert.Contains("call byo with <command>", chat.SystemPrompt);
+        Assert.Contains("Never write a command's output yourself.", chat.SystemPrompt);
+        Assert.Equal("string", chat.Tools.Single(tool => tool.Name == "byo").Schema["properties"]!["command"]!["type"]!.GetValue<string>());
+
+        asked.Clear();
+        _engine.Reply(Call("byo", new { command = "byo factory board search --text \"login page\"   --root 'C:\\some folder'" }), Done(LocalFinishReason.ToolCalls));
+        _engine.Reply(Call("byo", new { command = "fail --id US-9" }), Done(LocalFinishReason.ToolCalls));
+        _engine.Reply(Call("byo", new { command = "factory board search | findstr login" }), Done(LocalFinishReason.ToolCalls));
+        _engine.Reply(Call("byo", new { command = "flood" }), Done(LocalFinishReason.ToolCalls));
+        _engine.Reply(Call("byo", new { command = "quiet" }), Done(LocalFinishReason.ToolCalls));
+        _engine.Reply(Text("US-4 is in progress."), Done());
+        await Run("allow");
+
+        // The user approves the command as the model wrote it, on one line.
+        Assert.Equal(["byo factory board search --text \"login page\" --root 'C:\\some folder'", "byo fail --id US-9",
+            "byo factory board search | findstr login", "byo flood", "byo quiet"], asked);
+        var results = _engine.Chats[1].Turns.Skip(1).Select(turn => Assert.Single(turn.ToolResults).Text).ToArray();
+        // BYO runs in the workspace with the model's arguments, no input to wait on, and the mark of an agent's command.
+        Assert.Equal(string.Join('\n',
+            $"directory={_workspace}", "agent=local", "input=none", "US-4 Checkout: In Progress — café",
+            "[0] factory", "[1] board", "[2] search", "[3] --text", "[4] login page", "[5] --root", @"[6] C:\some folder"), results[0]);
+        // A failed command gives the model what it printed and its exit code.
+        Assert.Equal("Error: Board item 'US-9' was not found.\n[The command ended with exit code 3.]", results[1]);
+        Assert.StartsWith("Error: '|' is shell syntax", results[2]);
+        Assert.DoesNotContain("findstr", File.ReadAllText(calls));
+        // Output is sized for the model's context window.
+        Assert.Equal(new string('x', 40_000) + "\n[The output was cut short.]", results[3]);
+        Assert.Equal("(the command printed nothing)", results[4]);
+        Assert.EndsWith("US-4 is in progress.", output.ToString());
+        Assert.Contains("Tool: byo fail --id US-9", activity);
+        Assert.Contains("Tool failed: byo fail --id US-9", activity);
+        Assert.DoesNotContain(activity, line => line.Contains("café"));
+
+        // A stopped turn stops the command, and whatever it started.
+        var tool = LocalByoTool.Create(_workspace, () => 4000);
+        using var stopping = new CancellationTokenSource();
+        var hanging = tool.InvokeAsync(new JsonObject { ["command"] = "hang" }, stopping.Token);
+        var pidFile = Path.Combine(_workspace, "hang.pid");
+        while (!File.Exists(pidFile) || new FileInfo(pidFile).Length == 0)
+        {
+            await Task.Delay(50, timeout.Token);
+        }
+
+        var pid = int.Parse(File.ReadAllText(pidFile));
+        await stopping.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => hanging);
+        try
+        {
+            using var hung = System.Diagnostics.Process.GetProcessById(pid);
+            Assert.True(hung.WaitForExit(10_000));
+        }
+        catch (ArgumentException)
+        {
+            // Already gone.
+        }
+    }
+
+    [Fact]
     public async Task Cli_ShouldListAndDownloadModelsAndRunAnAgentOnTheLocalTool()
     {
         using var console = new ConsoleScope(width: 200);
@@ -731,9 +832,79 @@ public sealed class LocalAgentTests : IDisposable
     private static LocalChatUpdate Done(LocalFinishReason reason = LocalFinishReason.Stop, LocalTokenUsage? usage = null) =>
         new LocalChatUpdate.Finished(reason, usage);
 
+    /// <summary>Builds a stand-in for the BYO CLI that reports how it was started, and fails, floods or hangs on request.</summary>
+    private async Task<string> BuildFakeByoAsync(CancellationToken cancellationToken)
+    {
+        var source = Path.Combine(_storage.Root, "fake-byo.cs");
+        File.WriteAllText(source, FakeByoSource);
+        var outputDirectory = Path.Combine(_storage.Root, "fake-byo-bin");
+        using var build = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("dotnet")
+        {
+            ArgumentList = { "build", source, "--output", outputDirectory, "--nologo", "--verbosity", "quiet" },
+            WorkingDirectory = _storage.Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false
+        })!;
+        var output = build.StandardOutput.ReadToEndAsync(cancellationToken);
+        var error = build.StandardError.ReadToEndAsync(cancellationToken);
+        try
+        {
+            await build.WaitForExitAsync(cancellationToken);
+            Assert.True(build.ExitCode == 0, await output + await error);
+        }
+        finally
+        {
+            if (!build.HasExited) build.Kill(entireProcessTree: true);
+        }
+
+        return Path.Combine(outputDirectory, "fake-byo.dll");
+    }
+
+    private const string FakeByoSource = """
+        #:property TargetFramework=net10.0
+        #:property PublishAot=false
+        using System;
+        using System.IO;
+        using System.Threading;
+
+        // As BYO does when the local agent's tool asks for UTF-8; otherwise the console's code page loses "—" and "é".
+        if (Environment.GetEnvironmentVariable("BYO_OUTPUT_ENCODING") == "utf-8")
+        {
+            Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
+            Console.SetError(new StreamWriter(Console.OpenStandardError(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
+        }
+
+        File.AppendAllText("byo-calls.txt", string.Join(" ", args) + "\n");
+        switch (args[0])
+        {
+            case "fail":
+                Console.Error.WriteLine("Board item 'US-9' was not found.");
+                return 3;
+            case "flood":
+                Console.Write(new string('x', 100_000));
+                return 0;
+            case "quiet":
+                return 0;
+            case "hang":
+                File.WriteAllText("hang.pid", Environment.ProcessId.ToString());
+                Thread.Sleep(Timeout.Infinite);
+                return 0;
+        }
+
+        Console.WriteLine($"directory={Environment.CurrentDirectory}");
+        Console.WriteLine($"agent={Environment.GetEnvironmentVariable("BYO_AGENT_RUN")}");
+        Console.WriteLine($"input={(Console.In.ReadLine() == null ? "none" : "some")}");
+        Console.WriteLine("\u001b[32mUS-4 Checkout\u001b[0m: In Progress — café");
+        for (var index = 0; index < args.Length; index++)
+        {
+            Console.WriteLine($"[{index}] {args[index]}");
+        }
+
+        return 0;
+        """;
+
     public void Dispose()
     {
         AgentService.LocalEngineFactory = _originalFactory;
+        LocalByoTool.Invocation = _originalByoInvocation;
         _storage.Dispose();
     }
 

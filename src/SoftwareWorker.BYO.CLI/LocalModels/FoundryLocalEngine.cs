@@ -18,8 +18,6 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
     /// </summary>
     internal sealed partial class FoundryLocalEngine : ILocalModelEngine
     {
-        internal const int DefaultMaxOutputTokens = 4096;
-
         /// <summary>The execution provider that runs models on any vendor's GPU.</summary>
         private const string GpuProvider = "WebGpuExecutionProvider";
 
@@ -29,14 +27,12 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
 
         private readonly string _modelDirectory;
         private readonly bool _useGpu;
-        private readonly int _maxOutputTokens;
         private readonly List<Chat> _chats = [];
 
-        internal FoundryLocalEngine(string modelDirectory, bool useGpu, int maxOutputTokens)
+        internal FoundryLocalEngine(string modelDirectory, bool useGpu)
         {
             _modelDirectory = modelDirectory;
             _useGpu = useGpu;
-            _maxOutputTokens = maxOutputTokens;
         }
 
         /// <summary>Creates the engine from the <c>System:Local:</c> settings. Blank values count as unset.</summary>
@@ -49,17 +45,10 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
                 throw new ArgumentException($"Setting '{SystemConstants.SYSTEM_LocalAcceleration}' must be cpu or gpu.");
             }
 
-            var maxOutputTokens = DefaultMaxOutputTokens;
-            if (Read(SystemConstants.SYSTEM_LocalMaxOutputTokens) is { } limit
-                && (!int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out maxOutputTokens) || maxOutputTokens <= 0))
-            {
-                throw new ArgumentException($"Setting '{SystemConstants.SYSTEM_LocalMaxOutputTokens}' must be a positive whole number of tokens, such as {DefaultMaxOutputTokens}.");
-            }
-
             var modelDirectory = Read(SystemConstants.SYSTEM_LocalModelDirectory) is { } directory
                 ? Path.GetFullPath(directory)
                 : Path.Combine(SystemConstants.STORAGE_LOCAL_DIRECTORY, "models");
-            return new FoundryLocalEngine(modelDirectory, acceleration == "gpu", maxOutputTokens);
+            return new FoundryLocalEngine(modelDirectory, acceleration == "gpu");
         }
 
         public async Task<IReadOnlyList<LocalModel>> ListModelsAsync(CancellationToken cancellationToken)
@@ -145,20 +134,8 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
                 var session = new ChatSession(variant);
                 try
                 {
-                    // The reply's share of the context window is reserved up front, so it is kept to a quarter of it.
-                    var limit = _maxOutputTokens;
-                    if (variant.Info.MaxOutputTokens is > 0 and var modelLimit)
-                    {
-                        limit = (int)Math.Min(limit, modelLimit);
-                    }
-
-                    if (variant.Info.ContextLength is > 0 and var contextLength)
-                    {
-                        limit = (int)Math.Min(limit, Math.Max(contextLength / 4, 256));
-                    }
-
+                    // Each request sets its own output limit: all the room its context window leaves (Chat.SendAsync).
                     session.SetStreaming(true);
-                    session.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = limit } });
                     foreach (var tool in tools)
                     {
                         session.AddToolDefinition(tool.Name, tool.Description, tool.Schema.ToJsonString());
@@ -337,9 +314,20 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
             }
         }
 
-        /// <summary>The runtime's message without the source location it starts with, as an error BYO shows as is.</summary>
-        private static InvalidOperationException Translate(FoundryLocalException exception, string what) =>
-            new($"{what}: {SourceLocation().Replace(exception.Message, string.Empty).Trim()}", exception);
+        /// <summary>
+        /// The runtime's reason without the source location it starts with, as an error BYO shows as is. The reason is
+        /// the innermost runtime error: the outer ones only say that a request failed.
+        /// </summary>
+        private static InvalidOperationException Translate(FoundryLocalException exception, string what)
+        {
+            var reason = exception;
+            while (reason.InnerException is FoundryLocalException inner)
+            {
+                reason = inner;
+            }
+
+            return new($"{what}: {SourceLocation().Replace(reason.Message, string.Empty).Trim()}", exception);
+        }
 
         [GeneratedRegex(@"^\S+\.(cc|cpp|h):\d+\s+\S+\s+")]
         private static partial Regex SourceLocation();
@@ -375,6 +363,26 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
                     request.AddItem(new ToolResultItem(result.CallId, result.Text));
                 }
 
+                // No limit on the reply's tokens: it may use all of the context window that the conversation leaves.
+                // Left unset, the runtime stops a reply at the model's catalog default, such as 2048 tokens, and it
+                // refuses a limit larger than what is left, so the request is measured first.
+                RequestPreflightResult budget;
+                try
+                {
+                    budget = await session.PreflightRequestAsync(request, cancellationToken);
+                }
+                catch (FoundryLocalException exception)
+                {
+                    throw Translate(exception, $"Model '{model}' could not answer");
+                }
+
+                var room = budget.ContextLimitTokens - budget.PromptTokens;
+                if (room <= 0)
+                {
+                    throw new InvalidOperationException($"The conversation has outgrown the context window of model '{model}': it is {budget.PromptTokens:N0} tokens, and the window holds {budget.ContextLimitTokens:N0}.");
+                }
+
+                request.SetOptions(new RequestOptions { Search = new SearchOptions { MaxOutputTokens = (int)Math.Min(room, int.MaxValue) } });
                 await using var stream = session.ProcessStreamingRequestAsync(request, cancellationToken);
                 await using var items = stream.GetAsyncEnumerator(cancellationToken);
                 while (true)

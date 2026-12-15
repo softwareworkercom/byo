@@ -47,12 +47,6 @@ namespace SoftwareWorker.BYO.SDK.Constants
         /// </summary>
         public const string SYSTEM_LocalAcceleration = "System:Local:Acceleration";
 
-        /// <summary>
-        /// The most tokens a model of the built-in <c>local</c> AI tool writes in one reply, reasoning included.
-        /// Defaults to 4096.
-        /// </summary>
-        public const string SYSTEM_LocalMaxOutputTokens = "System:Local:MaxOutputTokens";
-
         public const string SYSTEM_Alias = "System:Alias";
         public const string SYSTEM_SkipAliasPrompt = "System:SkipAliasPrompt";
 
