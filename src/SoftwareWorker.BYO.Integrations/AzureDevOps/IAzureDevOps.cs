@@ -47,6 +47,27 @@ namespace SoftwareWorker.BYO.Integrations.AzureDevOps
         [Patch("/{organization}/{project}/_apis/wit/workitems/{id}?api-version=7.1")]
         Task<AzureDevOpsWorkItem> UpdateWorkItem([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("id")] int id, [Body] List<AzureDevOpsWorkItemOperation> operations);
 
+        /// <summary>Creates a work item of a type given by its name (User Story), the way API 7.1 documents it: POST to <c>$type</c>.</summary>
+        [Post("/{organization}/{project}/_apis/wit/workitems/${type}?api-version=7.1")]
+        Task<AzureDevOpsWorkItem> AddWorkItem([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("type")] string type, [Body] List<AzureDevOpsWorkItemOperation> operations);
+
+        /// <summary>Reads several work items by their comma-separated ids; one that does not exist is a null entry.</summary>
+        [Get("/{organization}/{project}/_apis/wit/workitems?ids={ids}&errorPolicy=omit&api-version=7.1")]
+        Task<AzureDevOpsWorkItems> ListWorkItems([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("ids")] string ids);
+
+        [Post("/{organization}/{project}/_apis/wit/wiql?$top={top}&api-version=7.1")]
+        Task<AzureDevOpsWorkItemQueryResult> QueryWorkItems([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("top")] int top, [Body] AzureDevOpsWorkItemQuery query);
+
+        [Get("/{organization}/{project}/_apis/wit/workitemtypes/{type}/states?api-version=7.1")]
+        Task<AzureDevOpsWorkItemTypeStates> ListWorkItemTypeStates([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("type")] string type);
+
+        /// <summary>Work item comments are still a preview API in 7.1.</summary>
+        [Post("/{organization}/{project}/_apis/wit/workItems/{id}/comments?api-version=7.1-preview.4")]
+        Task<AzureDevOpsWorkItemComment> CreateWorkItemComment([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("id")] int id, [Body] AzureDevOpsWorkItemCommentRequest request);
+
+        [Get("/{organization}/_apis/connectionData")]
+        Task<AzureDevOpsConnectionData> GetConnectionData([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization);
+
         [Get("/{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests?api-version=7.1")]
         Task<AzureDevOpsPullRequests> ListPullRequests([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("repositoryId")] string repositoryId);
 

@@ -2,7 +2,9 @@ using SoftwareWorker.BYO.Integrations.JIRA;
 using SoftwareWorker.BYO.Integrations.JIRA.Model;
 using SoftwareWorker.BYO.Integrations.JIRA.Model.Request;
 using SoftwareWorker.BYO.Integrations.Turso;
+using SoftwareWorker.BYO.SDK.Http;
 using SoftwareWorker.BYO.Tests.Support;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 
@@ -226,6 +228,91 @@ public sealed class JiraConnectorTests
         Assert.Equal("SD", serviceDeskRequest.ServiceDesk?.ProjectKey);
         Assert.Equal("first", Assert.Single(serviceDeskRequest.Comment!.Values).Body);
         Assert.Equal("Today", serviceDeskRequest.Comment.Values[0].Created?.Friendly);
+    }
+
+    [Fact]
+    public async Task RawIssues_ShouldKeepEveryFieldAsJiraSentIt()
+    {
+        using var server = new LocalHttpServer(request => (request.Method, request.PathAndQuery) switch
+        {
+            ("GET", "/rest/api/3/issue/A-1?fields=summary%2Ccustomfield_10016") => LocalHttpResponse.Json(
+                """{"id":"10001","key":"A-1","fields":{"summary":"First","customfield_10016":5,"customfield_10020":[{"id":7,"name":"Sprint 7"}],"duedate":null}}"""),
+            ("GET", "/rest/api/3/issue/A-2") => LocalHttpResponse.Json("""{"id":"10002","key":"A-2","fields":{"summary":"Second"}}"""),
+            ("POST", "/rest/api/3/search/jql") => LocalHttpResponse.Json("""{"issues":[{"key":"A-1","fields":{"customfield_10005":"not a number"}}],"nextPageToken":"page-2"}"""),
+            _ => LocalHttpResponse.NotFound("""{"errorMessages":["Issue does not exist or you do not have permission to see it."],"errors":{}}""")
+        });
+        var connector = CreateConnector(server);
+
+        var issue = await connector.GetRawIssueAsync("A-1", ["summary", "customfield_10016"]);
+        Assert.Equal("A-1", issue.Key);
+        Assert.Equal("10001", issue.Id);
+        Assert.Equal("First", issue.Fields["summary"].GetString());
+        Assert.Equal(5, issue.Fields["customfield_10016"].GetInt32());
+        Assert.Equal("Sprint 7", issue.Fields["customfield_10020"][0].GetProperty("name").GetString());
+        Assert.Equal(JsonValueKind.Null, issue.Fields["duedate"].ValueKind);
+        Assert.Equal(ExpectedAuthorization, server.LastRequest.Authorization);
+
+        // Without a list of fields the request names none, and Jira answers with its default set.
+        Assert.Equal("Second", (await connector.GetRawIssueAsync("A-2")).Fields["summary"].GetString());
+
+        var page = await connector.SearchRawIssuesAsync(new JqlRequest { Jql = "project = A", MaxResults = 5, Fields = ["customfield_10005"], NextPageToken = "page-1" });
+        Assert.Equal("page-2", page.NextPageToken);
+        Assert.False(page.IsLast);
+        // The typed JiraIssue reads customfield_10005 as a number, so it could not read this site's field.
+        Assert.Equal("not a number", Assert.Single(page.Issues).Fields["customfield_10005"].GetString());
+        using (var body = JsonDocument.Parse(server.LastRequest.Body))
+        {
+            Assert.Equal("project = A", body.RootElement.GetProperty("jql").GetString());
+            Assert.Equal(5, body.RootElement.GetProperty("maxResults").GetInt32());
+            Assert.Equal("page-1", body.RootElement.GetProperty("nextPageToken").GetString());
+            Assert.Equal(["customfield_10005"], body.RootElement.GetProperty("fields").EnumerateArray().Select(field => field.GetString()));
+            Assert.False(body.RootElement.TryGetProperty("expand", out _));
+        }
+
+        var missing = await Assert.ThrowsAsync<ApiException>(() => connector.GetRawIssueAsync("A-9"));
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Contains("Issue does not exist", missing.Content);
+    }
+
+    [Fact]
+    public async Task UsersDocumentCommentsAndJsonIssues_ShouldSendWhatTheApiTakes()
+    {
+        using var server = new LocalHttpServer(request => (request.Method, request.PathAndQuery) switch
+        {
+            ("GET", "/rest/api/3/user/search?query=Ana%20Lima") => LocalHttpResponse.Json("""[{"accountId":"a1","displayName":"Ana Lima","emailAddress":"ana@example.test"}]"""),
+            ("GET", "/rest/api/3/user/search?query=nobody") => LocalHttpResponse.Json("[]"),
+            ("POST", "/rest/api/3/issue/A-1/comment") => new LocalHttpResponse(201, """{"id":"10100","created":"2024-01-02T03:04:05.000+0000","body":{"type":"doc","version":1,"content":[]}}"""),
+            ("POST", "/rest/api/3/issue") => new LocalHttpResponse(201, """{"id":"10003","key":"A-3"}"""),
+            _ => LocalHttpResponse.NotFound()
+        });
+
+        // An access token is sent as a bearer token, instead of an email and an API token.
+        var connector = new JiraConnector(server.BaseUrl, "access-token", isVerbose: false);
+
+        var user = Assert.Single(await connector.SearchUsersAsync("Ana Lima"));
+        Assert.Equal("a1", user.AccountId);
+        Assert.Equal("Ana Lima", user.DisplayName);
+        Assert.Equal("ana@example.test", user.EmailAddress);
+        Assert.Equal("Bearer access-token", server.LastRequest.Authorization);
+        Assert.Empty(await connector.SearchUsersAsync("nobody"));
+
+        var comment = await connector.CreateCommentAsync("A-1", AtlassianDocument.FromPlainText("Ready"));
+        Assert.Equal("10100", comment.Id);
+        // Jira writes offsets without a colon.
+        Assert.Equal(new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc), comment.Created.ToUniversalTime());
+        Assert.StartsWith("application/json", server.LastRequest.ContentType);
+        using (var body = JsonDocument.Parse(server.LastRequest.Body))
+        {
+            var document = body.RootElement.GetProperty("body");
+            Assert.Equal("doc", document.GetProperty("type").GetString());
+            Assert.Equal("Ready", document.GetProperty("content")[0].GetProperty("content")[0].GetProperty("text").GetString());
+        }
+
+        const string issue = """{"fields":{"summary":"New","customfield_10016":null}}""";
+        var created = await connector.CreateIssueAsync(issue);
+        Assert.Equal("A-3", created.Key);
+        Assert.Equal(issue, server.LastRequest.Body);
+        Assert.StartsWith("application/json", server.LastRequest.ContentType);
     }
 
     [Fact]

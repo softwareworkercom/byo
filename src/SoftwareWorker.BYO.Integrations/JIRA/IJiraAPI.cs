@@ -72,5 +72,24 @@ namespace SoftwareWorker.BYO.Integrations.JIRA
 
         [Get("/rest/servicedeskapi/request/{issueIdOrKey}?expand=requestType,serviceDesk,comment")]
         Task<JiraServiceDeskRequest> GetServiceDeskRequestAsync([HeaderCollection] IDictionary<string, string> headers, [AliasAs("issueIdOrKey")] string issueIdOrKey);
+
+        /// <summary>One issue with the fields asked for (comma-separated field ids; null: Jira's default set), as Jira sent them.</summary>
+        [Get("/rest/api/3/issue/{issueIdOrKey}")]
+        Task<JiraRawIssue> GetRawIssueAsync([HeaderCollection] IDictionary<string, string> headers, [AliasAs("issueIdOrKey")] string issueIdOrKey, [Query] string? fields);
+
+        /// <summary>One page of a JQL search, with the fields the request asks for as Jira sent them.</summary>
+        [Post("/rest/api/3/search/jql")]
+        Task<JiraRawIssuePage> SearchRawIssuesAsync([HeaderCollection] IDictionary<string, string> headers, [Body] JqlRequest request);
+
+        [Get("/rest/api/3/user/search")]
+        Task<List<JiraUser>> SearchUsersAsync([HeaderCollection] IDictionary<string, string> headers, [Query] string query);
+
+        /// <summary>Creates an issue from a JSON body, for fields <see cref="JiraIssueCreateRequest"/> does not cover.</summary>
+        [Post("/rest/api/3/issue")]
+        Task<JiraIssueCreateResponse> CreateIssueAsync([HeaderCollection] IDictionary<string, string> headers, [Body] StringContent request);
+
+        /// <summary>Adds a comment in the Atlassian Document Format and returns it as Jira stored it.</summary>
+        [Post("/rest/api/3/issue/{issueId}/comment")]
+        Task<JiraComment> CreateCommentAsync([HeaderCollection] IDictionary<string, string> headers, [AliasAs("issueId")] string issueId, [Body] JiraCommentCreateRequest request);
     }
 }

@@ -7,6 +7,10 @@ namespace SoftwareWorker.BYO.Integrations.GitHub.Model
         [JsonPropertyName("id")]
         public long Id { get; set; }
 
+        /// <summary>The issue's global node id, which the GraphQL API names it by.</summary>
+        [JsonPropertyName("node_id")]
+        public string NodeId { get; set; } = string.Empty;
+
         [JsonPropertyName("number")]
         public int Number { get; set; }
 

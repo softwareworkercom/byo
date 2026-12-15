@@ -1,5 +1,9 @@
 using SoftwareWorker.BYO.Integrations.GitHub;
+using SoftwareWorker.BYO.Integrations.GitHub.Model;
+using SoftwareWorker.BYO.SDK.Http;
 using SoftwareWorker.BYO.Tests.Support;
+using System.Net;
+using System.Text.Json;
 
 namespace SoftwareWorker.BYO.Tests;
 
@@ -173,6 +177,123 @@ public sealed class GitHubConnectorTests
         Assert.Equal(4, pullRequest.CommitCount);
         Assert.Equal(2, pullRequest.comments);
         Assert.Equal(5, pullRequest.ReviewComments);
+    }
+
+    [Fact]
+    public async Task Issues_ShouldBeCreatedChangedLabelledLinkedAndCommented()
+    {
+        using var server = new LocalHttpServer(request => (request.Method, request.PathAndQuery) switch
+        {
+            ("POST", "/repos/acme/api/issues") => new LocalHttpResponse(201, """{"id":3000000043,"node_id":"I_43","number":43,"title":"New","html_url":"https://github.com/acme/api/issues/43"}"""),
+            ("PATCH", "/repos/acme/api/issues/43") => LocalHttpResponse.Json("""{"id":3000000043,"node_id":"I_43","number":43,"title":"New"}"""),
+            ("POST", "/repos/acme/api/issues/43/labels") => LocalHttpResponse.Json("""[{"id":1,"name":"bug","color":"d73a4a","description":null}]"""),
+            ("DELETE", "/repos/acme/api/issues/43/labels/needs%20triage") => LocalHttpResponse.Json("[]"),
+            ("POST", "/repos/acme/api/issues/1/sub_issues") => new LocalHttpResponse(201, """{"id":3000000001,"number":1}"""),
+            ("POST", "/repos/acme/api/issues/43/comments") => new LocalHttpResponse(201,
+                """{"id":9001,"body":"Ready","html_url":"https://github.com/acme/api/issues/43#issuecomment-9001","created_at":"2024-03-02T10:00:00Z"}"""),
+            _ => LocalHttpResponse.NotFound("""{"message":"Label does not exist"}""")
+        });
+        var connector = new GitHubConnector("token", isVerbose: false, server.BaseUrl) { ThrowOnError = true };
+
+        // A null body leaves the description out; the issue type goes by its name.
+        var created = await connector.CreateIssue("acme", "api", new GitHubIssueCreateRequest { Title = "New", Body = null, Type = "Bug" });
+        Assert.NotNull(created);
+        Assert.Equal("I_43", created.NodeId);
+        Assert.Equal(3000000043L, created.Id);
+        using (var body = JsonDocument.Parse(server.LastRequest.Body))
+        {
+            Assert.Equal(["title", "type"], body.RootElement.EnumerateObject().Select(property => property.Name));
+            Assert.Equal("Bug", body.RootElement.GetProperty("type").GetString());
+        }
+
+        // Only what the request sets is sent, so the rest of the issue stays as it is.
+        var updated = await connector.UpdateIssue("acme", "api", 43, new GitHubIssueUpdateRequest { Assignees = ["dev1"] });
+        Assert.Equal(43, updated?.Number);
+        using (var body = JsonDocument.Parse(server.LastRequest.Body))
+        {
+            Assert.Equal("dev1", Assert.Single(body.RootElement.EnumerateObject()).Value[0].GetString());
+        }
+
+        var labels = await connector.AddIssueLabels("acme", "api", 43, ["bug"]);
+        Assert.Equal("bug", Assert.Single(labels!).Name);
+        using (var body = JsonDocument.Parse(server.LastRequest.Body))
+        {
+            Assert.Equal("bug", body.RootElement.GetProperty("labels")[0].GetString());
+        }
+
+        await connector.RemoveIssueLabel("acme", "api", 43, "needs triage");
+        Assert.Equal("DELETE", server.LastRequest.Method);
+        var missing = await Assert.ThrowsAsync<ApiException>(() => connector.RemoveIssueLabel("acme", "api", 43, "gone"));
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Contains("Label does not exist", missing.Content);
+
+        // A sub-issue is named by its id, not its number.
+        var parent = await connector.AddSubIssue("acme", "api", 1, created.Id);
+        Assert.Equal(1, parent?.Number);
+        using (var body = JsonDocument.Parse(server.LastRequest.Body))
+        {
+            Assert.Equal(3000000043L, body.RootElement.GetProperty("sub_issue_id").GetInt64());
+        }
+
+        var comment = await connector.CreateIssueComment("acme", "api", 43, "Ready");
+        Assert.Equal(9001, comment?.Id);
+        Assert.Equal("https://github.com/acme/api/issues/43#issuecomment-9001", comment?.HtmlUrl);
+        Assert.Equal(new DateTime(2024, 3, 2, 10, 0, 0, DateTimeKind.Utc), comment?.CreatedAt.ToUniversalTime());
+        using (var body = JsonDocument.Parse(server.LastRequest.Body))
+        {
+            Assert.Equal("Ready", body.RootElement.GetProperty("body").GetString());
+        }
+    }
+
+    [Theory]
+    [InlineData("", "/graphql")]
+    [InlineData("/api/v3", "/api/graphql")] // GitHub Enterprise Server: REST at /api/v3, GraphQL at /api/graphql.
+    public async Task QueryGraphQL_ShouldPostToTheEndpointBesideTheRestApi(string restPath, string graphQLPath)
+    {
+        using var server = new LocalHttpServer(request => request.Method == "POST"
+            ? LocalHttpResponse.Json("""
+                {"data":{"viewer":{"login":"dev1"},"repository":null},
+                 "errors":[{"type":"NOT_FOUND","message":"Could not resolve to a Repository.","path":["repository"]}]}
+                """)
+            : LocalHttpResponse.NotFound());
+        var connector = new GitHubConnector("token", isVerbose: false, server.BaseUrl + restPath) { ThrowOnError = true };
+
+        var result = await connector.QueryGraphQL(
+            "query($owner: String!) { viewer { login } repository(owner: $owner, name: \"x\") { id } }",
+            new Dictionary<string, object> { ["owner"] = "acme" });
+
+        Assert.Equal(graphQLPath, server.LastRequest.PathAndQuery);
+        Assert.Equal("Bearer token", server.LastRequest.Authorization);
+
+        // GitHub answers 200 with the data it could read and the errors of the rest.
+        Assert.NotNull(result);
+        Assert.Equal("dev1", result.Data?.GetProperty("viewer").GetProperty("login").GetString());
+        var error = Assert.Single(result.Errors!);
+        Assert.Equal("NOT_FOUND", error.Type);
+        Assert.Equal("Could not resolve to a Repository.", error.Message);
+
+        using var body = JsonDocument.Parse(server.LastRequest.Body);
+        Assert.StartsWith("query($owner", body.RootElement.GetProperty("query").GetString());
+        Assert.Equal("acme", body.RootElement.GetProperty("variables").GetProperty("owner").GetString());
+    }
+
+    [Fact]
+    public async Task FailedCalls_ShouldBeNullByDefaultAndThrowWhenAsked()
+    {
+        using var server = new LocalHttpServer(_ => new LocalHttpResponse(401, """{"message":"Bad credentials"}"""));
+
+        // By default a failed call is written to the console and answered with null.
+        Assert.Null(await CreateConnector(server).GetIssue("acme", "api", 1));
+
+        var strict = new GitHubConnector("token", isVerbose: false, server.BaseUrl) { ThrowOnError = true };
+        var refused = await Assert.ThrowsAsync<ApiException>(() => strict.GetIssue("acme", "api", 1));
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Contains("Bad credentials", refused.Content);
+        await Assert.ThrowsAsync<ApiException>(() => strict.ListBranches("acme", "api"));
+        await Assert.ThrowsAsync<ApiException>(() => strict.MergePullRequest("acme", "api", 1));
+
+        // An error response is never retried, in either mode.
+        Assert.Equal(4, server.Requests.Count);
     }
 
     private static string PullRequests(int from, int count, string updated) =>

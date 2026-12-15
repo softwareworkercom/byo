@@ -62,6 +62,24 @@ namespace SoftwareWorker.BYO.Integrations.GitHub
         [Patch("/repos/{organization}/{repository}/issues/{issueNumber}")]
         Task<GitHubIssue> UpdateIssue([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("issueNumber")] int issueNumber, [Body] GitHubIssueCreateRequest request);
 
+        /// <summary>Changes only what the request sets; the rest of the issue stays as it is.</summary>
+        [Patch("/repos/{organization}/{repository}/issues/{issueNumber}")]
+        Task<GitHubIssue> UpdateIssue([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("issueNumber")] int issueNumber, [Body] GitHubIssueUpdateRequest request);
+
+        [Post("/repos/{organization}/{repository}/issues/{issueNumber}/comments")]
+        Task<GitHubIssueComment> CreateIssueComment([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("issueNumber")] int issueNumber, [Body] GitHubIssueCommentRequest request);
+
+        /// <summary>Adds labels to the ones the issue already carries, and answers all of them.</summary>
+        [Post("/repos/{organization}/{repository}/issues/{issueNumber}/labels")]
+        Task<List<GitHubLabel>> AddIssueLabels([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("issueNumber")] int issueNumber, [Body] GitHubIssueLabelsRequest request);
+
+        [Delete("/repos/{organization}/{repository}/issues/{issueNumber}/labels/{label}")]
+        Task RemoveIssueLabel([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("issueNumber")] int issueNumber, [AliasAs("label")] string label);
+
+        /// <summary>Puts an issue under a parent issue, and answers the parent.</summary>
+        [Post("/repos/{organization}/{repository}/issues/{issueNumber}/sub_issues")]
+        Task<GitHubIssue> AddSubIssue([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("issueNumber")] int issueNumber, [Body] GitHubSubIssueRequest request);
+
         [Get("/repos/{organization}/{repository}/releases?per_page={perPage}&page={page}")]
         Task<List<GitHubRelease>> ListReleasesPage([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("repository")] string repository, [AliasAs("perPage")] int perPage, [AliasAs("page")] int page);
 

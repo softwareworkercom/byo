@@ -24,6 +24,19 @@ namespace SoftwareWorker.BYO.Integrations.JIRA
             _api = RestService.For<IJiraAPI>(baseUrl, settings);
         }
 
+        /// <summary>
+        /// Connects with an access token sent as a bearer token (OAuth 2.0), instead of an account's email and API token.
+        /// </summary>
+        public JiraConnector(string baseUrl, string accessToken, bool isVerbose)
+        {
+            _headers = new Dictionary<string, string> {
+                                                            { "Authorization", $"Bearer {accessToken}" }
+                                                      };
+
+            var settings = RestHelper.GetSettings(isVerbose, "Jira");
+            _api = RestService.For<IJiraAPI>(baseUrl, settings);
+        }
+
         public async Task<List<JiraIssue>> SearchIssuesAsync(string jql)
         {
             var allJiraIssues = new List<JiraIssue>();
@@ -56,9 +69,44 @@ namespace SoftwareWorker.BYO.Integrations.JIRA
             return allJiraIssues;
         }
 
+        /// <summary>
+        /// Reads one issue with the fields asked for, by their Jira field ids (custom fields included), as Jira sent
+        /// them; null reads Jira's default set. Throws <see cref="SoftwareWorker.BYO.SDK.Http.ApiException"/> (404) when
+        /// Jira has no such issue or the account cannot see it.
+        /// </summary>
+        public async Task<JiraRawIssue> GetRawIssueAsync(string issueIdOrKey, IEnumerable<string>? fields = null)
+        {
+            return await _api.GetRawIssueAsync(_headers, issueIdOrKey, fields == null ? null : string.Join(",", fields));
+        }
+
+        /// <summary>
+        /// Reads one page of a JQL search with the request's own fields and page size, as Jira sent them. Pass the
+        /// page's <see cref="JiraRawIssuePage.NextPageToken"/> in the next request to read the page after it.
+        /// </summary>
+        public async Task<JiraRawIssuePage> SearchRawIssuesAsync(JqlRequest request)
+        {
+            return await _api.SearchRawIssuesAsync(_headers, request);
+        }
+
+        /// <summary>Finds the users whose display name or email matches <paramref name="query"/>.</summary>
+        public async Task<List<JiraUser>> SearchUsersAsync(string query)
+        {
+            return await _api.SearchUsersAsync(_headers, query) ?? [];
+        }
+
         public async Task<JiraUser> GetCurrentUserAsync()
         {
             return await _api.GetCurrentUserAsync(_headers);
+        }
+
+        /// <summary>
+        /// Creates an issue from a JSON body (<c>{"fields": {...}}</c>), for fields
+        /// <see cref="JiraIssueCreateRequest"/> does not cover, such as a site's custom fields.
+        /// </summary>
+        public async Task<JiraIssueCreateResponse> CreateIssueAsync(string body)
+        {
+            var request = new StringContent(body, Encoding.UTF8, "application/json");
+            return await _api.CreateIssueAsync(_headers, request);
         }
 
         public async Task<JiraIssueCreateResponse> CreateIssueAsync(JiraIssueCreateRequest jiraIssueCreateRequest)
@@ -146,6 +194,15 @@ namespace SoftwareWorker.BYO.Integrations.JIRA
         {
             var body = $"{{\"body\":\"{comment}\"}}";
             await _api.CreateCommentAsync(_headers, issueId, body);
+        }
+
+        /// <summary>
+        /// Adds a comment in the Atlassian Document Format (which the REST API v3 takes) and returns it as Jira stored
+        /// it, with its id and creation time.
+        /// </summary>
+        public async Task<JiraComment> CreateCommentAsync(string issueId, AtlassianDocument body)
+        {
+            return await _api.CreateCommentAsync(_headers, issueId, new JiraCommentCreateRequest { Body = body });
         }
 
         public async Task UpdateIssueAsync(string issueId, string body)
