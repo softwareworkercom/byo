@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace SoftwareWorker.BYO.SDK.Acp
 {
@@ -8,12 +9,13 @@ namespace SoftwareWorker.BYO.SDK.Acp
     /// Measures one agent run from what the agent reports over ACP: its turns, the tokens it used, what it cost, and
     /// how long the run took. Each number is read where agents report it: tokens from the <c>usage</c> of the
     /// <c>session/prompt</c> response (or the <c>_meta.quota</c> that Claude and Codex adapters add to it), cost from
-    /// <c>usage_update</c> notifications, and turns from <c>usage_update</c> when the agent counts them itself, as BYO's
+    /// <c>usage_update</c> notifications (or, for a tool that has a cost command such as Copilot's <c>/usage</c>, from
+    /// its answer when the prompt ends; see <see cref="ReportCost"/>), and turns from <c>usage_update</c> when the agent counts them itself, as BYO's
     /// local agent does. For an agent that does not, the meter counts a turn each time the agent answers again after
     /// its tool calls have finished. Elapsed time is BYO's own clock. The meter also checks the run's
     /// <see cref="AgentRunBudget"/>, and records why the run went over it.
     /// </summary>
-    internal sealed class AgentRunMeter
+    internal sealed partial class AgentRunMeter
     {
         /// <summary>
         /// The <c>_meta</c> key of a <c>usage_update</c> (or of the prompt response) that carries the number of turns
@@ -104,6 +106,36 @@ namespace SoftwareWorker.BYO.SDK.Acp
                 Tokens = fromQuota;
             }
         }
+
+        /// <summary>
+        /// Takes in the session's cost as the agent reported it when BYO asked, for an agent whose ACP updates carry no
+        /// cost (see <see cref="Model.AgentTool.CostCommand"/>). It is checked against the budget like a reported one.
+        /// </summary>
+        public void ReportCost(AgentCost cost)
+        {
+            ArgumentNullException.ThrowIfNull(cost);
+            Cost = cost;
+            CheckCost();
+        }
+
+        /// <summary>
+        /// Reads the session's cost from a cost command's answer, or returns null when it states none. GitHub Copilot's
+        /// <c>/usage</c> states it on a line such as <c>Requests: 0.18 AI Credits (35s)</c>: an amount, its unit, and
+        /// how long the requests took, which is left out. The amount is taken as written.
+        /// </summary>
+        internal static AgentCost? ReadCostReport(string text)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+            var match = CostReportPattern().Match(text);
+            return match.Success && decimal.TryParse(match.Groups["amount"].Value.Replace(",", string.Empty, StringComparison.Ordinal),
+                    NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount)
+                ? new AgentCost(amount, match.Groups["unit"].Value.Trim())
+                : null;
+        }
+
+        [GeneratedRegex(@"^[ \t]*Requests:[ \t]*(?<amount>\d[\d,]*(?:\.\d+)?)[ \t]+(?<unit>[A-Za-z][A-Za-z \t]{0,39}?)[ \t]*(?:\([^)\r\n]*\))?[ \t]*\r?$",
+            RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+        private static partial Regex CostReportPattern();
 
         /// <summary>One line for the run output: turns, tokens, cost and elapsed time, saying which ones the agent did not report.</summary>
         public string Summarize()

@@ -32,7 +32,8 @@ namespace SoftwareWorker.BYO.SDK.Services
         [
             new("claude", "Claude Code", "claude-agent-acp", []),
             new("codex", "OpenAI Codex", "codex-acp", []),
-            new("copilot", "GitHub Copilot", "copilot", ["--acp"]),
+            // Copilot reports no cost over ACP, only in its /usage command, and asks before operations outside Autopilot.
+            new("copilot", "GitHub Copilot", "copilot", ["--acp"]) { AutonomousMode = "autopilot", CostCommand = "usage" },
             new("gemini", "Gemini CLI", "gemini", ["--acp"]),
             new("qwen", "Qwen Code", "qwen", ["--acp"]),
             new("opencode", "OpenCode", "opencode", ["acp"]),

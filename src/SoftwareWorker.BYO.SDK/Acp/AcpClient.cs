@@ -1,5 +1,6 @@
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -15,6 +16,8 @@ namespace SoftwareWorker.BYO.SDK.Acp
         private const int MaxToolTitleLength = 200;
 
         private readonly Dictionary<string, ToolCall> _toolCalls = new(StringComparer.Ordinal);
+        private HashSet<string> _commands = new(StringComparer.OrdinalIgnoreCase);
+        private StringBuilder? _commandAnswer;
         private int _nextId;
         private string? _sessionId;
         private bool _stopping;
@@ -151,6 +154,30 @@ namespace SoftwareWorker.BYO.SDK.Acp
             _sessionId = sessionId;
         }
 
+        /// <summary>Whether the agent's latest <c>available_commands_update</c> offers the slash command <paramref name="name"/> (without its <c>/</c>).</summary>
+        public bool OffersCommand(string name) => _commands.Contains(name);
+
+        /// <summary>
+        /// Sends the slash command <paramref name="name"/> as a prompt in the open session and returns the text the agent
+        /// answers with. The answer is not written out, and nothing the agent sends for it reaches the
+        /// <see cref="Meter"/>: it is BYO asking the agent, not the agent working. Permission requests are refused.
+        /// </summary>
+        public async Task<string> AskCommandAsync(string name, CancellationToken cancellationToken)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            var sessionId = _sessionId ?? throw new InvalidOperationException("No ACP session is open.");
+            _commandAnswer = new StringBuilder();
+            try
+            {
+                await RequestAsync("session/prompt", new { sessionId, prompt = new[] { new { type = "text", text = "/" + name } } }, cancellationToken);
+                return _commandAnswer.ToString();
+            }
+            finally
+            {
+                _commandAnswer = null;
+            }
+        }
+
         /// <summary>Sends <c>session/cancel</c> for the open session, at most once; without a session it sends nothing.</summary>
         public async Task CancelAsync(CancellationToken cancellationToken)
         {
@@ -175,8 +202,26 @@ namespace SoftwareWorker.BYO.SDK.Acp
             }
 
             var update = parameters.GetProperty("update");
+            var kind = update.GetProperty("sessionUpdate").GetString();
+            if (kind == "available_commands_update")
+            {
+                ReadCommands(update);
+                return;
+            }
+
+            if (_commandAnswer != null)
+            {
+                // BYO asked a slash command: its answer is for BYO alone.
+                if (kind == "agent_message_chunk" && update.TryGetProperty("content", out var answer)
+                    && GetString(answer, "type") == "text" && GetString(answer, "text") is { } text)
+                {
+                    _commandAnswer.Append(text);
+                }
+                return;
+            }
+
             Meter?.Observe(update);
-            switch (update.GetProperty("sessionUpdate").GetString())
+            switch (kind)
             {
                 case "agent_message_chunk":
                     var content = update.GetProperty("content");
@@ -190,6 +235,24 @@ namespace SoftwareWorker.BYO.SDK.Acp
                     ReportToolCall(update);
                     break;
             }
+        }
+
+        /// <summary>Keeps the names of the slash commands the agent offers; each update replaces the whole list.</summary>
+        private void ReadCommands(JsonElement update)
+        {
+            var commands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (update.TryGetProperty("availableCommands", out var available) && available.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var command in available.EnumerateArray())
+                {
+                    if (command.ValueKind == JsonValueKind.Object && GetString(command, "name") is { Length: > 0 } name)
+                    {
+                        commands.Add(name);
+                    }
+                }
+            }
+
+            _commands = commands;
         }
 
         /// <summary>
@@ -289,9 +352,9 @@ namespace SoftwareWorker.BYO.SDK.Acp
                 return;
             }
 
-            if (_stopping)
+            if (_stopping || _commandAnswer != null)
             {
-                // The run is being stopped, so nothing more is allowed and nobody is asked.
+                // The run is being stopped, or BYO is asking a slash command, so nothing more is allowed and nobody is asked.
                 await SendPermissionResponseAsync(request.Id, null, cancellationToken);
                 return;
             }

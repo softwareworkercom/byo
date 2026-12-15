@@ -211,6 +211,46 @@ public sealed class AgentProcessTests : IDisposable
         Assert.Contains("Quick answers", console.Output);
     }
 
+    [Fact]
+    public async Task Run_ShouldUseTheAutonomousModeOnlyWhenAllowedAndReadTheCostFromTheCostCommand()
+    {
+        using var console = new ConsoleScope();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        var fixture = await BuildFixtureAsync(timeout.Token);
+        var agent = new ComposedAgent
+        {
+            Name = "spender", Description = "Spends", Lineage = [], McpServers = new Dictionary<string, McpServerConfiguration>()
+        };
+        // ResolveTool keeps the copilot tool's autopilot mode and /usage command with the fixture as its launcher.
+        var launcher = AgentService.ResolveTool("copilot", "dotnet", [fixture, "usage"]);
+        async Task<(JsonElement Report, string Output, List<string> Activity, AgentRunMeter Meter)> Run(bool autonomous)
+        {
+            var output = new StringBuilder();
+            var activity = new List<string>();
+            var meter = new AgentRunMeter();
+            await AgentService.RunAsync(launcher, agent, "Prompt", _storage.Root, null, null, text => output.Append(text), activity.Add,
+                (_, _) => Task.FromResult<string?>("allow-once"), timeout.Token, meter, autonomous);
+            return (JsonDocument.Parse(output.ToString().Split('\n')[0]).RootElement.Clone(), output.ToString(), activity, meter);
+        }
+
+        // Under the allow policy the session works in the tool's autopilot mode, matched by the end of its URI ID.
+        var allowed = await Run(autonomous: true);
+        Assert.Equal("https://example.test/session-modes#autopilot", allowed.Report.GetProperty("selectedMode").GetString());
+        Assert.Contains("Using GitHub Copilot's Autopilot mode: every operation is allowed, so it works without asking.", allowed.Activity);
+
+        // The agent reported no cost over ACP, so BYO asked /usage when the prompt ended; the answer reached only the meter.
+        Assert.Equal(new AgentCost(0.18m, "AI Credits"), allowed.Meter.Cost);
+        Assert.DoesNotContain("AI Credits", allowed.Output);
+        Assert.Equal(1_500, allowed.Meter.Tokens!.Total);
+        Assert.Contains(" · 0.18 AI Credits · ", allowed.Meter.Summarize());
+
+        // Other policies keep the agent's own mode, so it asks and BYO's policy answers.
+        var prompted = await Run(autonomous: false);
+        Assert.Equal(JsonValueKind.Null, prompted.Report.GetProperty("selectedMode").ValueKind);
+        Assert.DoesNotContain(prompted.Activity, line => line.Contains("Autopilot", StringComparison.Ordinal));
+        Assert.Equal(new AgentCost(0.18m, "AI Credits"), prompted.Meter.Cost);
+    }
+
     private string CreatePackage(string name, string description, string hubBody)
     {
         var directory = Path.Combine(_storage.Root, "packages", name);
@@ -262,6 +302,7 @@ public sealed class AgentProcessTests : IDisposable
         JsonElement promptId = default;
         bool authenticated = false, mcpVerified = false, unknownMethodRejected = false;
         string? selectedModel = null;
+        string? selectedMode = null;
         string? line;
         while ((line = Console.ReadLine()) != null)
         {
@@ -275,7 +316,8 @@ public sealed class AgentProcessTests : IDisposable
                     continue;
                 }
                 Require(request.GetProperty("result").GetProperty("outcome").GetProperty("optionId").GetString() == "allow-once", "permission selection");
-                Usage(0.0123m);
+                // As Copilot does, the "usage" role reports no cost over ACP: only its /usage command states it.
+                if (role != "usage") Usage(0.0123m);
                 Update(JsonSerializer.Serialize(new
                 {
                     authenticated, mcpVerified, unknownMethodRejected,
@@ -283,6 +325,7 @@ public sealed class AgentProcessTests : IDisposable
                     mcpCount = session.GetProperty("mcpServers").GetArrayLength(),
                     additionalDirectory = session.TryGetProperty("additionalDirectories", out var directories) ? directories[0].GetString() : null,
                     selectedModel,
+                    selectedMode,
                     prompt
                 }) + "\n");
                 Update("Complete [literal].");
@@ -385,14 +428,17 @@ public sealed class AgentProcessTests : IDisposable
                             if (!child.HasExited) child.Kill(entireProcessTree: true);
                         }
                     }
+                    if (role == "usage") Commands();
                     if (role == "legacy-models") Reply(id, new { sessionId = "test-session", models = new { currentModelId = "balanced", availableModels = new[] { new { modelId = "balanced", name = "Balanced", description = (string?)null }, new { modelId = "fast-model", name = "Fast", description = (string?)"Quick answers" } } } });
                     else if (role == "no-models") Reply(id, new { sessionId = "test-session" });
                     else Reply(id, new { sessionId = "test-session", configOptions = ConfigOptions() });
                     break;
                 case "session/set_config_option":
                     var change = request.GetProperty("params");
-                    Require(change.GetProperty("sessionId").GetString() == "test-session" && change.GetProperty("configId").GetString() == "model", "model config option");
-                    selectedModel = change.GetProperty("value").GetString();
+                    var configId = change.GetProperty("configId").GetString();
+                    Require(change.GetProperty("sessionId").GetString() == "test-session" && configId is "model" or "mode", "model or mode config option");
+                    if (configId == "mode") selectedMode = change.GetProperty("value").GetString();
+                    else selectedModel = change.GetProperty("value").GetString();
                     Reply(id, new { configOptions = ConfigOptions() });
                     break;
                 case "session/set_model":
@@ -400,6 +446,13 @@ public sealed class AgentProcessTests : IDisposable
                     Reply(id, new { });
                     break;
                 case "session/prompt":
+                    if (request.GetProperty("params").GetProperty("prompt")[0].GetProperty("text").GetString() == "/usage")
+                    {
+                        // Copilot's answer, which only BYO's run meter should see.
+                        Update("Session Usage\n\nChanges: +0 -0\nRequests: 0.18 AI Credits (35s)\nTokens: input 1.0k, output 200");
+                        Reply(id, new { stopReason = "end_turn", usage = new { totalTokens = 1, inputTokens = 1 } });
+                        break;
+                    }
                     promptId = id.Clone();
                     if (role == "wait-for-cancel") break;
                     if (role == "spend") { Usage(0.5m); break; }
@@ -412,13 +465,28 @@ public sealed class AgentProcessTests : IDisposable
         }
         static object[] ConfigOptions() =>
         [
-            new { id = "mode", name = "Mode", category = "mode", type = "select", currentValue = "ask", options = new object[] { new { value = "ask", name = "Ask" } } },
+            new { id = "mode", name = "Mode", category = "mode", type = "select", currentValue = "ask", options = new object[]
+            {
+                new { value = "ask", name = "Ask" },
+                new { value = "https://example.test/session-modes#autopilot", name = "Autopilot" }
+            } },
             new { id = "model", name = "Model", category = "model", type = "select", currentValue = "balanced", options = new object[]
             {
                 new { group = "general", name = "General", options = new object[] { new { value = "balanced", name = "Balanced" } } },
                 new { group = "fast", name = "Fast", options = new object[] { new { value = "fast-model", name = "Fast", description = "Quick answers" } } }
             } }
         ];
+        static void Commands() => Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            jsonrpc = "2.0", method = "session/update", @params = new
+            {
+                sessionId = "test-session", update = new
+                {
+                    sessionUpdate = "available_commands_update",
+                    availableCommands = new[] { new { name = "compact", description = "Summarize" }, new { name = "usage", description = "Display session usage metrics and statistics" } }
+                }
+            }
+        }));
         static void Reply(JsonElement id, object result) => Console.WriteLine(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = id.Clone(), result }));
         static void Update(string text) => Console.WriteLine(JsonSerializer.Serialize(new
         {

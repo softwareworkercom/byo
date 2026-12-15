@@ -1,5 +1,6 @@
 using SoftwareWorker.BYO.CLI.Engine;
 using SoftwareWorker.BYO.CLI.Shell;
+using SoftwareWorker.BYO.SDK.Helpers;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.Tests.Support;
 using System.CommandLine;

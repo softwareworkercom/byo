@@ -475,6 +475,64 @@ public sealed class AgentServiceRunTests : IDisposable
     }
 
     [Fact]
+    public void Modes_ShouldBeReadFromTheModeConfigOptionBeforeTheEarlierModesObject()
+    {
+        const string autopilot = "https://agentclientprotocol.com/protocol/session-modes#autopilot";
+        var session = JsonSerializer.SerializeToElement(new
+        {
+            sessionId = "s",
+            configOptions = new object[]
+            {
+                new { id = "model", name = "Model", category = "model", type = "select", currentValue = "large", options = new[] { new { value = "large", name = "Large" } } },
+                new { id = "mode", name = "Mode", category = "mode", type = "select", currentValue = "https://agentclientprotocol.com/protocol/session-modes#agent", options = new[]
+                {
+                    new { value = "https://agentclientprotocol.com/protocol/session-modes#agent", name = "Agent" },
+                    new { value = autopilot, name = "Autopilot" }
+                } }
+            },
+            modes = new { currentModeId = "ignored", availableModes = new[] { new { id = "ignored", name = "Ignored" } } }
+        });
+
+        var choice = AgentService.ReadModes(session);
+
+        Assert.Equal("mode", choice.ConfigId);
+        Assert.Equal(["Agent", "Autopilot"], choice.Modes.Select(mode => mode.Name));
+        Assert.True(choice.Modes[0].IsCurrent);
+        Assert.Equal(autopilot, Assert.Single(choice.Modes, mode => mode.Is("autopilot")).Id);
+
+        var legacy = AgentService.ReadModes(JsonSerializer.SerializeToElement(new
+        {
+            sessionId = "s",
+            modes = new { currentModeId = "default", availableModes = new[] { new { id = "default", name = "Default" }, new { id = "bypassPermissions", name = "Bypass Permissions" } } }
+        }));
+        Assert.Null(legacy.ConfigId);
+        Assert.Equal(["default", "bypassPermissions"], legacy.Modes.Select(mode => mode.Id));
+        Assert.True(legacy.Modes[0].IsCurrent);
+        Assert.Empty(AgentService.ReadModes(JsonSerializer.SerializeToElement(new { sessionId = "s" })).Modes);
+    }
+
+    [Theory]
+    [InlineData("autopilot", "Autopilot", "autopilot", true)]
+    [InlineData("https://agentclientprotocol.com/protocol/session-modes#autopilot", "Autopilot", "AUTOPILOT", true)]
+    [InlineData("urn/modes/autopilot", "Hands off", "autopilot", true)]
+    [InlineData("auto", "Autopilot", "autopilot", true)]
+    [InlineData("https://agentclientprotocol.com/protocol/session-modes#agent", "Agent", "autopilot", false)]
+    [InlineData("not-autopilot", "Not autopilot", "autopilot", false)]
+    public void Mode_ShouldMatchByIdTheEndOfAUriIdOrName(string id, string name, string wanted, bool expected) =>
+        Assert.Equal(expected, new AgentService.SessionMode(id, name, false).Is(wanted));
+
+    [Fact]
+    public void Copilot_ShouldWorkInAutopilotAndStateItsCostWithUsage()
+    {
+        var copilot = Assert.Single(AgentService.GetTools(), tool => tool.Id == "copilot");
+        Assert.Equal("autopilot", copilot.AutonomousMode);
+        Assert.Equal("usage", copilot.CostCommand);
+        // A custom launcher for the same tool keeps them; other tools have none.
+        Assert.Equal("usage", AgentService.ResolveTool("copilot", "copilot-preview").CostCommand);
+        Assert.All(AgentService.GetTools().Where(tool => tool.Id != "copilot"), tool => Assert.Null(tool.AutonomousMode ?? tool.CostCommand));
+    }
+
+    [Fact]
     public void Relay_ShouldRelaunchTheByoCliRatherThanTheSdk()
     {
         var (command, arguments) = AcpStdioBridge.GetInvocation();

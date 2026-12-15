@@ -99,7 +99,7 @@ Besides `--name`, `byo run agent` takes only `--task` and the required `--tool` 
 | `PromptFile` | UTF-8 file holding the request to use when `--task` is not given |
 | `Directory` | Existing session working directory; defaults to the current directory |
 | `Auth` | ACP authentication method ID advertised by the agent |
-| `Permissions` | `prompt`, `deny`, or `allow`. See [Permissions](#permissions-authentication-and-cancellation) |
+| `Permissions` | `prompt`, `deny`, or `allow`; `allow` also runs GitHub Copilot in its Autopilot mode. See [Permissions](#permissions-authentication-and-cancellation) |
 | `Timeout` | Positive integer seconds for the run, up to 4294967; default `3600` (one hour). See [cancellation](#permissions-authentication-and-cancellation) |
 | `MaxTurns` | Positive whole number: the most turns the agent may take. See [Run meter and budgets](#run-meter-and-budgets) |
 | `MaxCostUsd` | Positive amount of US dollars, such as `2.50`: the most the run may cost, as the agent reports it. See [Run meter and budgets](#run-meter-and-budgets) |
@@ -130,7 +130,7 @@ BYO reads each number where the agent reports it over ACP, and says `not reporte
 | --- | --- |
 | Turns | The times the agent asked its model. The built-in `local` agent counts its own. For other agents, BYO counts a turn each time the agent starts answering again after its tool calls have all finished |
 | Tokens | The `usage` the agent returns when the prompt ends (input, output, reasoning and cached tokens), or the `_meta.quota` token count that the Claude and Codex adapters add to it. Tokens arrive only at the end of the run |
-| Cost | The cost in the agent's `usage_update` notifications, which is the session's total so far, in US dollars or the agent's own unit, such as credits. The `local` agent reports `$0.00`, since the model runs on your machine |
+| Cost | The cost in the agent's `usage_update` notifications, which is the session's total so far, in US dollars or the agent's own unit, such as credits. The `local` agent reports `$0.00`, since the model runs on your machine. GitHub Copilot sends no cost over ACP, so when the prompt ends BYO asks its `/usage` command and takes the AI credits it states, such as `0.18 AI Credits`. The answer is not shown, and it costs nothing, since Copilot answers it without its model |
 | Time | BYO's own clock, from starting the agent to the end of the run |
 
 The `MaxTurns` and `MaxCostUsd` [run settings](#run-settings) set a budget for a run. BYO checks the budget against the agent's reports as they arrive:
@@ -345,7 +345,9 @@ For trusted unattended automation, explicitly opt in for one agent or for all of
 byo settings set --key System:Agents:release-reviewer:Permissions --value allow
 ```
 
-`allow` approves offered one-time operations for the run. BYO never selects `allow_always` or `reject_always`; if a compatible one-time option is absent, it responds with a cancelled permission outcome. This policy applies to ACP permission requests, not to an agent's own preapproved operations, native configuration, or sandbox. An agent definition cannot change the policy. BYO advertises no client filesystem or terminal capabilities; the agent uses its own tools, and unsupported client requests receive a JSON-RPC method-not-found response.
+`allow` approves offered one-time operations for the run. BYO never selects `allow_always` or `reject_always`; if a compatible one-time option is absent, it responds with a cancelled permission outcome. This policy applies to ACP permission requests, not to an agent's own preapproved operations, native configuration, or sandbox. An agent definition cannot change the policy.
+
+Under `allow`, BYO also switches a tool that has a mode for working without asking into that mode, since every operation would be approved anyway. GitHub Copilot's is **Autopilot**: Copilot then runs the task to completion without sending permission requests, and the run shows `Using GitHub Copilot's Autopilot mode`. If the session does not offer the mode, or Copilot refuses the switch (for example, because a managed policy disables bypass modes), the run goes on in Copilot's own mode, and BYO approves each request. Under `prompt` and `deny`, Copilot stays in its Agent mode and asks, and BYO answers as the policy says. BYO advertises no client filesystem or terminal capabilities; the agent uses its own tools, and unsupported client requests receive a JSON-RPC method-not-found response.
 
 Existing CLI authentication is normally reused. If an agent supports an ACP authentication flow that does not require client terminal support, the `Auth` setting names the advertised method to invoke before creating the session. Otherwise log in using the agent's normal CLI and retry. Authentication failures include guidance instead of triggering an automatic login flow.
 

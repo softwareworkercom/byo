@@ -73,7 +73,14 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="selectPermission">Answers an ACP permission request with an offered option ID, or null to cancel it.</param>
         /// <param name="meter">
         /// Measures the run from what the agent reports, and stops the agent when the run goes over the meter's budget.
-        /// A run that the agent ends on its own still succeeds when it went over; the meter says so.
+        /// A run that the agent ends on its own still succeeds when it went over; the meter says so. When the agent
+        /// reported no cost and its tool has a <see cref="AgentTool.CostCommand"/>, BYO asks that command once the prompt
+        /// ends and gives the meter its answer.
+        /// </param>
+        /// <param name="autonomous">
+        /// True when every operation the agent asks for is approved anyway (the <c>allow</c> permission policy): the
+        /// session is switched to the tool's <see cref="AgentTool.AutonomousMode"/>, when it has one, so that the agent
+        /// works without asking.
         /// </param>
         /// <exception cref="ArgumentException">The tool does not offer <paramref name="model"/>.</exception>
         /// <exception cref="NotSupportedException">A model is given but the tool does not let clients choose one.</exception>
@@ -81,7 +88,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         internal static async Task RunAsync(AgentTool launcher, ComposedAgent agent, string prompt, string directory, string? authMethod,
             string? model, Action<string> writeText, Action<string> reportActivity,
             Func<JsonElement, CancellationToken, Task<string?>> selectPermission, CancellationToken cancellationToken,
-            AgentRunMeter? meter = null)
+            AgentRunMeter? meter = null, bool autonomous = false)
         {
             ArgumentNullException.ThrowIfNull(launcher);
             ArgumentNullException.ThrowIfNull(agent);
@@ -112,6 +119,11 @@ namespace SoftwareWorker.BYO.SDK.Services
                         reportActivity($"Using model '{model}'.");
                     }
 
+                    if (autonomous && launcher.AutonomousMode is { } autonomousMode)
+                    {
+                        await SelectAutonomousModeAsync(client, sessionId, session, launcher, autonomousMode, reportActivity, token);
+                    }
+
                     reportActivity($"Loaded {servers.Count} BYO MCP server(s) and {packages.Count} agent package(s) for agent '{agent.Name}'.");
                     var result = await client.RequestAsync("session/prompt", new { sessionId, prompt = promptBlocks }, token);
                     meter?.ObservePromptResult(result);
@@ -119,6 +131,11 @@ namespace SoftwareWorker.BYO.SDK.Services
                     if (stopReason == "end_turn")
                     {
                         // Finished, even when the run was cancelled while the answer was on its way.
+                        if (meter is { Cost: null } && launcher.CostCommand is { } costCommand && client.OffersCommand(costCommand))
+                        {
+                            await AskCostAsync(client, launcher, costCommand, meter, reportActivity, token);
+                        }
+
                         return true;
                     }
 
@@ -153,32 +170,9 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// </summary>
         internal static ModelChoice ReadModels(JsonElement session)
         {
-            if (session.TryGetProperty("configOptions", out var configOptions) && configOptions.ValueKind == JsonValueKind.Array)
+            if (ReadSelectOption(session, "model") is (var configId, var models))
             {
-                foreach (var option in configOptions.EnumerateArray())
-                {
-                    if (GetString(option, "category") != "model" || GetString(option, "type") != "select"
-                        || GetString(option, "id") is not { } configId
-                        || !option.TryGetProperty("options", out var values) || values.ValueKind != JsonValueKind.Array)
-                    {
-                        continue;
-                    }
-
-                    var current = GetString(option, "currentValue");
-                    var models = new List<AgentModel>();
-                    foreach (var value in values.EnumerateArray())
-                    {
-                        // Grouped options hold their own options; flat and grouped are never mixed in one list.
-                        var entries = value.TryGetProperty("group", out _) && value.TryGetProperty("options", out var grouped)
-                            && grouped.ValueKind == JsonValueKind.Array ? grouped.EnumerateArray().ToArray() : [value];
-                        models.AddRange(entries
-                            .Where(entry => GetString(entry, "value") != null)
-                            .Select(entry => new AgentModel(GetString(entry, "value")!, GetString(entry, "name") ?? GetString(entry, "value")!,
-                                GetString(entry, "description"), GetString(entry, "value") == current)));
-                    }
-
-                    return new ModelChoice(configId, models);
-                }
+                return new ModelChoice(configId, models);
             }
 
             if (session.TryGetProperty("models", out var legacy) && legacy.ValueKind == JsonValueKind.Object
@@ -197,6 +191,158 @@ namespace SoftwareWorker.BYO.SDK.Services
 
         /// <summary>The models a session offers, and the config option that selects one (null for the earlier protocol).</summary>
         internal sealed record ModelChoice(string? ConfigId, IReadOnlyList<AgentModel> Models);
+
+        /// <summary>
+        /// The modes a <c>session/new</c> response offers: the session config option with category "mode", or the
+        /// earlier protocol's "modes" object. <see cref="ModeChoice.ConfigId"/> is the option to set, or null for the
+        /// earlier protocol, which sets a mode with <c>session/set_mode</c>.
+        /// </summary>
+        internal static ModeChoice ReadModes(JsonElement session)
+        {
+            if (ReadSelectOption(session, "mode") is (var configId, var options))
+            {
+                return new ModeChoice(configId, options.Select(option => new SessionMode(option.Id, option.Name, option.IsCurrent)).ToArray());
+            }
+
+            if (session.TryGetProperty("modes", out var legacy) && legacy.ValueKind == JsonValueKind.Object
+                && legacy.TryGetProperty("availableModes", out var available) && available.ValueKind == JsonValueKind.Array)
+            {
+                var current = GetString(legacy, "currentModeId");
+                return new ModeChoice(null, available.EnumerateArray()
+                    .Where(entry => GetString(entry, "id") != null)
+                    .Select(entry => new SessionMode(GetString(entry, "id")!, GetString(entry, "name") ?? GetString(entry, "id")!, GetString(entry, "id") == current))
+                    .ToArray());
+            }
+
+            return new ModeChoice(null, []);
+        }
+
+        /// <summary>The modes a session offers, and the config option that selects one (null for the earlier protocol).</summary>
+        internal sealed record ModeChoice(string? ConfigId, IReadOnlyList<SessionMode> Modes);
+
+        /// <summary>A session mode an agent offers, such as Copilot's Agent, Plan and Autopilot.</summary>
+        internal sealed record SessionMode(string Id, string Name, bool IsCurrent)
+        {
+            /// <summary>
+            /// Whether this is the mode <paramref name="wanted"/> names: by its ID, by the last part of a URI ID (after
+            /// <c>#</c> or <c>/</c>, as in Copilot's <c>https://agentclientprotocol.com/protocol/session-modes#autopilot</c>),
+            /// or by its name, ignoring case.
+            /// </summary>
+            public bool Is(string wanted) =>
+                Id.Equals(wanted, StringComparison.OrdinalIgnoreCase)
+                || Id[(Id.LastIndexOfAny(['#', '/']) + 1)..].Equals(wanted, StringComparison.OrdinalIgnoreCase)
+                || Name.Equals(wanted, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// The first select config option of <paramref name="category"/> in a <c>session/new</c> response, with its
+        /// values, flat or grouped, or null when there is none.
+        /// </summary>
+        private static (string ConfigId, List<AgentModel> Values)? ReadSelectOption(JsonElement session, string category)
+        {
+            if (!session.TryGetProperty("configOptions", out var configOptions) || configOptions.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            foreach (var option in configOptions.EnumerateArray())
+            {
+                if (GetString(option, "category") != category || GetString(option, "type") != "select"
+                    || GetString(option, "id") is not { } configId
+                    || !option.TryGetProperty("options", out var values) || values.ValueKind != JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                var current = GetString(option, "currentValue");
+                var entries = new List<AgentModel>();
+                foreach (var value in values.EnumerateArray())
+                {
+                    // Grouped options hold their own options; flat and grouped are never mixed in one list.
+                    var group = value.TryGetProperty("group", out _) && value.TryGetProperty("options", out var grouped)
+                        && grouped.ValueKind == JsonValueKind.Array ? grouped.EnumerateArray().ToArray() : [value];
+                    entries.AddRange(group
+                        .Where(entry => GetString(entry, "value") != null)
+                        .Select(entry => new AgentModel(GetString(entry, "value")!, GetString(entry, "name") ?? GetString(entry, "value")!,
+                            GetString(entry, "description"), GetString(entry, "value") == current)));
+                }
+
+                return (configId, entries);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Switches the session to the tool's autonomous mode: through the session config option with category "mode",
+        /// or <c>session/set_mode</c> for agents built on the earlier protocol. Every operation is approved anyway, so
+        /// when the session does not offer the mode, or the agent refuses the switch (as a managed policy can), the
+        /// agent keeps its mode and asks, BYO approves, and the run goes on and says so.
+        /// </summary>
+        private static async Task SelectAutonomousModeAsync(AcpClient client, string sessionId, JsonElement session, AgentTool launcher,
+            string wanted, Action<string> reportActivity, CancellationToken cancellationToken)
+        {
+            var choice = ReadModes(session);
+            var mode = choice.Modes.FirstOrDefault(item => item.Is(wanted));
+            if (mode == null)
+            {
+                reportActivity($"{launcher.DisplayName} offers no {wanted} mode in this session, so it asks before operations and BYO allows them.");
+                return;
+            }
+
+            if (!mode.IsCurrent)
+            {
+                try
+                {
+                    if (choice.ConfigId != null)
+                    {
+                        await client.RequestAsync("session/set_config_option", new { sessionId, configId = choice.ConfigId, value = mode.Id }, cancellationToken);
+                    }
+                    else
+                    {
+                        await client.RequestAsync("session/set_mode", new { sessionId, modeId = mode.Id }, cancellationToken);
+                    }
+                }
+                catch (InvalidOperationException exception) when (!cancellationToken.IsCancellationRequested)
+                {
+                    reportActivity($"{launcher.DisplayName} did not switch to its {mode.Name} mode, so it asks before operations and BYO allows them: {exception.Message}");
+                    return;
+                }
+            }
+
+            reportActivity($"Using {launcher.DisplayName}'s {mode.Name} mode: every operation is allowed, so it works without asking.");
+        }
+
+        /// <summary>How long a tool's cost command may take, once the prompt has ended.</summary>
+        internal static TimeSpan CostCommandTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
+        /// <summary>
+        /// Asks the tool's cost command for the session's cost, once the prompt has ended, when its ACP updates carried
+        /// none. The run is already finished, so a command that fails, is cut short, or states no cost leaves the cost
+        /// unreported instead of failing the run.
+        /// </summary>
+        private static async Task AskCostAsync(AcpClient client, AgentTool launcher, string command, AgentRunMeter meter,
+            Action<string> reportActivity, CancellationToken cancellationToken)
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            limit.CancelAfter(CostCommandTimeout);
+            try
+            {
+                var answer = await client.AskCommandAsync(command, limit.Token);
+                if (AgentRunMeter.ReadCostReport(answer) is { } cost)
+                {
+                    meter.ReportCost(cost);
+                }
+                else
+                {
+                    reportActivity($"{launcher.DisplayName} stated no cost in its /{command} answer.");
+                }
+            }
+            catch (Exception exception) when (exception is OperationCanceledException or InvalidOperationException or InvalidDataException or IOException)
+            {
+                reportActivity($"{launcher.DisplayName} did not state its cost: /{command} failed: {exception.Message}");
+            }
+        }
 
         private static async Task SelectModelAsync(AcpClient client, string sessionId, JsonElement session, string model, string agentName,
             CancellationToken cancellationToken)

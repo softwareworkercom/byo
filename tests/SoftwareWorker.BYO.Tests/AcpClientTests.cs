@@ -309,6 +309,53 @@ public sealed class AcpClientTests
         Assert.Equal("session/cancel", Assert.Single(transport.Sent.OfType<JsonRpcNotification>()).Method);
     }
 
+    [Fact]
+    public async Task Command_ShouldBeOfferedByTheLatestListAndAnsweredOnlyToBYO()
+    {
+        await using var transport = new FakeTransport();
+        var output = new StringBuilder();
+        var activity = new List<string>();
+        var asked = false;
+        var meter = new AgentRunMeter();
+        var client = new AcpClient(transport, text => output.Append(text), activity.Add, (_, _) =>
+        {
+            asked = true;
+            return Task.FromResult<string?>("allow");
+        }) { Meter = meter };
+        client.SetSession("s");
+        Assert.False(client.OffersCommand("usage"));
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"available_commands_update","availableCommands":[{"name":"usage","description":"Usage"},{"name":"compact"}]}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Session Usage\n\n"}}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"tool_call","toolCallId":"t1","title":"Read file","status":"pending"}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","id":"p","method":"session/request_permission","params":{"sessionId":"s","toolCall":{"toolCallId":"t1"},"options":[{"optionId":"allow","kind":"allow_once"}]}}""");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Requests: 0.18 AI Credits (35s)"}}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","id":1,"result":{"stopReason":"end_turn"}}""");
+
+        var answer = await client.AskCommandAsync("usage", CancellationToken.None);
+
+        Assert.Equal("Session Usage\n\nRequests: 0.18 AI Credits (35s)", answer);
+        Assert.True(client.OffersCommand("USAGE"));
+        Assert.False(client.OffersCommand("context"));
+        var request = Assert.IsType<JsonRpcRequest>(transport.Sent[0]);
+        Assert.Equal("session/prompt", request.Method);
+        Assert.Equal("/usage", request.Params!["prompt"]![0]!["text"]!.GetValue<string>());
+        // Nothing of the command reached the user or the meter, and its permission request was refused without asking.
+        Assert.Empty(output.ToString());
+        Assert.Empty(activity);
+        Assert.Equal(0, meter.Turns);
+        Assert.False(asked);
+        Assert.Equal("cancelled", Assert.IsType<JsonRpcResponse>(transport.Sent[1]).Result!["outcome"]!["outcome"]!.GetValue<string>());
+
+        // Each list replaces the last one, and agent output after the command is the agent's again.
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"available_commands_update","availableCommands":[]}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Hi."}}}}""");
+        transport.Feed("""{"jsonrpc":"2.0","id":2,"result":{"stopReason":"end_turn"}}""");
+        await client.RequestAsync("session/prompt", new { sessionId = "s", prompt = Array.Empty<object>() }, CancellationToken.None);
+        Assert.False(client.OffersCommand("usage"));
+        Assert.Equal("Hi.", output.ToString());
+        Assert.Equal(1, meter.Turns);
+    }
+
     private static AcpClient CreateClient(ITransport transport) => new(transport, _ => { }, _ => { }, (_, _) => Task.FromResult<string?>(null));
 
     private sealed class FakeTransport : ITransport

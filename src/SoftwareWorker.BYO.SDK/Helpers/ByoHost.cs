@@ -3,23 +3,24 @@ using System.Reflection;
 namespace SoftwareWorker.BYO.SDK.Helpers
 {
     /// <summary>
-    /// How to start another copy of the BYO CLI for one of its private jobs, such as the MCP relay or the secrets
-    /// broker. The CLI and its plugins already have it loaded; other hosts, such as tests, load it from beside them.
+    /// How to start another copy of the BYO CLI, for one of its private jobs, such as the MCP relay or the secrets
+    /// broker, or for a command the local agent runs. The CLI and its plugins already have it loaded; other hosts, such
+    /// as tests, load it from beside them.
     /// </summary>
     internal static class ByoHost
     {
         /// <summary>The BYO CLI assembly, whose entry point answers the private arguments.</summary>
         private const string HostAssemblyName = "byo";
 
-        /// <summary>The command and arguments that run the BYO CLI with <paramref name="argument"/>.</summary>
-        public static (string Command, string[] Arguments) GetInvocation(string argument)
+        /// <summary>The command and arguments that run the BYO CLI with <paramref name="arguments"/>.</summary>
+        public static (string Command, string[] Arguments) GetInvocation(params string[] arguments)
         {
             var executable = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate the BYO executable.");
             var isDotnet = Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase);
             var host = GetHostAssembly();
             if (!isDotnet && Assembly.GetEntryAssembly() == host)
             {
-                return (executable, [argument]);
+                return (executable, [.. arguments]);
             }
 
             var assembly = host.Location;
@@ -29,7 +30,7 @@ namespace SoftwareWorker.BYO.SDK.Helpers
             }
 
             var dotnet = isDotnet ? executable : FindDotnet();
-            return (dotnet, [assembly, argument]);
+            return (dotnet, [assembly, .. arguments]);
         }
 
         private static Assembly GetHostAssembly()

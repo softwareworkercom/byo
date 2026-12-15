@@ -163,7 +163,9 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                     {
                         EndLine();
                         return SelectPermissionAsync(request, permissions, token);
-                    }, cancellation.Token, meter);
+                    }, cancellation.Token, meter,
+                    // BYO approves every operation under allow, so a tool with a mode that works without asking uses it.
+                    autonomous: permissions == "allow");
                 completed = true;
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

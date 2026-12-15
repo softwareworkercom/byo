@@ -103,6 +103,21 @@ namespace SoftwareWorker.BYO.SDK.Model
         /// that command instead.
         /// </summary>
         public bool IsBuiltIn { get; init; }
+
+        /// <summary>
+        /// The tool's own session mode that works without asking for permission, such as GitHub Copilot's
+        /// <c>autopilot</c>, or null when it has none. A run whose permission policy is <c>allow</c> selects it, because
+        /// BYO would approve every operation anyway. It matches an offered mode by ID, by the last part of a URI ID
+        /// (after <c>#</c> or <c>/</c>), or by name, ignoring case.
+        /// </summary>
+        public string? AutonomousMode { get; init; }
+
+        /// <summary>
+        /// The slash command, without its <c>/</c>, that the tool answers with the session's cost when its ACP updates
+        /// carry none, such as GitHub Copilot's <c>usage</c>; null when it has none. BYO sends it once the prompt ends,
+        /// if the tool still advertises it, and shows its answer only in the run meter.
+        /// </summary>
+        public string? CostCommand { get; init; }
     }
 
     /// <summary>

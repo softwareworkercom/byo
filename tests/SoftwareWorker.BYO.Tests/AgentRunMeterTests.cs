@@ -144,6 +144,35 @@ public sealed class AgentRunMeterTests
     }
 
     [Theory]
+    [InlineData("Session Usage\n\nChanges: +0 -0\nRequests: 0.18 AI Credits (35s)\nTokens: input 114.9k, output 38", "0.18", "AI Credits")]
+    [InlineData("Requests: 1,234.5 AI Credits\r\nTokens: input 1.0m", "1234.5", "AI Credits")]
+    [InlineData("  Requests: 3 Premium requests (1m 2s)", "3", "Premium requests")]
+    public void CostReport_ShouldBeReadAsTheToolStatesIt(string answer, string amount, string unit) =>
+        Assert.Equal(new AgentCost(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unit), AgentRunMeter.ReadCostReport(answer));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Session Usage\n\nTokens: input 114.9k, output 38")]
+    [InlineData("Requests: 12 (35s)")]
+    [InlineData("Requests: many AI Credits")]
+    [InlineData("Total requests: 0.18 AI Credits")]
+    public void CostReport_ShouldBeNullWhenTheAnswerStatesNoCost(string answer) => Assert.Null(AgentRunMeter.ReadCostReport(answer));
+
+    [Fact]
+    public void ReportedCost_ShouldBeShownAndCheckedLikeAnUpdatesCost()
+    {
+        var credits = new AgentRunMeter(new AgentRunBudget(MaxCostUsd: 1m));
+        credits.ReportCost(new AgentCost(0.18m, "AI Credits"));
+        Assert.Contains("· 0.18 AI Credits ·", credits.Summarize());
+        Assert.Null(credits.OverBudget);
+        Assert.Equal(["'MaxCostUsd' was not checked: the agent reports its cost in AI Credits, not USD."], credits.GetUncheckedBudgets());
+
+        var dollars = new AgentRunMeter(new AgentRunBudget(MaxCostUsd: 0.10m));
+        dollars.ReportCost(new AgentCost(0.25m, "USD"));
+        Assert.Equal("the agent reported a cost of $0.25 and 'MaxCostUsd' allows $0.10", dollars.OverBudget);
+    }
+
+    [Theory]
     [InlineData("0", "USD", "$0.00")]
     [InlineData("0.05", "USD", "$0.05")]
     [InlineData("0.00123", "USD", "$0.0012")]
