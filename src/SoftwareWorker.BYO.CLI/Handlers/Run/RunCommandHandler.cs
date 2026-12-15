@@ -33,10 +33,11 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 return;
             }
 
-            var resolvedExecutable = TokenService.ResolveTokens(selectedCommand.Executable);
+            var label = $"Command '{selectedCommand.Name}'";
+            var resolvedExecutable = TokenService.ResolveTokensFor(label, selectedCommand.Executable);
             var resolvedDirectory = string.IsNullOrWhiteSpace(selectedCommand.Directory)
                 ? null
-                : TokenService.ResolveTokens(selectedCommand.Directory);
+                : TokenService.ResolveTokensFor($"The directory of command '{selectedCommand.Name}'", selectedCommand.Directory);
 
             TerminalService.Run(
                 resolvedExecutable,

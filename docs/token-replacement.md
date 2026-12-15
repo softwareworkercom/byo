@@ -128,6 +128,8 @@ BYO looks up saved keys by prefix. Exact token names are the simplest option, bu
 
 If a resolved setting or secret value contains pipe-separated values such as `value1|value2|value3`, BYO asks you to choose one of those values at runtime.
 
+A token that names a secret is filled in only when a person approved the exact text it is in: the command, the workflow step's command or the setting value. Otherwise anything that can save a command could save `echo {{Demo:ApiToken}}` and read the secret. The first time you run such a command in a terminal, BYO shows the text and asks you to approve it. A script, a scheduled run or an AI agent is refused until you approve it with [`byo secrets approve`](secrets.md#secrets-approve). Changing the text withdraws the approval. BYO shows a secret token as `s********e` when it resolves it, and masks the value in the command's output when it captures it, and in `logs.txt`.
+
 A saved file is inserted whole, with the line breaks at its end removed, and a `|` in it is not a list of choices. BYO shows the file's size when it resolves the token, never its contents.
 
 ## Programmatic token overrides

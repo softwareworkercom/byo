@@ -1,5 +1,6 @@
 using SoftwareWorker.BYO.CLI.Service;
 using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
+using SoftwareWorker.BYO.SDK.Secrets;
 using SoftwareWorker.BYO.SDK.Services;
 using Spectre.Console;
 
@@ -27,7 +28,8 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                 return;
             }
 
-            var secrets = SecretsService.GetList() ?? new Dictionary<string, string>();
+            // Chosen by key only: nothing is decrypted until a person has agreed to the export.
+            var secrets = SecretsService.GetKeys().ToDictionary(key => key, _ => string.Empty);
             if (secrets.Count == 0)
             {
                 UserInterfaceService.ShowWarning("No secrets found. Use 'byo secrets set --key <key> --value <value>' to add one.");
@@ -45,6 +47,10 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             {
                 return;
             }
+
+            // An export hands out the values with a code that opens them, so it needs a person, as showing a secret does.
+            var keyring = SecretAccessPolicy.ForReveal($"export {selected.Count} secret(s) to '{path}'");
+            selected = SecretsService.Decrypt(selected.Keys, keyring, register: false);
 
             var code = SecretsTransferService.GenerateCode();
             try

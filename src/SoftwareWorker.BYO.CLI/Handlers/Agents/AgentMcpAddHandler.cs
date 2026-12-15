@@ -63,6 +63,12 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 
             McpService.Update(Name, server);
             UserInterfaceService.ShowGreen("MCP server added successfully! Authentication values will be read from Secrets when connecting.");
+            if (server.EnvSecrets.Count > 0 || server.HeaderSecrets.Count > 0)
+            {
+                // The server will receive secrets, which BYO gives only to a definition a person approved.
+                UserInterfaceService.ShowGrey($"It uses secrets, so a person must approve it before it is used: byo secrets approve --mcp {Name}");
+            }
+
             return Task.CompletedTask;
         }
 

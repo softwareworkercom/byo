@@ -36,7 +36,8 @@ public sealed class SecretsTransferCommandTests : IDisposable
     {
         var secrets = CommandsRouter.BuildRootCommand().Subcommands.Single(command => command.Name == "secrets");
 
-        Assert.Equal(["delete", "export", "import", "list", "reencrypt", "set"], secrets.Subcommands.Select(command => command.Name));
+        Assert.Equal(["approve", "delete", "export", "import", "list", "lock", "reencrypt", "seal", "set", "show", "status", "unlock", "unseal"],
+            secrets.Subcommands.Select(command => command.Name));
 
         var export = secrets.Subcommands.Single(command => command.Name == "export");
         var import = secrets.Subcommands.Single(command => command.Name == "import");
@@ -71,7 +72,8 @@ public sealed class SecretsTransferCommandTests : IDisposable
     public async Task Export_ShouldListTheKeysButNotTheValues_AndShowTheCodeOnce()
     {
         SecretsService.Update("Demo:ApiKey", "sk_live_value");
-        using var console = new ConsoleScope(width: 500);
+        using var console = new ConsoleScope(interactive: true, width: 500);
+        console.Input.PushTextWithEnter("y");   // a person agrees to the export
 
         await new SecretsExportCommand { Keys = "*", File = _transferFile, Expires = "48" }.ExecuteAsync();
 
@@ -90,6 +92,7 @@ public sealed class SecretsTransferCommandTests : IDisposable
         SecretsService.Update("B:Second", "2");
         using var console = new ConsoleScope(interactive: true, width: 500);
         console.PushKeys(ConsoleKey.Spacebar, ConsoleKey.Enter);
+        console.Input.PushTextWithEnter("y");   // a person agrees to the export
 
         await new SecretsExportCommand { File = _transferFile }.ExecuteAsync();
 
@@ -222,10 +225,11 @@ public sealed class SecretsTransferCommandTests : IDisposable
         Assert.Contains("This is not a secrets transfer file made by 'byo secrets export'.", console.Output);
     }
 
-    /// <summary>Exports the secrets <paramref name="keys"/> selects from a script and returns the transfer code it showed.</summary>
+    /// <summary>Exports the secrets <paramref name="keys"/> selects, as a person at a terminal who agrees to it, and returns the transfer code it showed.</summary>
     private async Task<string> ExportAsync(string keys)
     {
-        using var console = new ConsoleScope(width: 500);
+        using var console = new ConsoleScope(interactive: true, width: 500);
+        console.Input.PushTextWithEnter("y");
 
         await new SecretsExportCommand { Keys = keys, File = _transferFile }.ExecuteAsync();
 

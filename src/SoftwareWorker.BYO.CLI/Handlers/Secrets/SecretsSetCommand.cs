@@ -21,11 +21,11 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                 return;
             }
 
-            var secrets = SecretsService.GetList() ?? new Dictionary<string, string>();
-            if (secrets.TryGetValue(Key, out var currentValue))
+            // The current value is not shown or even decrypted: setting a secret must not be a way to read one.
+            if (SecretsService.ContainsKey(Key))
             {
                 var shouldReplace = UserInterfaceService.Confirm(
-                    $"Secret '[cyan]{Markup.Escape(Key)}[/]' already exists with current value '[grey]{Markup.Escape(currentValue)}[/]'. Do you want to replace it?");
+                    $"Secret '[cyan]{Markup.Escape(Key)}[/]' already exists. Do you want to replace it?");
 
                 if (!shouldReplace)
                 {
@@ -40,6 +40,8 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             {
                 UserInterfaceService.ShowGreen($"Key={Key}, Value={result}");
             }
+
+            await Task.CompletedTask;
         }
     }
 }

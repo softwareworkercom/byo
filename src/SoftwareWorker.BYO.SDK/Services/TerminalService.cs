@@ -1,6 +1,7 @@
 using Microsoft.Mxc.Sdk.V1;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Model.Enums;
+using SoftwareWorker.BYO.SDK.Secrets;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
@@ -247,7 +248,11 @@ namespace SoftwareWorker.BYO.SDK.Services
             bool runAsync)
         {
             var shouldDetach = isMultipleExecution || runAsync;
-            var shouldRedirectOutput = !shouldDetach && !UserInterfaceService.IsInteractive;
+
+            // A command that received a secret may echo it. When an AI agent started this run, the output is captured
+            // even in a terminal, so it is shown through BYO and the secret is masked in it.
+            var mustMaskOutput = AgentContext.IsAgentRun && SecretRedactionService.HasSecrets;
+            var shouldRedirectOutput = !shouldDetach && (!UserInterfaceService.IsInteractive || mustMaskOutput);
 
             var processStartInfo = new ProcessStartInfo
             {

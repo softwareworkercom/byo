@@ -107,7 +107,7 @@ byo settings set --key System:Agents:release-reviewer:MaxCostUsd --value 2.50
 byo run agent --name release-reviewer --schedule 1d
 ```
 
-The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line, and `{{File:path}}` tokens that insert a file; `--task` text is not replaced. Errors name the setting key that held the bad value.
+The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line, and `{{File:path}}` tokens that insert a file; `--task` text is not replaced. Errors name the setting key that held the bad value. A setting whose value names a secret sends that secret to the agent, so, like a command that uses one, it must be approved with [`byo secrets approve`](secrets.md#secrets-approve).
 
 ### Run meter and budgets
 
@@ -144,7 +144,7 @@ An agent is stored in `~/byo/agents.json` and built from parts BYO already manag
 | Extends | Another installed agent to build on |
 | Bookmark | Where the agent sits in the bookmark hierarchy |
 
-MCP servers are references, not copies: credentials stay in Secrets, and an update to a server reaches every agent that uses it. Servers can be added before or after the agent.
+MCP servers are references, not copies: credentials stay in Secrets, and an update to a server reaches every agent that uses it. Servers can be added before or after the agent. A server that uses secrets must be approved before an agent can use it, and again after its definition changes: `byo secrets approve --mcp <name>`.
 
 ### How composition works
 
@@ -315,11 +315,18 @@ The agent's role and instructions come first. ACP has no system prompt field, so
 
 ### MCP tools
 
-Every MCP server the agent composes is supplied in `session/new`. Stdio arguments, working directories, environment values, and Secrets references are preserved. BYO uses a private stdio relay for local servers because ACP does not have a per-server working-directory field. Relative server working directories are resolved against the session directory. The relay starts the configured executable using BYO's existing MCP transport, including its Windows command-shim handling.
+Every MCP server the agent composes is supplied in `session/new`. The agent is given a way to reach each server, never the server's credentials:
 
-HTTP and SSE servers are passed using their ACP transport definitions. BYO checks the agent's advertised transport capabilities and fails explicitly if a configured transport is unsupported; it never silently leaves out a server. MCP connection, discovery, and tool execution are performed by the agent. Supplying a definition does not guarantee that the agent successfully connects to that server; inspect its output and tool updates.
+- **A local (stdio) server** is given as BYO's private relay and a ticket made for the run. The agent starts the relay, and the relay redeems the ticket with the `byo` that started the agent, over a private pipe, for the command to run, its arguments, working directory and environment, `EnvSecrets` included. The values go from that `byo` to the relay and into the server's environment. The relay also carries the working directory, which ACP has no field for: relative server working directories are resolved against the session directory. It starts the configured executable using BYO's existing MCP transport, including its Windows command-shim handling.
+- **A remote (HTTP or SSE) server with `HeaderSecrets`** is given as an address on this machine (`http://127.0.0.1:<port>` with the server's own path) and a token made for the run. A proxy inside `byo` adds the secret headers and passes everything else through, streaming. It answers only requests that carry the token, and it stops when the run ends. A remote server without secret headers is given as it is.
 
-`EnvSecrets` and `HeaderSecrets` are resolved only for the run, using the exact encrypted Secrets keys. Resolved credentials are delivered to the agent over its private stdio connection, not placed in the model prompt, launcher arguments, vendor configuration, or BYO configuration files. Only run trusted agents/adapters: they receive these credentials, package content, and workspace access, and their provider may receive your prompt, instructions, and tool results. Missing or empty secrets fail the run rather than falling back to settings or unauthenticated access.
+A ticket is answered only for the `byo` executable, and what it starts is decided by `byo`, not by what the agent passes on. A ticket or token is worth nothing once the run ends. BYO's own `local` agent runs inside `byo`, so it alone connects to remote servers directly.
+
+BYO checks the agent's advertised transport capabilities and fails explicitly if a configured transport is unsupported; it never silently leaves out a server. MCP connection, discovery, and tool execution are performed by the agent. Supplying a definition does not guarantee that the agent successfully connects to that server; inspect its output and tool updates. A legacy SSE server that answers with an absolute message address, rather than a relative one, sends the agent past the proxy, and the agent's requests then reach it without the secret headers.
+
+`EnvSecrets` and `HeaderSecrets` are resolved only for the run, using the exact encrypted Secrets keys, and only for a server definition that a person approved with [`byo secrets approve`](secrets.md#secrets-approve): otherwise anything that can edit `mcp.json` could point a secret at a command or address of its own. Missing or empty secrets, and unapproved definitions, fail the run rather than falling back to settings or unauthenticated access.
+
+An agent can still use every tool of the servers it is given, with your credentials, so compose an agent only from the servers it needs. Only run trusted agents and adapters: they receive package content and workspace access, and their provider may receive your prompt, instructions, and tool results. See [Who can read a secret](secrets.md#who-can-read-a-secret) for what an agent that runs `byo` can and cannot do.
 
 ## Permissions, authentication, and cancellation
 

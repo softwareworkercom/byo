@@ -32,7 +32,20 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// </summary>
         /// <param name="text">Text containing tokens to replace.</param>
         /// <returns>Text with all tokens replaced by their resolved values.</returns>
+        /// <exception cref="SecretAccessDeniedException">
+        /// A token names a secret, and no person approved <paramref name="text"/> to receive secrets. See
+        /// <c>byo secrets approve</c>.
+        /// </exception>
         public static string ResolveTokens(string text, object obj = null, IReadOnlyDictionary<string, string>? tokenOverrides = null)
+        {
+            return ResolveTokensFor("A command or setting", text, obj, tokenOverrides);
+        }
+
+        /// <summary>
+        /// <see cref="ResolveTokens"/>, saying what the text is (for example "Command 'Deploy'") so that a refusal to
+        /// put a secret into it names it.
+        /// </summary>
+        internal static string ResolveTokensFor(string label, string text, object? obj = null, IReadOnlyDictionary<string, string>? tokenOverrides = null)
         {
             var effectiveTokenOverrides = GetEffectiveTokenOverrides(tokenOverrides);
             var resolvedTokens = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
@@ -45,7 +58,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                     return resolved;
                 }
 
-                var value = ResolveToken(token, obj, effectiveTokenOverrides, out var kind);
+                var value = ResolveToken(token, text, label, obj, effectiveTokenOverrides, out var kind);
                 if (value != null)
                 {
                     var displayValue = kind switch
@@ -161,7 +174,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             SavedFile
         }
 
-        private static string? ResolveToken(string token, object obj, IReadOnlyDictionary<string, string>? tokenOverrides, out TokenValueKind kind)
+        private static string? ResolveToken(string token, string text, string label, object? obj, IReadOnlyDictionary<string, string>? tokenOverrides, out TokenValueKind kind)
         {
             string? value;
             kind = TokenValueKind.Value;
@@ -176,7 +189,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                 return value;
             }
 
-            if (TryResolveTokenValueFromConfiguration(token, out value, out kind))
+            if (TryResolveTokenValueFromConfiguration(token, text, label, out value, out kind))
             {
                 return value;
             }
@@ -279,43 +292,58 @@ namespace SoftwareWorker.BYO.SDK.Services
             return true;
         }
 
-        private static bool TryResolveTokenValueFromConfiguration(string token, out string? value, out TokenValueKind kind)
+        /// <param name="text">
+        /// The whole text the token is in. A secret is put only into text a person approved, so the text is what is
+        /// checked: see <see cref="SecretsService.GetForInjection"/>.
+        /// </param>
+        /// <exception cref="SecretAccessDeniedException">The token names a secret, and no person approved <paramref name="text"/>.</exception>
+        private static bool TryResolveTokenValueFromConfiguration(string token, string text, string label, out string? value, out TokenValueKind kind)
         {
             value = null;
             kind = TokenValueKind.Value;
             var settings = SettingsService.GetList(token);
-            var secrets = SecretsService.GetList(token);
+            var secretKeys = SecretsService.GetKeys(token);
             var files = FilesService.GetList(token);
 
-            // Merge settings, secrets and saved files
-            var allConfigurations = (settings ?? new Dictionary<string, string>())
-                .Concat(secrets ?? new Dictionary<string, string>())
-                .Concat(files ?? new Dictionary<string, string>())
-                .GroupBy(kvp => kvp.Key)
-                .ToDictionary(g => g.Key, g => g.Last().Value);
+            // Merge settings, secrets and saved files. Secrets are known by key only: none is decrypted before one is chosen.
+            var allKeys = (settings?.Keys ?? Enumerable.Empty<string>())
+                .Concat(secretKeys)
+                .Concat(files?.Keys ?? Enumerable.Empty<string>())
+                .Distinct()
+                .ToList();
 
-            if (allConfigurations.Count == 0)
+            if (allKeys.Count == 0)
             {
                 return false;
             }
 
             //If multiple settings found, ask user to select one
-            var selectedKey = allConfigurations.Count > 1
-                ? UserInterfaceService.SelectSingleItem("token", allConfigurations.Keys.ToList())
-                : allConfigurations.Keys.First();
-            value = allConfigurations[selectedKey];
-
-            if (string.IsNullOrEmpty(value))
-            {
-                return false;
-            }
+            var selectedKey = allKeys.Count > 1
+                ? UserInterfaceService.SelectSingleItem("token", allKeys)
+                : allKeys[0];
 
             if (files?.ContainsKey(selectedKey) == true)
             {
+                value = files[selectedKey];
+                if (string.IsNullOrEmpty(value))
+                {
+                    return false;
+                }
+
                 // A saved file is inserted whole: a '|' in it is content, not a list of choices.
                 kind = TokenValueKind.SavedFile;
                 value = TrimTrailingLineBreaks(value);
                 return true;
+            }
+
+            var isSecret = secretKeys.Contains(selectedKey);
+            value = isSecret
+                ? SecretsService.GetForInjection(selectedKey, text, label)
+                : settings![selectedKey];
+
+            if (string.IsNullOrEmpty(value))
+            {
+                return false;
             }
 
             if (value.Contains("|"))
@@ -324,7 +352,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                 value = UserInterfaceService.SelectSingleItem("token", items);
             }
 
-            if (secrets?.ContainsKey(selectedKey) == true)
+            if (isSecret)
             {
                 kind = TokenValueKind.Secret;
                 SecretRedactionService.Register(value);

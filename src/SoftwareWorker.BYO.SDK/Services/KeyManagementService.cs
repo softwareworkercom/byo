@@ -1,3 +1,4 @@
+using SoftwareWorker.BYO.SDK.Secrets;
 using SoftwareWorker.BYO.SDK.Vault;
 using System.Security.Cryptography;
 
@@ -23,12 +24,33 @@ namespace SoftwareWorker.BYO.SDK.Services
         }
 
         /// <summary>
+        /// What the vault holds in place of the key while secrets are sealed. It is not a key, so a seal file that goes
+        /// missing is reported instead of being answered with a new key that could not decrypt anything.
+        /// </summary>
+        internal const string SealedMarker = "byo:sealed";
+
+        /// <summary>
         /// Gets the RSA key pair from the operating system vault, creating and storing one when the vault holds none.
         /// </summary>
-        /// <exception cref="CryptographicException">The vault could not be read, or could not store the new key.</exception>
+        /// <exception cref="CryptographicException">
+        /// The vault could not be read, or could not store the new key, or secrets are sealed: the key is then in the
+        /// seal file, encrypted, and only BYO's secrets broker holds it.
+        /// </exception>
         public static string Get()
         {
+            if (SecretSeal.Exists)
+            {
+                throw new CryptographicException(
+                    "Secrets are sealed, so their key is not in the operating system vault. Unlock them with 'byo secrets unlock'.");
+            }
+
             var key = ReadFromVault();
+            if (key == SealedMarker)
+            {
+                throw new CryptographicException(
+                    $"Secrets were sealed, but the seal file '{SecretSeal.FilePath}' is missing, and it holds their only key. Restore it from a backup.");
+            }
+
             if (!string.IsNullOrWhiteSpace(key))
             {
                 return key;
@@ -62,6 +84,12 @@ namespace SoftwareWorker.BYO.SDK.Services
                 throw VaultFailure("store", "in", exception);
             }
         }
+
+        /// <summary>
+        /// Takes the key out of the operating system vault once it is in the seal file, leaving <see cref="SealedMarker"/>.
+        /// </summary>
+        /// <exception cref="CryptographicException">The vault could not be written.</exception>
+        internal static void RemoveForSeal() => Save(SealedMarker);
 
         /// <summary>
         /// Creates a new RSA key pair and stores it in the operating system vault, replacing the one it holds.

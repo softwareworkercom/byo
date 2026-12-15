@@ -163,11 +163,21 @@ Agent output should usually include:
 6. `byo plugins install --package BYO.Plugin.<Name>`
 7. A final `byo <group> <action>` example
 
+## Secrets are for the user, not for you
+
+BYO lets an AI agent use a secret but never read one. Work with that, not around it:
+
+- Never ask the user for a secret's value, and never run `byo secrets show` or `byo secrets export`: BYO refuses them for an agent. `byo secrets list` shows the keys, which is all you need to write `{{Key}}` tokens.
+- A saved command, workflow step, setting or MCP server that uses a secret runs only after a person approved its exact text. When you create or change one, finish by telling the user to run `byo secrets approve` in their own terminal. You cannot approve it yourself, and changing the text later withdraws the approval.
+- If BYO answers `Secrets are sealed and locked`, ask the user to run `byo secrets unlock` in their own terminal. Do not ask for the passphrase.
+- Do not try to reach a secret another way, such as echoing a token, reading BYO's files or the operating system's credentials store, or writing a plugin to print one.
+
 ## Output rules for the agent
 
 - Prefer ready-to-run commands over abstract advice.
 - Keep examples consistent with BYO docs and command names.
 - When secrets are involved, keep them out of saved command text and place them in BYO secrets or workflow secret-input steps.
+- When a command, setting or MCP server you propose uses a secret, include `byo secrets approve` as the step the user runs themselves.
 - When values are reused across commands, move them into settings and reference them as `{{Key}}`.
 - If the user already has working shell commands, do not jump straight to a plugin.
 - If a plugin is the right answer, mention that handlers appear in `byo --help`, the interactive shell, scripts, and CI.

@@ -45,6 +45,8 @@ The `byo` folder contains the following files and directories:
 ├── settings.json      # All saved settings (non-sensitive key-value pairs)
 ├── workflows.json     # All saved multi-step workflows
 ├── secrets.json       # Encrypted secrets (encrypted at rest)
+├── approvals.json     # The commands, settings and MCP servers a person approved to receive secrets (signed)
+├── seal.json          # Only while secrets are sealed: their key, encrypted under your passphrase
 ├── files.json         # Text files saved with `byo files set`, by key (not encrypted)
 ├── mcp.json           # MCP server definitions and Secrets key references (no credentials)
 ├── agents.json        # Installed AI agents: runtime, instructions, MCP servers, base agent and bookmark
@@ -96,8 +98,9 @@ For larger values (> 446 bytes):
 **Security Notes:**
 
 - Secrets are encrypted at rest using a machine-bound RSA key
-- The `byo secrets list` command automatically decrypts and displays all secrets using the stored machine key
-- Secrets are decrypted when referenced during workflow execution via token replacement
+- `byo secrets list` shows keys only. `byo secrets show` decrypts and displays one secret, for a person; see [Who can read a secret](secrets.md#who-can-read-a-secret)
+- Secrets are decrypted when referenced during workflow execution via token replacement, in commands a person approved
+- The credentials store is readable by any program that runs as you. `byo secrets seal` moves the key out of it into `seal.json`, encrypted under a passphrase, and then only BYO's secrets broker holds it, while you have secrets unlocked; see [Sealing secrets](secrets.md#sealing-secrets). While secrets are sealed, the store holds the marker `byo:sealed` in place of the key
 - The encryption key is machine-bound and cannot be transferred to another machine. To use secrets on another computer, move them with `byo secrets export` and `byo secrets import`; see [Sharing secrets with another computer](secrets.md#sharing-secrets-with-another-computer)
 - Access to secrets requires access to the local machine where the key is stored
 - To inspect the stored key, open the operating system vault (its credentials store) and look for `byo-key`:

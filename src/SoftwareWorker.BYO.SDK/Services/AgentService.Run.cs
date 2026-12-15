@@ -3,6 +3,7 @@ using ModelContextProtocol.Protocol;
 using SoftwareWorker.BYO.SDK.Acp;
 using SoftwareWorker.BYO.SDK.Constants;
 using SoftwareWorker.BYO.SDK.Model;
+using SoftwareWorker.BYO.SDK.Secrets;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -88,10 +89,14 @@ namespace SoftwareWorker.BYO.SDK.Services
             var servers = agent.McpServers;
             var packages = GetPackageDirectories(agent.Lineage);
             var promptBlocks = BuildPrompt(prompt, agent.Lineage);
+
+            // The agent is never handed its MCP servers' credentials; this holds them for the length of the run. BYO's
+            // own agent runs in this process, so it alone needs no proxy in front of a remote server.
+            await using var credentials = new McpCredentialHost(proxyRemoteServers: !launcher.IsBuiltIn);
             await InSessionAsync(launcher, directory, authMethod, writeText, reportActivity, selectPermission, meter,
                 (initialized, workingDirectory) =>
                 {
-                    var parameters = new JsonObject { ["mcpServers"] = BuildMcpServers(servers, initialized, workingDirectory) };
+                    var parameters = new JsonObject { ["mcpServers"] = BuildMcpServers(servers, initialized, workingDirectory, credentials) };
                     if (packages.Count > 0 && HasCapability(initialized, "sessionCapabilities", "additionalDirectories"))
                     {
                         // Only the agent's own Hub-and-Spoke packages, so it can read its spokes and nothing else in the library.
@@ -340,6 +345,9 @@ namespace SoftwareWorker.BYO.SDK.Services
                 Command = launcher.Command,
                 Arguments = launcher.Arguments.ToArray(),
                 WorkingDirectory = directory,
+
+                // Every byo the agent runs inherits this, and refuses at once to show it a secret.
+                EnvironmentVariables = new Dictionary<string, string?> { [AgentContext.Variable] = launcher.Id },
                 StandardErrorLines = Console.Error.WriteLine,
                 ShutdownTimeout = TimeSpan.FromSeconds(2)
             }).ConnectAsync(cancellationToken);
@@ -388,8 +396,19 @@ namespace SoftwareWorker.BYO.SDK.Services
             .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
             .ToArray();
 
+        /// <summary>
+        /// The MCP servers to give an agent in <c>session/new</c>. The agent is given references, never a server's
+        /// credentials, and <paramref name="credentials"/> turns the references into credentials out of its sight:
+        /// <list type="bullet">
+        /// <item>A stdio server is given as BYO's relay and a ticket. The relay redeems the ticket for the command to
+        /// start and its environment, <c>EnvSecrets</c> included; see <see cref="AcpStdioBridge"/>.</item>
+        /// <item>A remote server with <c>HeaderSecrets</c> is given as a loopback proxy that adds the headers; see
+        /// <see cref="McpHeaderProxy"/>. Only BYO's own agent, which runs inside this process, is given them directly.</item>
+        /// </list>
+        /// </summary>
+        /// <exception cref="SecretAccessDeniedException">A server uses secrets and no person approved its definition.</exception>
         internal static JsonArray BuildMcpServers(IReadOnlyDictionary<string, McpServerConfiguration> servers,
-            JsonElement initialized, string directory)
+            JsonElement initialized, string directory, McpCredentialHost credentials)
         {
             var result = new JsonArray();
             foreach (var (name, server) in servers)
@@ -399,7 +418,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                     var environment = new Dictionary<string, string>(server.Env);
                     foreach (var (variable, key) in server.EnvSecrets)
                     {
-                        environment.Add(variable, McpService.ResolveSecret(key));
+                        environment.Add(variable, McpService.ResolveSecret(name, server, key));
                     }
                     if (environment.Keys.Contains(AcpStdioBridge.ConfigurationVariable, StringComparer.OrdinalIgnoreCase))
                     {
@@ -411,15 +430,16 @@ namespace SoftwareWorker.BYO.SDK.Services
                     {
                         throw new DirectoryNotFoundException($"MCP server '{name}' working directory does not exist.");
                     }
-                    environment.Add(AcpStdioBridge.ConfigurationVariable, JsonSerializer.Serialize(
-                        new AcpStdioBridge.Launch(server.Command!, server.Args.ToArray(), workingDirectory)));
+
+                    // The agent starts the relay with a ticket. What the ticket stands for, secrets included, stays here.
+                    var ticket = credentials.AddLaunch(new AcpStdioBridge.Launch(server.Command!, server.Args.ToArray(), workingDirectory, environment));
                     var invocation = AcpStdioBridge.GetInvocation();
                     result.Add(JsonSerializer.SerializeToNode(new
                     {
                         name,
                         command = invocation.Command,
                         args = invocation.Arguments,
-                        env = environment.Select(pair => new { name = pair.Key, value = pair.Value }).ToArray()
+                        env = new[] { new { name = AcpStdioBridge.ConfigurationVariable, value = JsonSerializer.Serialize(ticket) } }
                     }));
                 }
                 else
@@ -429,12 +449,22 @@ namespace SoftwareWorker.BYO.SDK.Services
                     {
                         throw new NotSupportedException($"The ACP agent does not support the {type} transport required by BYO MCP server '{name}'. No servers were omitted.");
                     }
+
+                    var headers = server.HeaderSecrets.ToDictionary(pair => pair.Key, pair => McpService.ResolveSecret(name, server, pair.Value));
+                    var url = server.Url;
+                    if (credentials.ProxyRemoteServers && headers.Count > 0)
+                    {
+                        var proxy = credentials.AddProxy(new Uri(server.Url!), headers);
+                        url = proxy.Endpoint.ToString();
+                        headers = new Dictionary<string, string> { [McpHeaderProxy.TokenHeader] = proxy.Token };
+                    }
+
                     result.Add(JsonSerializer.SerializeToNode(new
                     {
                         type,
                         name,
-                        url = server.Url,
-                        headers = server.HeaderSecrets.Select(pair => new { name = pair.Key, value = McpService.ResolveSecret(pair.Value) }).ToArray()
+                        url,
+                        headers = headers.Select(pair => new { name = pair.Key, value = pair.Value }).ToArray()
                     }));
                 }
             }

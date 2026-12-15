@@ -376,7 +376,7 @@ public sealed class TokenServiceTests : IDisposable
         var key = NewKey("secret");
         SecretsService.Update(key, "super-secret");
 
-        var result = TokenService.ResolveTokens($"Value={{{{{key}}}}}");
+        var result = TokenService.ResolveTokens(TestSecrets.Approved($"Value={{{{{key}}}}}"));
 
         Assert.Equal("Value=super-secret", result);
     }
@@ -389,7 +389,7 @@ public sealed class TokenServiceTests : IDisposable
         var secret = $"iris_{Guid.NewGuid():N}";
         SecretsService.Update(key, secret);
 
-        var result = TokenService.ResolveTokens($"Value={{{{{key}}}}}");
+        var result = TokenService.ResolveTokens(TestSecrets.Approved($"Value={{{{{key}}}}}"));
 
         Assert.Equal($"Value={secret}", result);
         Assert.DoesNotContain(secret, console.Output);
@@ -403,7 +403,7 @@ public sealed class TokenServiceTests : IDisposable
         var key = NewKey("pin");
         SecretsService.Update(key, "42");
 
-        var result = TokenService.ResolveTokens($"Pin={{{{{key}}}}}");
+        var result = TokenService.ResolveTokens(TestSecrets.Approved($"Pin={{{{{key}}}}}"));
 
         Assert.Equal("Pin=42", result);
         Assert.Contains($"resolved with {SecretRedactionService.Mask}", console.Output);
@@ -429,7 +429,7 @@ public sealed class TokenServiceTests : IDisposable
         var secret = $"iris_{Guid.NewGuid():N}";
         SecretsService.Update(key, secret);
 
-        var command = TokenService.ResolveTokens($"Read-Host '{{{{{key}}}}}'");
+        var command = TokenService.ResolveTokens(TestSecrets.Approved($"Read-Host '{{{{{key}}}}}'"));
 
         Assert.Equal($"Read-Host 'i********{secret[^1]}'", SecretRedactionService.Redact(command));
     }

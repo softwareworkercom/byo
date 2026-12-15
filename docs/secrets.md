@@ -2,8 +2,17 @@
 
 Manage encrypted sensitive values such as API keys and passwords.
 
+A secret can be used without being read. Commands, plugins, workflows and AI agents can have a secret filled in where it is needed, but only a person can see its value, and BYO puts a secret only into a command that a person approved. See [Who can read a secret](#who-can-read-a-secret).
+
 ## Table of Contents
 
+- [Who can read a secret](#who-can-read-a-secret)
+  - [What BYO checks](#what-byo-checks)
+  - [What an AI agent can and cannot do](#what-an-ai-agent-can-and-cannot-do)
+  - [After upgrading](#after-upgrading)
+- [Sealing secrets](#sealing-secrets)
+  - [Day to day](#day-to-day)
+  - [What sealing does not stop](#what-sealing-does-not-stop)
 - [secrets set](#secrets-set)
   - [Syntax](#syntax)
   - [Options](#options)
@@ -11,24 +20,126 @@ Manage encrypted sensitive values such as API keys and passwords.
   - [Behavior](#behavior)
 - [secrets list](#secrets-list)
   - [Syntax](#syntax-1)
-- [secrets delete](#secrets-delete)
-  - [Syntax](#syntax-2)
-- [secrets reencrypt](#secrets-reencrypt)
-  - [Syntax](#syntax-3)
-- [secrets export](#secrets-export)
-  - [Syntax](#syntax-4)
-  - [Options](#options-1)
-  - [Examples](#examples-1)
   - [Behavior](#behavior-1)
-- [secrets import](#secrets-import)
+- [secrets show](#secrets-show)
+  - [Syntax](#syntax-2)
+  - [Options](#options-1)
+  - [Behavior](#behavior-2)
+- [secrets delete](#secrets-delete)
+  - [Syntax](#syntax-3)
+- [secrets reencrypt](#secrets-reencrypt)
+  - [Syntax](#syntax-4)
+  - [Behavior](#behavior-3)
+- [secrets export](#secrets-export)
   - [Syntax](#syntax-5)
   - [Options](#options-2)
-  - [Behavior](#behavior-2)
+  - [Examples](#examples-1)
+  - [Behavior](#behavior-4)
+- [secrets import](#secrets-import)
+  - [Syntax](#syntax-6)
+  - [Options](#options-3)
+  - [Behavior](#behavior-5)
+- [secrets approve](#secrets-approve)
+  - [Syntax](#syntax-7)
+  - [Options](#options-4)
+  - [Examples](#examples-2)
+  - [Behavior](#behavior-6)
+- [secrets seal](#secrets-seal)
+  - [Syntax](#syntax-8)
+  - [Behavior](#behavior-7)
+- [secrets unlock](#secrets-unlock)
+  - [Syntax](#syntax-9)
+  - [Options](#options-5)
+  - [Behavior](#behavior-8)
+- [secrets lock](#secrets-lock)
+  - [Syntax](#syntax-10)
+- [secrets unseal](#secrets-unseal)
+  - [Syntax](#syntax-11)
+  - [Behavior](#behavior-9)
+- [secrets status](#secrets-status)
+  - [Syntax](#syntax-12)
 - [Sharing secrets with another computer](#sharing-secrets-with-another-computer)
   - [Steps](#steps)
   - [How the transfer file is protected](#how-the-transfer-file-is-protected)
   - [Limits](#limits)
   - [Transfer file format](#transfer-file-format)
+
+## Who can read a secret
+
+BYO treats three things differently, by what the secret's value is wanted for:
+
+| What is asked | Who may | How |
+|---------------|---------|-----|
+| **Use** a secret inside `byo`, for example a plugin command that signs a request | Anyone, an AI agent included | The value stays inside the `byo` process. If the command's output ever contains it, BYO masks it |
+| **Put** a secret into something outside `byo`: a shell command through a `{{Key}}` token, or an MCP server's environment or headers | Anyone, once a person approved that exact command or server | [`byo secrets approve`](#secrets-approve), or a prompt the first time you run it in a terminal |
+| **Show** or export a secret's value | Only a person | [`byo secrets show`](#secrets-show) and [`byo secrets export`](#secrets-export) ask for a confirmation in a terminal, or for the passphrase once secrets are [sealed](#sealing-secrets) |
+
+### What BYO checks
+
+- `byo secrets list` shows keys, never values. `byo secrets set` does not show the value it replaces.
+- A command, workflow step or setting that names a secret in a `{{Key}}` token gets the value only when its exact text is approved. Changing the text withdraws the approval, so nobody can turn an approved command into `echo {{Key}}`.
+- An MCP server that names secrets in `EnvSecrets` or `HeaderSecrets` gets them only when its definition is approved: the command or URL, arguments, environment and the secrets it names. See [MCP](mcp.md).
+- Approvals are in `~/byo/approvals.json`, each signed with the key that decrypts secrets, so writing to the file does not make one.
+- A secret that a command used is masked in everything BYO prints or logs afterwards, as `s********e`. A secret put into a command through a token is masked from four characters; a secret a plugin merely read is masked from twelve, because short values kept as secrets are often ordinary words.
+
+### What an AI agent can and cannot do
+
+BYO knows an AI agent started it when `BYO_AGENT_RUN` is set, which [`byo run agent`](agents.md) does for every agent it starts, or when the agent's own tool says so (Claude Code sets `CLAUDECODE`, Gemini CLI sets `GEMINI_CLI`).
+
+An agent can list the keys, run approved commands and workflows, call plugin commands that use secrets, and use the MCP servers it was given. An agent is refused, with a message that says why, when it tries to show or export a secret, approve the use of one, or seal, unlock or unseal secrets. An agent is never handed the credentials of its MCP servers; see [What reaches the agent](agents.md#mcp-tools).
+
+Those refusals are immediate, but an agent could clear the variable. What holds against an agent that tries is the approval, and above all [sealing](#sealing-secrets): until secrets are sealed, their key is in the operating system's credentials store, where any program that runs as you can read it without going through `byo` at all.
+
+### After upgrading
+
+Commands, workflows, settings and MCP servers that already use secrets were saved before approvals existed. Approve them once, in a terminal:
+
+```bash
+byo secrets approve
+```
+
+It lists each one with the secrets it uses and asks once for all of them. Until then, the first run in a terminal asks you to approve that one command, and a script, a scheduled run or an agent is refused with a message that names `byo secrets approve`.
+
+Two other things changed. `byo secrets list` no longer shows values: use `byo secrets show --key <key>`. And `byo secrets export` needs a person at a terminal, or the passphrase once secrets are sealed.
+
+## Sealing secrets
+
+Without sealing, the checks above are in `byo` itself, and the key that decrypts secrets is in the operating system's credentials store, which every program running as you can read. Sealing closes that:
+
+```bash
+byo secrets seal
+```
+
+- You choose a passphrase. The key moves out of the credentials store into `~/byo/seal.json`, encrypted under the passphrase (AES-256-GCM, with a key derived by PBKDF2-HMAC-SHA256 with 600,000 rounds).
+- Nothing can decrypt a secret until you unlock them with the passphrase. Unlocking starts BYO's secrets broker: a background `byo` process that holds the key in memory, as `ssh-agent` holds SSH keys, for 8 hours or until you sign out.
+- Other `byo` processes ask the broker to decrypt over a named pipe that only your user can open. Both ends check that the other is the `byo` executable itself, so a different program cannot ask the broker for secrets or pose as it.
+- Showing a secret, exporting, approving a new use of one, installing a plugin and unsealing ask for the passphrase each time. The broker cannot do any of them: it never returns the key and never signs an approval.
+
+The passphrase cannot be recovered. If you lose it, the secrets are lost, so keep it in a password manager. An agent must never be given it.
+
+### Day to day
+
+```bash
+byo secrets unlock      # once a day, in your own terminal; asks for the passphrase
+byo secrets status      # sealed or not, locked or unlocked, and until when
+byo secrets lock        # forget the key now
+```
+
+While secrets are unlocked, everything works as before: saved commands, workflows, plugins, scheduled runs and agents use secrets without anyone being asked. While they are locked, anything that needs a secret fails with `Secrets are sealed and locked`, and scheduled runs fail until you unlock again.
+
+A script sends the passphrase on standard input, as `secrets import` takes its code:
+
+```bash
+echo "$PASSPHRASE" | byo secrets unlock
+```
+
+### What sealing does not stop
+
+- **Using a secret.** An agent can still run an approved command or call a plugin or MCP server that uses a secret. That is the purpose; limit it by what you approve and which MCP servers an agent is given.
+- **Code running inside `byo`.** A plugin runs inside `byo` and can use every secret, which is why installing one asks for the passphrase once secrets are sealed. Plugin files are in `~/byo/plugins`, which programs running as you can write: sealing does not check them.
+- **Tampering with `byo` itself**, or attaching a debugger to it. A program that replaces the `byo` executable, or reads the broker's memory, defeats the broker. Release builds of `byo` ignore `DOTNET_STARTUP_HOOKS`, the usual way to load code into a .NET program.
+- **A local MCP server's environment.** A stdio server receives its secrets as environment variables, as MCP requires, and other programs running as you can read a process's environment.
+- **A development build.** When `byo` runs under the shared `dotnet` program (`dotnet byo.dll`), the broker cannot tell it from another .NET program. `byo secrets status` says so.
 
 ## secrets set
 
@@ -56,19 +167,48 @@ byo secrets set --key DatabasePassword --value MySuperSecretPassword123
 
 ### Behavior
 
-- Prompts before replacing an existing key
+- Prompts before replacing an existing key, without showing the value it replaces
 - Encrypts values at rest
 - Fails with an error when the operating system credentials store, which holds the encryption key, is unavailable. See [key management](export.md#secrets)
+- While secrets are [sealed](#sealing-secrets), they must be unlocked
 
 ## secrets list
 
-List secrets.
+List the keys of the stored secrets.
 
 ### Syntax
 
 ```bash
 byo secrets list
 ```
+
+### Behavior
+
+- Shows keys only. Nothing is decrypted, so anyone may run it, and it works while sealed secrets are locked
+- To see a value, use [`byo secrets show`](#secrets-show)
+
+## secrets show
+
+Show one secret's value. This is the only command that prints a secret, and it is for a person.
+
+### Syntax
+
+```bash
+byo secrets show --key <key>
+```
+
+### Options
+
+| Option | Required | Description |
+|--------|----------|-------------|
+| `--key` | Yes | Key of the secret to show |
+
+### Behavior
+
+- In a terminal, leave out `--key` to pick the secret from a list
+- Asks you to confirm in a terminal. A script is refused
+- While secrets are [sealed](#sealing-secrets), asks for the passphrase instead, every time, and works whether or not they are unlocked. A script sends the passphrase on standard input
+- Refuses when an AI agent started `byo`, whatever is typed
 
 ## secrets delete
 
@@ -89,6 +229,11 @@ Re-encrypt all stored secrets.
 ```bash
 byo secrets reencrypt
 ```
+
+### Behavior
+
+- Approvals were signed with the key that is replaced, so they stop being valid. Approve again with [`byo secrets approve`](#secrets-approve)
+- Refuses while secrets are [sealed](#sealing-secrets): unseal, re-encrypt, then seal again
 
 ## secrets export
 
@@ -117,7 +262,8 @@ byo secrets export --keys "Demo:ApiKey,Database:" --file transfer.byosecrets --e
 
 ### Behavior
 
-- In a terminal, leave out `--keys` to pick the secrets from a list. Scripts must pass it
+- Needs a person, as showing a secret does: whoever has the file and its code can read the secrets. It asks you to confirm in a terminal, or for the passphrase while secrets are [sealed](#sealing-secrets), and refuses an AI agent
+- In a terminal, leave out `--keys` to pick the secrets from a list
 - Lists the keys it exported, never their values, then shows the transfer code
 - The code is shown once and stored nowhere. If it is lost, export again
 - Replaces an existing file only after you confirm in a terminal. Scripts cannot replace one
@@ -154,9 +300,120 @@ byo secrets import --file <file>
 - Stores nothing when the code is wrong, the file was changed, or the file has expired
 - Does not delete the transfer file. Delete it once every computer that needs it has imported it
 
+## secrets approve
+
+Approve the saved commands, workflows, settings and MCP servers that use secrets. BYO puts a secret only into text a person approved; see [Who can read a secret](#who-can-read-a-secret).
+
+### Syntax
+
+```bash
+byo secrets approve [--command <name>] [--workflow <name>] [--bookmark <bookmark>] [--setting <key>] [--mcp <name>] [--text <text>]
+```
+
+### Options
+
+| Option | Required | Description |
+|--------|----------|-------------|
+| `--command` | No | Name of one saved command to approve |
+| `--workflow` | No | Name of one workflow to approve: its own commands and the saved commands it runs |
+| `--bookmark` | No | Bookmark of the command or workflow, when the name is used in several |
+| `--setting` | No | Key of one setting to approve |
+| `--mcp` | No | Name of one MCP server to approve |
+| `--text` | No | One exact text to approve, for a command a plugin builds itself |
+
+### Examples
+
+```bash
+byo secrets approve
+byo secrets approve --command "Call API" --bookmark Operations
+byo secrets approve --mcp github
+```
+
+### Behavior
+
+- With no option, finds everything that uses a secret and is not approved yet, shows each text with the secrets it can receive, and asks once for all of them
+- Asks you to confirm in a terminal, or for the passphrase while secrets are [sealed](#sealing-secrets). A script is refused unless secrets are sealed and it sends the passphrase on standard input. An AI agent is always refused
+- An approval is for the exact text. After you change a command, a workflow step, a setting or an MCP server, approve it again
+- Running an unapproved command in a terminal asks you to approve it on the spot, so `secrets approve` is needed only for what runs without you: scripts, schedules and agents
+
+## secrets seal
+
+Put the secrets' key behind a passphrase, out of reach of other programs and AI agents. See [Sealing secrets](#sealing-secrets).
+
+### Syntax
+
+```bash
+byo secrets seal
+```
+
+### Behavior
+
+- Asks twice for a new passphrase of at least 8 characters. A script sends it on standard input
+- Moves the key from the operating system's credentials store into `~/byo/seal.json`, encrypted under the passphrase, then unlocks secrets for 8 hours
+- Existing secrets and approvals keep working: the key is the same
+- The passphrase cannot be recovered. Without it the secrets are lost
+- Refuses an AI agent
+
+## secrets unlock
+
+Unlock sealed secrets with the passphrase, so commands, plugins and agents can use them.
+
+### Syntax
+
+```bash
+byo secrets unlock [--hours <hours>]
+```
+
+### Options
+
+| Option | Required | Description |
+|--------|----------|-------------|
+| `--hours` | No | Hours to stay unlocked. Default 8, at most 24 |
+
+### Behavior
+
+- Asks for the passphrase with a hidden prompt, up to three times. A script sends it on standard input
+- Starts BYO's secrets broker, a background `byo` process that holds the key until the time is up, `byo secrets lock` runs, or you sign out
+- Refuses an AI agent, even one that has the passphrase
+
+## secrets lock
+
+Lock sealed secrets now. The broker stops and forgets the key. Anyone may lock; only a person can unlock.
+
+### Syntax
+
+```bash
+byo secrets lock
+```
+
+## secrets unseal
+
+Remove the passphrase and put the key back in the operating system's credentials store.
+
+### Syntax
+
+```bash
+byo secrets unseal
+```
+
+### Behavior
+
+- Asks for the passphrase
+- Afterwards secrets work without unlocking, and any program running as you can read the key again
+
+## secrets status
+
+Show how secrets are protected: sealed or not, locked or unlocked and until when, and whether an AI agent started this `byo`. It shows no secret.
+
+### Syntax
+
+```bash
+byo secrets status
+```
+
 ## Sharing secrets with another computer
 
-Secrets are encrypted with a key that never leaves the computer's credentials store, so copying `secrets.json` to another computer does not work. Move them with a transfer file instead. The two computers can run different operating systems.
+Secrets are encrypted with a key that never leaves the computer, so copying `secrets.json` to another computer does not work. Move them with a transfer file instead. The two computers can run different operating systems.
 
 ### Steps
 

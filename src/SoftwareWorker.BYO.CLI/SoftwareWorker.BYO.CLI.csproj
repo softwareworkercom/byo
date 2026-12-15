@@ -25,6 +25,15 @@
 		<PackageTags>cli;automation;ai-agents;productivity;software-worker;developer;devex;devops</PackageTags>
 	</PropertyGroup>
 
+	<!--
+		Release builds ignore DOTNET_STARTUP_HOOKS. A startup hook is code that an environment variable loads into the
+		process before Main runs; inside byo it could ask the secrets broker for secrets as byo itself. Debug builds keep
+		the hooks, which development tools such as hot reload use.
+	-->
+	<PropertyGroup Condition="'$(Configuration)' != 'Debug'">
+		<StartupHookSupport>false</StartupHookSupport>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<InternalsVisibleTo Include="SoftwareWorker.BYO.Tests" />
 	</ItemGroup>

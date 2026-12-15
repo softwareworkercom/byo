@@ -24,7 +24,7 @@ namespace SoftwareWorker.BYO.SDK.Services
 
             if (setting.ValueKind == JsonValueKind.String)
             {
-                return TokenService.ResolveTokens(setting.GetString() ?? string.Empty);
+                return TokenService.ResolveTokensFor($"Setting '{key}'", setting.GetString() ?? string.Empty);
             }
 
             return ToSettingValue(setting);
@@ -72,7 +72,7 @@ namespace SoftwareWorker.BYO.SDK.Services
 
             if (setting.ValueKind == JsonValueKind.String)
             {
-                var value = TokenService.ResolveTokens(setting.GetString() ?? string.Empty);
+                var value = TokenService.ResolveTokensFor($"Setting '{key}'", setting.GetString() ?? string.Empty);
 
                 if (string.IsNullOrWhiteSpace(value))
                 {

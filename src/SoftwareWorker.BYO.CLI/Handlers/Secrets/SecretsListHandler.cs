@@ -4,15 +4,19 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
+    /// <summary>
+    /// <c>byo secrets list</c>: the keys of the stored secrets, never their values. Nothing is decrypted, so anyone,
+    /// an AI agent included, may run it, and it works while sealed secrets are locked.
+    /// </summary>
     [Command("secrets", "Encrypted secrets operations")]
-    [Command("list", "Read secrets", Level = 2)]
+    [Command("list", "List the keys of the stored secrets", Level = 2)]
     public class SecretsListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
         {
-            var secrets = SecretsService.GetList() ?? new Dictionary<string, string>();
+            var keys = SecretsService.GetKeys();
 
-            if (secrets.Count == 0)
+            if (keys.Count == 0)
             {
                 UserInterfaceService.ShowWarning("No secrets found. Use 'byo secrets set --key <key> --value <value>' to add one.");
                 return;
@@ -21,17 +25,14 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             var secretsTable = new Table();
             secretsTable.Title = new TableTitle("Secrets");
             secretsTable.AddColumn("Name");
-            secretsTable.AddColumn("Value");
 
-            foreach (var item in secrets.OrderBy(c => c.Key))
+            foreach (var key in keys.OrderBy(key => key))
             {
-                secretsTable.AddRow(
-                    Markup.Escape(item.Key),
-                    Markup.Escape(item.Value ?? string.Empty)
-                );
+                secretsTable.AddRow(Markup.Escape(key));
             }
 
             UserInterfaceService.ShowTable(secretsTable);
+            UserInterfaceService.ShowGrey("Values are not listed. A person can see one with 'byo secrets show --key <key>'.");
 
             await Task.CompletedTask;
         }

@@ -555,7 +555,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="message">The message to display</param>
         public static void ShowRed(string message)
         {
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(message)}[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(SecretRedactionService.Redact(message))}[/]");
         }
 
         /// <summary>
@@ -573,7 +573,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="message">The message to display</param>
         public static void ShowYellow(string message)
         {
-            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(message)}[/]");
+            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(SecretRedactionService.Redact(message))}[/]");
         }
 
         /// <summary>
@@ -591,7 +591,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="message">The message to display</param>
         public static void ShowBlue(string message)
         {
-            AnsiConsole.MarkupLine($"[blue]{Markup.Escape(message)}[/]");
+            AnsiConsole.MarkupLine($"[blue]{Markup.Escape(SecretRedactionService.Redact(message))}[/]");
         }
 
         /// <summary>
@@ -625,7 +625,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="message">The message to display</param>
         public static void ShowGreen(string message)
         {
-            AnsiConsole.MarkupLine($"[green]{Markup.Escape(message)}[/]");
+            AnsiConsole.MarkupLine($"[green]{Markup.Escape(SecretRedactionService.Redact(message))}[/]");
         }
 
         /// <summary>
@@ -643,7 +643,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="message">The message to display</param>
         public static void ShowCyan(string message)
         {
-            AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(message)}[/]");
+            AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(SecretRedactionService.Redact(message))}[/]");
         }
 
         /// <summary>
@@ -652,7 +652,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="message">The message to display</param>
         public static void ShowGrey(string message)
         {
-            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(message)}[/]");
+            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(SecretRedactionService.Redact(message))}[/]");
         }
 
         /// <summary>
@@ -662,7 +662,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="color">The color to use</param>
         public static void ShowColoredMessage(string message, string color)
         {
-            AnsiConsole.MarkupLine($"[{color}]{Markup.Escape(message)}[/]");
+            AnsiConsole.MarkupLine($"[{color}]{Markup.Escape(SecretRedactionService.Redact(message))}[/]");
         }
 
         /// <summary>
@@ -745,7 +745,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="message">Optional message to display</param>
         public static void WaitForEnter(string message = "Press Enter to continue...")
         {
-            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(message)}[/]");
+            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(SecretRedactionService.Redact(message))}[/]");
             Console.ReadLine();
         }
 
@@ -805,7 +805,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="markup">The Spectre.Console markup string to display</param>
         public static void ShowMarkup(string markup)
         {
-            AnsiConsole.MarkupLine(markup);
+            AnsiConsole.MarkupLine(SecretRedactionService.Redact(markup));
         }
 
         /// <summary>
@@ -849,7 +849,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <param name="text">The text to display</param>
         public static void WriteLine(string text)
         {
-            AnsiConsole.WriteLine(text);
+            AnsiConsole.WriteLine(SecretRedactionService.Redact(text));
         }
 
         /// <summary>
@@ -862,7 +862,18 @@ namespace SoftwareWorker.BYO.SDK.Services
         public static void WriteRaw(string text)
         {
             var writer = AnsiConsole.Profile.Out.Writer;
-            writer.WriteLine(text);
+            writer.WriteLine(SecretRedactionService.Redact(text));
+            writer.Flush();
+        }
+
+        /// <summary>
+        /// Writes a secret's value to standard output exactly as it is. Everything else this class writes has secret
+        /// values masked; this is for the one command whose purpose is to show one, after a person agreed to it.
+        /// </summary>
+        internal static void WriteSecret(string value)
+        {
+            var writer = AnsiConsole.Profile.Out.Writer;
+            writer.WriteLine(value);
             writer.Flush();
         }
 
@@ -1081,7 +1092,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                     var value = row[i]?.ToString();
                     value = SanitizeTableText(value);
                     var displayValue = value;
-                    cells[i] = Markup.Escape(displayValue);
+                    cells[i] = Markup.Escape(SecretRedactionService.Redact(displayValue));
                 }
                 table.AddRow(cells);
             }

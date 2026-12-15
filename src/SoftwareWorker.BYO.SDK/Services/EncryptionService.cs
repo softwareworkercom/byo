@@ -1,3 +1,4 @@
+using SoftwareWorker.BYO.SDK.Secrets;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -15,14 +16,20 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <summary>
         /// Encrypts a vault entry using RSA-OAEP with SHA-256.
         /// For larger data, uses hybrid encryption (AES-GCM + RSA).
+        /// Without <paramref name="newRSAKeyPair"/> it uses the key secrets are stored under: the one in the operating
+        /// system vault, or the sealed key through BYO's secrets broker.
         /// </summary>
         public static string EncryptVaultEntry(string vaultEntryValue, string? newRSAKeyPair = null)
         {
             if (string.IsNullOrEmpty(vaultEntryValue))
                 throw new ArgumentNullException(nameof(vaultEntryValue));
 
-            var rsaKeyPair = newRSAKeyPair ?? KeyManagementService.Get()
-                ?? throw new CryptographicException("RSA private key not found.");
+            if (newRSAKeyPair == null)
+            {
+                return SecretKeyring.Current.Encrypt(vaultEntryValue);
+            }
+
+            var rsaKeyPair = newRSAKeyPair;
 
             byte[] plaintext = Encoding.UTF8.GetBytes(vaultEntryValue);
 
@@ -98,14 +105,23 @@ namespace SoftwareWorker.BYO.SDK.Services
 
         /// <summary>
         /// Decrypts a vault entry. Automatically detects direct RSA or hybrid encryption.
+        /// It uses the key secrets are stored under: the one in the operating system vault, or the sealed key through
+        /// BYO's secrets broker, which answers only while a person has unlocked it.
         /// </summary>
+        /// <exception cref="SecretAccessDeniedException">Secrets are sealed and locked.</exception>
         public static string DecryptVaultEntry(string vaultEntryValue)
         {
             if (string.IsNullOrEmpty(vaultEntryValue))
                 throw new ArgumentNullException(nameof(vaultEntryValue));
 
-            var rsaKeyPair = KeyManagementService.Get()
-                ?? throw new CryptographicException("RSA private key not found.");
+            return SecretKeyring.Current.Decrypt(vaultEntryValue);
+        }
+
+        /// <summary>Decrypts a vault entry with the given key pair instead of the one secrets are stored under.</summary>
+        internal static string DecryptWithKey(string vaultEntryValue, string rsaKeyPair)
+        {
+            if (string.IsNullOrEmpty(vaultEntryValue))
+                throw new ArgumentNullException(nameof(vaultEntryValue));
 
             byte[] encryptedData = Convert.FromBase64String(vaultEntryValue);
 
@@ -205,6 +221,55 @@ namespace SoftwareWorker.BYO.SDK.Services
             }
 
             return new string(result);
+        }
+
+        /// <summary>The key pair in the PKCS#8 form BYO stores, whatever form it came in.</summary>
+        internal static string NormalizeKeyPair(string keyPair)
+        {
+            using var rsa = RSA.Create();
+            ImportPrivateKey(rsa, keyPair);
+            var privateKey = rsa.ExportPkcs8PrivateKey();
+            try
+            {
+                return $"{Pkcs8Prefix}{Convert.ToBase64String(privateKey)}";
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(privateKey);
+            }
+        }
+
+        /// <summary>The public half of a key pair, as Base64 SubjectPublicKeyInfo. It identifies the key without giving it away.</summary>
+        internal static string ExportPublicKey(string keyPair)
+        {
+            using var rsa = RSA.Create();
+            ImportPrivateKey(rsa, keyPair);
+            return Convert.ToBase64String(rsa.ExportSubjectPublicKeyInfo());
+        }
+
+        /// <summary>
+        /// Bytes only the holder of the private key can compute, the same for every form the key pair is stored in.
+        /// Keys for other uses, such as signing approvals, are derived from them.
+        /// </summary>
+        internal static byte[] ExportKeyMaterial(string keyPair)
+        {
+            using var rsa = RSA.Create();
+            ImportPrivateKey(rsa, keyPair);
+            var parameters = rsa.ExportParameters(includePrivateParameters: true);
+            try
+            {
+                return SHA256.HashData([.. parameters.Modulus!, .. parameters.D!]);
+            }
+            finally
+            {
+                foreach (var part in new[] { parameters.D, parameters.P, parameters.Q, parameters.DP, parameters.DQ, parameters.InverseQ })
+                {
+                    if (part != null)
+                    {
+                        CryptographicOperations.ZeroMemory(part);
+                    }
+                }
+            }
         }
 
         private static void ImportPrivateKey(RSA rsa, string privateKey)

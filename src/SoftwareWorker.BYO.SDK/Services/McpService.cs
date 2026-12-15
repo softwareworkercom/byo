@@ -103,7 +103,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                 var environment = new Dictionary<string, string?>(server.Env);
                 foreach (var (variable, key) in server.EnvSecrets)
                 {
-                    environment.Add(variable, ResolveSecret(key));
+                    environment.Add(variable, ResolveSecret(name, server, key));
                 }
 
                 transport = new StdioClientTransport(new StdioClientTransportOptions
@@ -122,7 +122,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                     Name = name,
                     Endpoint = new Uri(server.Url!),
                     TransportMode = server.Type == McpTransportType.Sse ? HttpTransportMode.Sse : HttpTransportMode.StreamableHttp,
-                    AdditionalHeaders = server.HeaderSecrets.ToDictionary(pair => pair.Key, pair => ResolveSecret(pair.Value))
+                    AdditionalHeaders = server.HeaderSecrets.ToDictionary(pair => pair.Key, pair => ResolveSecret(name, server, pair.Value))
                 };
                 transport = new HttpClientTransport(options, httpClient ?? SharedHttpClient, ownsHttpClient: false);
             }
@@ -130,16 +130,56 @@ namespace SoftwareWorker.BYO.SDK.Services
             return await McpClient.CreateAsync(transport, cancellationToken: cancellationToken);
         }
 
-        internal static string ResolveSecret(string key)
+        /// <summary>
+        /// Reads a secret that a server's <c>EnvSecrets</c> or <c>HeaderSecrets</c> name. The server receives the value,
+        /// so a person must have approved the server's definition: otherwise anything that can edit mcp.json could
+        /// point a secret at a command or URL of its own.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The secret is missing or empty.</exception>
+        /// <exception cref="SecretAccessDeniedException">No person approved the definition, or secrets are sealed and locked.</exception>
+        internal static string ResolveSecret(string name, McpServerConfiguration server, string key)
         {
-            var value = SecretsService.Get(key);
+            var secrets = server.EnvSecrets.Values.Concat(server.HeaderSecrets.Values).Distinct(StringComparer.Ordinal).ToArray();
+            var value = SecretsService.GetForInjection(key, DescribeForApproval(server), $"MCP server '{name}'", secrets);
             if (string.IsNullOrWhiteSpace(value))
             {
+                if (value == null)
+                {
+                    UserInterfaceService.ShowError($"Error: Key '{key}' was not found in Secrets.");
+                }
+
                 throw new InvalidOperationException($"MCP authentication secret '{key}' is missing or empty.");
             }
 
             return value;
         }
+
+        /// <summary>
+        /// A server's definition as the text a person approves: everything that decides where its secrets go, in a
+        /// fixed order, and not its name. Any change to it needs a new approval.
+        /// </summary>
+        internal static string DescribeForApproval(McpServerConfiguration server)
+        {
+            static SortedDictionary<string, string> Sorted(Dictionary<string, string> values) => new(values, StringComparer.Ordinal);
+
+            return "MCP server " + JsonSerializer.Serialize(new
+            {
+                type = server.Type.ToString().ToLowerInvariant(),
+                command = server.Command,
+                args = server.Args,
+                workingDirectory = server.WorkingDirectory,
+                url = server.Url,
+                env = Sorted(server.Env),
+                envSecrets = Sorted(server.EnvSecrets),
+                headerSecrets = Sorted(server.HeaderSecrets)
+            }, ApprovalJsonOptions);
+        }
+
+        private static readonly JsonSerializerOptions ApprovalJsonOptions = new()
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
 
         private static void Save(Dictionary<string, McpServerConfiguration> servers)
         {

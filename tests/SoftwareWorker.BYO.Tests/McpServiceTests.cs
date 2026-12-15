@@ -142,6 +142,7 @@ public sealed class McpServiceTests : IDisposable
         var remote = RemoteServer();
         remote.HeaderSecrets["Authorization"] = "Mcp:Auth";
         McpService.Update("remote", remote);
+        TestSecrets.Approve(remote);
 
         await using (var client = await McpService.ConnectAsync("REMOTE", httpClient, timeout.Token))
         {
@@ -172,6 +173,7 @@ public sealed class McpServiceTests : IDisposable
         var remote = RemoteServer();
         remote.HeaderSecrets["Authorization"] = "Mcp:Auth";
         McpService.Update("remote", remote);
+        TestSecrets.Approve(remote);
         SettingsService.Update("Mcp:Auth", "must-not-be-used");
 
         var missing = await Assert.ThrowsAsync<InvalidOperationException>(() => McpService.ConnectAsync("remote", httpClient));
@@ -276,6 +278,7 @@ public sealed class McpServiceTests : IDisposable
             Env = new() { ["BYO_MCP_TEST_SETTING"] = "non-sensitive" },
             EnvSecrets = new() { ["BYO_MCP_TEST_SECRET"] = "Mcp:Stdio" }
         });
+        TestSecrets.ApproveMcpServers();
 
         await using (var client = await McpService.ConnectAsync("stdio", timeout.Token))
         {

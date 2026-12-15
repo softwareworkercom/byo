@@ -1,3 +1,4 @@
+using SoftwareWorker.BYO.SDK.Secrets;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.SDK.Vault;
 
@@ -19,6 +20,8 @@ internal sealed class TemporaryStorageScope : IDisposable
     private readonly string _originalAgentsFilePath = AgentService.AgentsFilePath;
     private readonly string _originalAgentsDirectoryPath = AgentService.AgentsDirectoryPath;
     private readonly string _originalSecretKeyName = KeyManagementService.SecretKeyName;
+    private readonly string _originalSealFilePath = SecretSeal.FilePath;
+    private readonly string _originalApprovalsFilePath = SecretApprovals.FilePath;
     private readonly bool _ownsEncryptionKey;
 
     public TemporaryStorageScope(bool isolateEncryptionKey = false)
@@ -41,6 +44,8 @@ internal sealed class TemporaryStorageScope : IDisposable
         McpService.McpFilePath = Path.Combine(Root, "mcp.json");
         AgentService.AgentsFilePath = Path.Combine(Root, "agents.json");
         AgentService.AgentsDirectoryPath = Path.Combine(Root, "agents");
+        SecretSeal.FilePath = Path.Combine(Root, "seal.json");
+        SecretApprovals.FilePath = Path.Combine(Root, "approvals.json");
         AgentService.SetProviders([]);
 
         if (isolateEncryptionKey)
@@ -89,6 +94,8 @@ internal sealed class TemporaryStorageScope : IDisposable
         AgentService.AgentsDirectoryPath = _originalAgentsDirectoryPath;
         AgentService.SetProviders([]);
         KeyManagementService.SecretKeyName = _originalSecretKeyName;
+        SecretSeal.FilePath = _originalSealFilePath;
+        SecretApprovals.FilePath = _originalApprovalsFilePath;
 
         try
         {

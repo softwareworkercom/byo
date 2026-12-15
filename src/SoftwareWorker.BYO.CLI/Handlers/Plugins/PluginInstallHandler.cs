@@ -1,5 +1,6 @@
 using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
 using SoftwareWorker.BYO.SDK;
+using SoftwareWorker.BYO.SDK.Secrets;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.CLI.Service;
 
@@ -23,6 +24,10 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
             }
 
             var packageId = Package.Trim();
+
+            // A plugin runs inside byo, so it can use every secret. Once secrets are sealed, installing one is for a
+            // person to decide, like approving a command that uses them.
+            SecretAccessPolicy.RequirePerson($"install the plugin '{packageId}', which will be able to use your secrets");
             UserInterfaceService.ShowGrey($"Installing {packageId}...");
 
             var result = await PluginInstallationService.InstallPluginAsync(packageId, Version);

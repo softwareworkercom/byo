@@ -2,7 +2,15 @@
 
 Use `byo agents mcp add` to save a server for SDK consumers to connect to with `McpService.ConnectAsync`. Definitions are stored in `~/byo/mcp.json` alongside the other BYO files. Adding a server does not start a process, connect to the endpoint, or read authentication secrets.
 
-[AI agents](agents.md) use these definitions by name: an agent receives only the servers it is composed from when you run it with `byo run agent`. Secret references are resolved for the run, and unsupported agent transport capabilities fail explicitly rather than omitting servers.
+[AI agents](agents.md) use these definitions by name: an agent receives only the servers it is composed from when you run it with `byo run agent`. Secret references are resolved for the run, and unsupported agent transport capabilities fail explicitly rather than omitting servers. An agent is given a way to reach each server, never its credentials; see [What reaches the agent](agents.md#mcp-tools).
+
+A server that names secrets receives them only after a person approved its definition:
+
+```bash
+byo secrets approve --mcp example
+```
+
+The approval covers the command or URL, the arguments, the working directory, the environment and the secrets the definition names, so any change to them needs a new approval. Without this, anything that can edit `mcp.json` could point a secret at a command or address of its own. Using an unapproved server in a terminal asks you to approve it on the spot; a script or an agent is refused. See [Who can read a secret](secrets.md#who-can-read-a-secret).
 
 ## HTTP server
 
@@ -70,7 +78,7 @@ var result = await client.CallToolAsync("search", new Dictionary<string, object?
 }, cancellationToken: cancellation.Token);
 ```
 
-`GetList`, `GetByName`, `Update` (upsert), and `Delete` manage server definitions. Names are case-insensitive. Configuration reads never decrypt credentials; connecting resolves the exact Secrets keys without token replacement, prompts, or logging their values. Missing/empty secrets, invalid configuration, connection failures, and cancellation propagate as exceptions for the handler to report. Dispose the returned client with `await using` to close the connection and stop a stdio child process.
+`GetList`, `GetByName`, `Update` (upsert), and `Delete` manage server definitions. Names are case-insensitive. Configuration reads never decrypt credentials; connecting resolves the exact Secrets keys without token replacement or logging their values, and only for a definition a person approved (`byo secrets approve --mcp <name>`). Missing/empty secrets, an unapproved definition (`SecretAccessDeniedException`), invalid configuration, connection failures, and cancellation propagate as exceptions for the handler to report. Dispose the returned client with `await using` to close the connection and stop a stdio child process.
 
 Supported transports are `http` (Streamable HTTP), `sse` (legacy HTTP+SSE), and `stdio`. HTTP requires HTTPS, except for loopback servers. `HeaderSecrets` maps header names to Secrets keys containing complete values (including the authentication scheme when needed). For stdio, set `Command`, optional `Args` and `WorkingDirectory`, non-sensitive `Env`, and `EnvSecrets` mapping environment variable names to Secrets keys. Secret environment variables are passed to the child process, not installed in the parent environment. The child also inherits the current process environment. Only configure trusted commands and endpoints.
 

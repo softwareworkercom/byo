@@ -290,6 +290,7 @@ public sealed class LocalAgentTests : IDisposable
         {
             Type = McpTransportType.Http, Url = $"{mcp.BaseUrl}/mcp", HeaderSecrets = new() { ["Authorization"] = "Tickets:Authorization" }
         });
+        TestSecrets.ApproveMcpServers();
         AgentService.Install(new Agent { Name = "triager", Description = "Triages tickets.", McpServers = ["ticket desk"] });
         var agent = AgentService.Compose("triager");
         var output = new StringBuilder();

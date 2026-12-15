@@ -118,6 +118,7 @@ The same command installs from a private feed or a local folder once that source
 - Copies plugin binaries into local BYO plugin storage
 - Downloads the plugin's NuGet dependencies from the same sources and places them next to it
 - Shows the source the plugin came from and the detected handlers, and suggests running `byo --help`
+- A plugin runs inside `byo`, so it can use every secret. While secrets are [sealed](secrets.md#sealing-secrets), installing one asks for the passphrase, and an AI agent cannot install one
 
 ## plugins uninstall
 

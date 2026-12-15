@@ -262,7 +262,7 @@ These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the bu
 | --- | --- |
 | `UserInterfaceService` | Output and prompts — `ShowGreen`, `ShowWarning`, `ShowError`, `Confirm`, `Ask<T>`, `SelectSingleItem`, `IsInteractive` to branch on session type, and `WriteRaw` / `WriteJson` for [machine-readable output](#machine-readable-output) |
 | `SettingsService` | Reading and writing non-sensitive key/value settings |
-| `SecretsService` | Reading and writing encrypted secrets |
+| `SecretsService` | Reading and writing encrypted secrets. `Get` and `GetList` give a value for use inside your handler, for example to sign a request; do not print it. BYO masks it in your handler's output, and `byo secrets show` is how a person sees one — see [Who can read a secret](secrets.md#who-can-read-a-secret). `GetKeys` lists keys without decrypting. A read throws `SecretAccessDeniedException` while sealed secrets are locked; let it propagate, and BYO reports it |
 | `TokenService` | Resolving `{{Token}}` values from settings, secrets, built-ins, files, and object payloads — see [Token Replacement](token-replacement.md) |
 | `CommandService` / `WorkflowService` | Reading and running the user's saved commands and workflows |
 | `RestService` | Declarative HTTP clients defined as interfaces with attributes |

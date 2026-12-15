@@ -179,7 +179,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                     return;
                 }
 
-                var resolvedSavedExecutable = TokenService.ResolveTokens(command.Executable);
+                var resolvedSavedExecutable = TokenService.ResolveTokensFor($"Command '{command.Name}'", command.Executable);
 
                 TerminalService.Run(
                     resolvedSavedExecutable,
@@ -197,7 +197,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                 return;
             }
 
-            var resolvedExecutable = TokenService.ResolveTokens(step.CommandExecutable);
+            var resolvedExecutable = TokenService.ResolveTokensFor("A workflow step's command", step.CommandExecutable);
 
             TerminalService.Run(
                 resolvedExecutable,

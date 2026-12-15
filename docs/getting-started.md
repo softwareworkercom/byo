@@ -85,7 +85,7 @@ byo commands list
 byo workflows list
 ```
 
-The secret is not shown by `byo settings list`. It is stored encrypted by the `InputAsSecret` step and resolved when the commands run. To inspect it directly, use [`byo secrets list`](secrets.md).
+The secret is not shown by `byo settings list`. It is stored encrypted by the `InputAsSecret` step and resolved when the commands run. [`byo secrets list`](secrets.md) shows that it exists, and `byo secrets show --key Demo:DataGovApiKey` shows its value to you. The first time a command that uses the secret runs, BYO shows the command and asks you to approve it: a secret goes only into commands you approved.
 
 ## 5) Run the workflow
 

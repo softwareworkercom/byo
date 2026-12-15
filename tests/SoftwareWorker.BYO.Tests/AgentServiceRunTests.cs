@@ -1,5 +1,6 @@
 using SoftwareWorker.BYO.SDK.Acp;
 using SoftwareWorker.BYO.SDK.Model;
+using SoftwareWorker.BYO.SDK.Secrets;
 using SoftwareWorker.BYO.SDK.Services;
 using SoftwareWorker.BYO.Tests.Support;
 using System.Text.Json;
@@ -125,7 +126,7 @@ public sealed class AgentServiceRunTests : IDisposable
     }
 
     [Fact]
-    public void McpServers_ShouldResolveSecretsAndPreserveTransportsArgumentsAndWorkingDirectories()
+    public async Task McpServers_ShouldGiveTheAgentReferencesInsteadOfCredentials()
     {
         using var console = new ConsoleScope();
         const string secret = "private-agent-test-credential";
@@ -137,32 +138,272 @@ public sealed class AgentServiceRunTests : IDisposable
         });
         McpService.Update("remote", new McpServerConfiguration
         {
-            Type = McpTransportType.Http, Url = "https://example.com/mcp",
+            Type = McpTransportType.Http, Url = "https://example.com/mcp?tenant=one",
             HeaderSecrets = new() { ["Authorization"] = "Agent:Token" }
         });
         McpService.Update("legacy", new McpServerConfiguration { Type = McpTransportType.Sse, Url = "https://example.com/sse" });
+        TestSecrets.ApproveMcpServers();
         var initialized = JsonSerializer.SerializeToElement(new { agentCapabilities = new { mcpCapabilities = new { http = true, sse = true } } });
+        var credentials = new McpCredentialHost(proxyRemoteServers: true);
 
-        var servers = AgentService.BuildMcpServers(McpService.GetList(), initialized, _storage.Root);
+        var servers = AgentService.BuildMcpServers(McpService.GetList(), initialized, _storage.Root, credentials);
 
+        // Nothing the agent is told holds the credential.
+        Assert.DoesNotContain(secret, servers.ToJsonString());
         var local = servers[0]!;
         Assert.Equal("local", local["name"]!.GetValue<string>());
         Assert.True(Path.IsPathFullyQualified(local["command"]!.GetValue<string>()));
         Assert.Contains(AcpStdioBridge.Argument, local["args"]!.AsArray().Select(arg => arg!.GetValue<string>()));
         var environment = local["env"]!.AsArray().ToDictionary(item => item!["name"]!.GetValue<string>(), item => item!["value"]!.GetValue<string>());
-        Assert.Equal(secret, environment["TOKEN"]);
-        Assert.Equal("warning", environment["LEVEL"]);
-        var launch = JsonSerializer.Deserialize<AcpStdioBridge.Launch>(environment[AcpStdioBridge.ConfigurationVariable])!;
+        Assert.Equal([AcpStdioBridge.ConfigurationVariable], environment.Keys);
+
+        // The relay redeems its ticket for what to start, and that is where the credential is.
+        var ticket = JsonSerializer.Deserialize<AcpStdioBridge.Ticket>(environment[AcpStdioBridge.ConfigurationVariable])!;
+        var launch = await AcpStdioBridge.RedeemAsync(ticket);
         Assert.Equal("test-server", launch.Command);
         Assert.Equal(["--stdio", "argument with spaces"], launch.Arguments);
         Assert.Equal(_storage.Root, launch.WorkingDirectory);
-        Assert.DoesNotContain(secret, environment[AcpStdioBridge.ConfigurationVariable]);
+        Assert.Equal(secret, launch.Environment["TOKEN"]);
+        Assert.Equal("warning", launch.Environment["LEVEL"]);
+
+        // A remote server with secret headers is reached through a loopback proxy and a token made for the run.
         Assert.Equal("http", servers[1]!["type"]!.GetValue<string>());
-        Assert.Equal(secret, servers[1]!["headers"]![0]!["value"]!.GetValue<string>());
+        var proxied = new Uri(servers[1]!["url"]!.GetValue<string>());
+        Assert.Equal(("127.0.0.1", "/mcp?tenant=one"), (proxied.Host, proxied.PathAndQuery));
+        var header = Assert.Single(servers[1]!["headers"]!.AsArray());
+        Assert.Equal(McpHeaderProxy.TokenHeader, header!["name"]!.GetValue<string>());
         Assert.Equal("sse", servers[2]!["type"]!.GetValue<string>());
+        Assert.Equal("https://example.com/sse", servers[2]!["url"]!.GetValue<string>());
         Assert.DoesNotContain(secret, File.ReadAllText(McpService.McpFilePath));
         Assert.DoesNotContain(secret, File.ReadAllText(_storage.SecretsFilePath));
         Assert.DoesNotContain(secret, console.Output + console.SystemOutput);
+
+        // A grant that was never given is refused, and so is every grant once the run has ended.
+        Assert.Contains("not part of a running agent",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => AcpStdioBridge.RedeemAsync(ticket with { Grant = "never-given" }))).Message);
+        await credentials.DisposeAsync();
+        var patience = AcpStdioBridge.ConnectTimeoutMilliseconds;
+        AcpStdioBridge.ConnectTimeoutMilliseconds = 300;
+        try
+        {
+            Assert.Contains("has ended", (await Assert.ThrowsAsync<InvalidOperationException>(() => AcpStdioBridge.RedeemAsync(ticket))).Message);
+        }
+        finally
+        {
+            AcpStdioBridge.ConnectTimeoutMilliseconds = patience;
+        }
+    }
+
+    [Fact]
+    public async Task McpServers_ShouldAnswerAGrantOnlyForByoItself()
+    {
+        SecretsService.Update("Agent:Token", "private-agent-test-credential");
+        var server = new McpServerConfiguration { Command = "test-server", EnvSecrets = new() { ["TOKEN"] = "Agent:Token" } };
+        TestSecrets.Approve(server);
+        await using var credentials = new McpCredentialHost(proxyRemoteServers: true);
+        var servers = AgentService.BuildMcpServers(new Dictionary<string, McpServerConfiguration> { ["local"] = server },
+            JsonSerializer.SerializeToElement(new { }), _storage.Root, credentials);
+        var ticket = JsonSerializer.Deserialize<AcpStdioBridge.Ticket>(servers[0]!["env"]![0]!["value"]!.GetValue<string>())!;
+
+        // A program that connects and leaves, with or without part of a message, must not stop the next relay.
+        for (var attempt = 0; attempt < 6; attempt++)
+        {
+            using var dropped = new System.IO.Pipes.NamedPipeClientStream(".", ticket.Pipe, System.IO.Pipes.PipeDirection.InOut);
+            dropped.Connect(5000);
+            if (attempt % 2 == 1)
+            {
+                dropped.Write("{\"grant\":"u8);
+                dropped.Flush();
+            }
+        }
+
+        Assert.Equal("test-server", (await AcpStdioBridge.RedeemAsync(ticket)).Command);
+
+        var check = PipePeer.Override;
+        PipePeer.Override = _ => "process 1 runs 'another-program', not 'byo'";
+        try
+        {
+            var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => AcpStdioBridge.RedeemAsync(ticket));
+            Assert.Contains("Only BYO's own relay", refusal.Message);
+            Assert.DoesNotContain("private-agent-test-credential", refusal.Message);
+        }
+        finally
+        {
+            PipePeer.Override = check;
+        }
+    }
+
+    [Fact]
+    public async Task McpServers_ShouldGiveHeadersOnlyToByosOwnAgentWhichRunsInThisProcess()
+    {
+        const string secret = "private-agent-test-credential";
+        SecretsService.Update("Agent:Token", secret);
+        var server = new McpServerConfiguration { Type = McpTransportType.Http, Url = "https://example.com/mcp", HeaderSecrets = new() { ["Authorization"] = "Agent:Token" } };
+        TestSecrets.Approve(server);
+        var initialized = JsonSerializer.SerializeToElement(new { agentCapabilities = new { mcpCapabilities = new { http = true } } });
+        await using var credentials = new McpCredentialHost(proxyRemoteServers: false);
+
+        var servers = AgentService.BuildMcpServers(new Dictionary<string, McpServerConfiguration> { ["remote"] = server }, initialized, _storage.Root, credentials);
+
+        Assert.Equal("https://example.com/mcp", servers[0]!["url"]!.GetValue<string>());
+        Assert.Equal(secret, servers[0]!["headers"]![0]!["value"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void McpServers_ShouldNeedAPersonsApprovalOfADefinitionThatUsesSecrets()
+    {
+        using var console = new ConsoleScope();
+        SecretsService.Update("Agent:Token", "private-agent-test-credential");
+        var server = new McpServerConfiguration { Command = "test-server", EnvSecrets = new() { ["TOKEN"] = "Agent:Token" } };
+        var servers = new Dictionary<string, McpServerConfiguration> { ["local"] = server };
+        var initialized = JsonSerializer.SerializeToElement(new { });
+        var credentials = new McpCredentialHost(proxyRemoteServers: true);
+
+        var refusal = Assert.Throws<SecretAccessDeniedException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root, credentials));
+        Assert.Contains("MCP server 'local' uses the secret 'Agent:Token'", refusal.Message);
+        Assert.Contains("byo secrets approve", refusal.Message);
+
+        TestSecrets.Approve(server);
+        Assert.Single(AgentService.BuildMcpServers(servers, initialized, _storage.Root, credentials));
+
+        // The approval was for that definition. Pointing the secret at another command needs a new one.
+        server.Command = "another-program";
+        Assert.Throws<SecretAccessDeniedException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root, credentials));
+    }
+
+    [Fact]
+    public async Task HeaderProxy_ShouldAddTheSecretHeadersForRequestsThatCarryTheRunsToken()
+    {
+        using var upstream = new LocalHttpServer(_ => LocalHttpResponse.Json("""{"answer":"from the server"}"""));
+        await using var proxy = McpHeaderProxy.Start(new Uri($"{upstream.BaseUrl}/mcp?tenant=one"),
+            new Dictionary<string, string> { ["Authorization"] = "Bearer the-servers-credential" });
+        using var client = new HttpClient();
+
+        // Without the run's token the proxy does not reach the server at all.
+        using var stranger = await client.PostAsync(proxy.Endpoint, new StringContent("{}"));
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, stranger.StatusCode);
+        Assert.Empty(upstream.Requests);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, proxy.Endpoint)
+        {
+            Content = new StringContent("""{"method":"tools/list"}""", System.Text.Encoding.UTF8, "application/json")
+        };
+        request.Headers.Add(McpHeaderProxy.TokenHeader, proxy.Token);
+        // A header BYO supplies is never the agent's to set.
+        request.Headers.TryAddWithoutValidation("Authorization", "Bearer the-agents-own");
+        using var answer = await client.SendAsync(request);
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, answer.StatusCode);
+        Assert.Equal("""{"answer":"from the server"}""", await answer.Content.ReadAsStringAsync());
+        var seen = Assert.Single(upstream.Requests);
+        Assert.Equal(("POST", "/mcp?tenant=one"), (seen.Method, seen.PathAndQuery));
+        Assert.Equal("Bearer the-servers-credential", seen.Authorization);
+        Assert.Equal("""{"method":"tools/list"}""", seen.Body);
+        Assert.StartsWith("application/json", seen.ContentType);
+    }
+
+    [Fact]
+    public async Task HeaderProxy_ShouldCarryAnMcpSessionForAClientThatHoldsOnlyTheRunsToken()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var upstream = new LocalHttpServer(request =>
+        {
+            if (request.Method != "POST")
+            {
+                return new LocalHttpResponse(405, string.Empty);
+            }
+
+            using var message = JsonDocument.Parse(request.Body);
+            if (!message.RootElement.TryGetProperty("id", out var id))
+            {
+                return new LocalHttpResponse(202, string.Empty);
+            }
+
+            var method = message.RootElement.GetProperty("method").GetString();
+            if (method is not ("initialize" or "tools/list"))
+            {
+                return LocalHttpResponse.Json(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = id.Clone(), error = new { code = -32601, message = "Method not found" } }));
+            }
+
+            object result = method == "initialize"
+                ? new
+                {
+                    protocolVersion = message.RootElement.GetProperty("params").GetProperty("protocolVersion").GetString(),
+                    capabilities = new { tools = new { } },
+                    serverInfo = new { name = "tickets", version = "1.0" }
+                }
+                : new { tools = new[] { new { name = "create", description = "Creates a ticket.", inputSchema = new { type = "object" } } } };
+            return LocalHttpResponse.Json(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = id.Clone(), result }));
+        });
+        await using var proxy = McpHeaderProxy.Start(new Uri($"{upstream.BaseUrl}/mcp"),
+            new Dictionary<string, string> { ["Authorization"] = "Bearer the-servers-credential" });
+
+        // What an agent does with what it is given: the proxy's address and the run's token.
+        await using (var client = await ModelContextProtocol.Client.McpClient.CreateAsync(
+            new ModelContextProtocol.Client.HttpClientTransport(new ModelContextProtocol.Client.HttpClientTransportOptions
+            {
+                Endpoint = proxy.Endpoint,
+                TransportMode = ModelContextProtocol.Client.HttpTransportMode.StreamableHttp,
+                AdditionalHeaders = new Dictionary<string, string> { [McpHeaderProxy.TokenHeader] = proxy.Token }
+            }), cancellationToken: timeout.Token))
+        {
+            var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
+            Assert.Equal("create", Assert.Single(tools).Name);
+        }
+
+        var posts = upstream.Requests.Where(request => request.Method == "POST").ToList();
+        Assert.Contains(posts, request => request.Body.Contains("\"tools/list\""));
+        Assert.All(posts, request => Assert.Equal("Bearer the-servers-credential", request.Authorization));
+    }
+
+    [Fact]
+    public async Task HeaderProxy_ShouldPassAnEventStreamOnAsItIsProduced()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var port = GetFreePort();
+        using var upstream = new System.Net.HttpListener();
+        upstream.Prefixes.Add($"http://localhost:{port}/");
+        upstream.Start();
+        var secondEvent = new TaskCompletionSource();
+        string? authorization = null;
+        var serving = Task.Run(async () =>
+        {
+            var context = await upstream.GetContextAsync();
+            authorization = context.Request.Headers["Authorization"];
+            context.Response.ContentType = "text/event-stream";
+            context.Response.SendChunked = true;
+            await context.Response.OutputStream.WriteAsync("data: one\n\n"u8.ToArray());
+            await context.Response.OutputStream.FlushAsync();
+            await secondEvent.Task;
+            await context.Response.OutputStream.WriteAsync("data: two\n\n"u8.ToArray());
+            context.Response.Close();
+        });
+        await using var proxy = McpHeaderProxy.Start(new Uri($"http://localhost:{port}/sse"),
+            new Dictionary<string, string> { ["Authorization"] = "Bearer the-servers-credential" });
+        using var client = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, proxy.Endpoint);
+        request.Headers.Add(McpHeaderProxy.TokenHeader, proxy.Token);
+
+        using var answer = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using var reader = new StreamReader(await answer.Content.ReadAsStreamAsync(timeout.Token));
+
+        // The first event arrives while the server still holds the stream open, before it sends the second.
+        Assert.Equal("text/event-stream", answer.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("data: one", await reader.ReadLineAsync(timeout.Token));
+        secondEvent.SetResult();
+        Assert.Equal(string.Empty, await reader.ReadLineAsync(timeout.Token));
+        Assert.Equal("data: two", await reader.ReadLineAsync(timeout.Token));
+        await serving.WaitAsync(timeout.Token);
+        Assert.Equal("Bearer the-servers-credential", authorization);
+    }
+
+    private static int GetFreePort()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
     }
 
     [Theory]
@@ -176,22 +417,24 @@ public sealed class AgentServiceRunTests : IDisposable
             ["remote"] = new() { Type = type, Url = "https://example.com/mcp" }
         };
         Assert.Contains("No servers were omitted", Assert.Throws<NotSupportedException>(() =>
-            AgentService.BuildMcpServers(servers, initialized, _storage.Root)).Message);
+            AgentService.BuildMcpServers(servers, initialized, _storage.Root, new McpCredentialHost(proxyRemoteServers: true))).Message);
     }
 
     [Fact]
     public void McpServers_ShouldRejectMissingSecretsMissingDirectoriesAndReservedEnvironmentVariables()
     {
+        using var console = new ConsoleScope();
         var initialized = JsonSerializer.SerializeToElement(new { });
         var server = new McpServerConfiguration { Command = "server", EnvSecrets = new() { ["TOKEN"] = "Missing" } };
         var servers = new Dictionary<string, McpServerConfiguration> { ["local"] = server };
-        Assert.Throws<InvalidOperationException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root));
+        var credentials = new McpCredentialHost(proxyRemoteServers: true);
+        Assert.Throws<InvalidOperationException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root, credentials));
         server.EnvSecrets.Clear();
         server.WorkingDirectory = Path.Combine(_storage.Root, "missing");
-        Assert.Throws<DirectoryNotFoundException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root));
+        Assert.Throws<DirectoryNotFoundException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root, credentials));
         server.WorkingDirectory = null;
         server.Env[AcpStdioBridge.ConfigurationVariable] = "conflict";
-        Assert.Throws<ArgumentException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root));
+        Assert.Throws<ArgumentException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root, credentials));
     }
 
     [Fact]

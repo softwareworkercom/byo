@@ -35,6 +35,7 @@ public sealed class AgentProcessTests : IDisposable
             Type = McpTransportType.Http, Url = "https://example.com/mcp", HeaderSecrets = new() { ["Authorization"] = "Agent:Process" }
         });
         McpService.Update("legacy", new McpServerConfiguration { Type = McpTransportType.Sse, Url = "https://example.com/sse" });
+        TestSecrets.ApproveMcpServers();
         var output = new StringBuilder();
         var activities = new List<string>();
         var permissionCount = 0;
@@ -340,7 +341,11 @@ public sealed class AgentProcessTests : IDisposable
                         var servers = session.GetProperty("mcpServers");
                         Require(servers.GetArrayLength() == 3, "server count");
                         Require(servers[1].GetProperty("type").GetString() == "http", "http transport");
-                        Require(servers[1].GetProperty("headers")[0].GetProperty("value").GetString() == "not-a-real-acp-test-credential", "http header");
+                        // The agent is told where to reach the server and how to start it, never the credential itself.
+                        Require(!session.GetRawText().Contains("not-a-real-acp-test-credential"), "no credential in session/new");
+                        Require(servers[1].GetProperty("url").GetString()!.StartsWith("http://127.0.0.1:"), "http proxy");
+                        Require(servers[1].GetProperty("headers")[0].GetProperty("name").GetString() == "X-BYO-Run-Token", "http proxy token");
+                        Require(Environment.GetEnvironmentVariable("BYO_AGENT_RUN") == "copilot", "agent marker");
                         Require(servers[2].GetProperty("type").GetString() == "sse", "sse transport");
                         var server = servers[0];
                         var start = new ProcessStartInfo(server.GetProperty("command").GetString()!)

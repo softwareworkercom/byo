@@ -19,6 +19,7 @@ Use it as grounding for any agent that should help users adopt BYO CLI.
 - Prefer an AI agent when the task needs an AI coding tool's judgement with set instructions and tools
 - Prefer a plugin when the user needs a real `byo <group> <action>` capability
 - Turn repeated values into settings and sensitive values into secrets
+- Use secrets without reading them: BYO refuses to show an agent a secret's value, so the skill tells the agent to write `{{Key}}` tokens and to hand `byo secrets approve` and `byo secrets unlock` to the user — see [Who can read a secret](secrets.md#who-can-read-a-secret)
 - End with concrete verification commands
 
 ## Fast path by scenario
