@@ -88,6 +88,10 @@ namespace SoftwareWorker.BYO.Integrations.JIRA
         [Post("/rest/api/3/issue")]
         Task<JiraIssueCreateResponse> CreateIssueAsync([HeaderCollection] IDictionary<string, string> headers, [Body] StringContent request);
 
+        /// <summary>One page of an issue's comments; orderBy is <c>created</c> (oldest first) or <c>-created</c> (newest first).</summary>
+        [Get("/rest/api/3/issue/{issueId}/comment")]
+        Task<JiraCommentResponse> ListCommentsPageAsync([HeaderCollection] IDictionary<string, string> headers, [AliasAs("issueId")] string issueId, [Query] int startAt, [Query] int maxResults, [Query] string orderBy);
+
         /// <summary>Adds a comment in the Atlassian Document Format and returns it as Jira stored it.</summary>
         [Post("/rest/api/3/issue/{issueId}/comment")]
         Task<JiraComment> CreateCommentAsync([HeaderCollection] IDictionary<string, string> headers, [AliasAs("issueId")] string issueId, [Body] JiraCommentCreateRequest request);

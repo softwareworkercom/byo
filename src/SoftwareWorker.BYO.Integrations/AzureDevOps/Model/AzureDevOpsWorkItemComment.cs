@@ -18,6 +18,9 @@ namespace SoftwareWorker.BYO.Integrations.AzureDevOps.Model
         [JsonPropertyName("text")]
         public string Text { get; set; } = string.Empty;
 
+        [JsonPropertyName("createdBy")]
+        public AzureDevOpsUser? CreatedBy { get; set; }
+
         [JsonPropertyName("createdDate")]
         public DateTime? CreatedDate { get; set; }
     }

@@ -65,6 +65,10 @@ namespace SoftwareWorker.BYO.Integrations.AzureDevOps
         [Post("/{organization}/{project}/_apis/wit/workItems/{id}/comments?api-version=7.1-preview.4")]
         Task<AzureDevOpsWorkItemComment> CreateWorkItemComment([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("id")] int id, [Body] AzureDevOpsWorkItemCommentRequest request);
 
+        /// <summary>A work item's comments; order is <c>desc</c> (newest first) or <c>asc</c> (oldest first).</summary>
+        [Get("/{organization}/{project}/_apis/wit/workItems/{id}/comments?$top={top}&order={order}&api-version=7.1-preview.4")]
+        Task<AzureDevOpsWorkItemComments> ListWorkItemComments([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization, [AliasAs("project")] string project, [AliasAs("id")] int id, [AliasAs("top")] int top, [AliasAs("order")] string order);
+
         [Get("/{organization}/_apis/connectionData")]
         Task<AzureDevOpsConnectionData> GetConnectionData([HeaderCollection] IDictionary<string, string> headers, [AliasAs("organization")] string organization);
 

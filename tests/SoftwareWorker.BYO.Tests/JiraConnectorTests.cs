@@ -282,6 +282,11 @@ public sealed class JiraConnectorTests
             ("GET", "/rest/api/3/user/search?query=Ana%20Lima") => LocalHttpResponse.Json("""[{"accountId":"a1","displayName":"Ana Lima","emailAddress":"ana@example.test"}]"""),
             ("GET", "/rest/api/3/user/search?query=nobody") => LocalHttpResponse.Json("[]"),
             ("POST", "/rest/api/3/issue/A-1/comment") => new LocalHttpResponse(201, """{"id":"10100","created":"2024-01-02T03:04:05.000+0000","body":{"type":"doc","version":1,"content":[]}}"""),
+            ("GET", "/rest/api/3/issue/A-1/comment?startAt=0&maxResults=2&orderBy=-created") => LocalHttpResponse.Json("""
+                {"startAt":0,"maxResults":2,"total":7,"comments":[
+                  {"id":"10107","created":"2024-01-03T00:00:00.000+0000","author":{"displayName":"Ana Lima","accountId":"a1"},"body":{"type":"doc","version":1,"content":[]}},
+                  {"id":"10106","created":"2024-01-02T00:00:00.000+0000","author":{"displayName":"Factory Bot","accountId":"b1"},"body":{"type":"doc","version":1,"content":[]}}]}
+                """),
             ("POST", "/rest/api/3/issue") => new LocalHttpResponse(201, """{"id":"10003","key":"A-3"}"""),
             _ => LocalHttpResponse.NotFound()
         });
@@ -307,6 +312,12 @@ public sealed class JiraConnectorTests
             Assert.Equal("doc", document.GetProperty("type").GetString());
             Assert.Equal("Ready", document.GetProperty("content")[0].GetProperty("content")[0].GetProperty("text").GetString());
         }
+
+        // The most recent comments come newest first, however many the issue has.
+        var recent = await connector.ListRecentCommentsAsync("A-1", 2);
+        Assert.Equal(["10107", "10106"], recent.Select(item => item.Id));
+        Assert.Equal("Ana Lima", recent[0].Author.DisplayName);
+        Assert.Equal(new DateTime(2024, 1, 3, 0, 0, 0, DateTimeKind.Utc), recent[0].Created.ToUniversalTime());
 
         const string issue = """{"fields":{"summary":"New","customfield_10016":null}}""";
         var created = await connector.CreateIssueAsync(issue);

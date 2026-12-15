@@ -197,6 +197,16 @@ namespace SoftwareWorker.BYO.Integrations.JIRA
         }
 
         /// <summary>
+        /// Reads the most recent comments of an issue, newest first: at most <paramref name="limit"/> of them (Jira
+        /// answers with up to 100 at a time). Each comment's body is in the Atlassian Document Format.
+        /// </summary>
+        public async Task<List<JiraComment>> ListRecentCommentsAsync(string issueId, int limit)
+        {
+            var response = await _api.ListCommentsPageAsync(_headers, issueId, 0, limit, "-created");
+            return response?.Comments ?? [];
+        }
+
+        /// <summary>
         /// Adds a comment in the Atlassian Document Format (which the REST API v3 takes) and returns it as Jira stored
         /// it, with its id and creation time.
         /// </summary>

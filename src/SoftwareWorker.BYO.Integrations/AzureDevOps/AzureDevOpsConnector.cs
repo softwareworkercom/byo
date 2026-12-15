@@ -232,6 +232,17 @@ namespace SoftwareWorker.BYO.Integrations.AzureDevOps
                 async () => await _api.CreateWorkItemComment(_headers, _organization, _project, id, request));
         }
 
+        /// <summary>
+        /// Reads the most recent comments of a work item's discussion, newest first: at most <paramref name="top"/>
+        /// of them (Azure DevOps answers with up to 200 at a time). Each comment's text is HTML.
+        /// </summary>
+        public async Task<List<AzureDevOpsWorkItemComment>?> ListWorkItemComments(int id, int top = 200)
+        {
+            var result = await ExecuteAsync(
+                async () => await _api.ListWorkItemComments(_headers, _organization, _project, id, top, "desc"));
+            return result?.Comments.ToList();
+        }
+
         /// <summary>Reads who the token belongs to.</summary>
         public async Task<AzureDevOpsIdentity?> GetAuthenticatedUser()
         {

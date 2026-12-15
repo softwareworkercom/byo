@@ -60,6 +60,11 @@ public sealed class AzureDevOpsConnectorTests
                 """{"count":2,"value":[{"name":"New","color":"b2b2b2","category":"Proposed"},{"name":"Active","color":"007acc","category":"InProgress"}]}"""),
             ("POST", WorkItems + "/workItems/13/comments?api-version=7.1-preview.4") => LocalHttpResponse.Json(
                 """{"id":51,"workItemId":13,"version":1,"text":"<b>Ready</b>","createdDate":"2024-01-02T03:04:05.5Z"}"""),
+            ("GET", WorkItems + "/workItems/13/comments?$top=5&order=desc&api-version=7.1-preview.4") => LocalHttpResponse.Json("""
+                {"totalCount":9,"count":2,"comments":[
+                  {"id":52,"workItemId":13,"text":"<div>Card</div>","createdDate":"2024-01-03T00:00:00Z","createdBy":{"displayName":"Ana Lima","uniqueName":"ana@example.test","id":"u1"}},
+                  {"id":51,"workItemId":13,"text":"<b>Ready</b>","createdDate":"2024-01-02T03:04:05.5Z","createdBy":{"displayName":"Factory Bot"}}]}
+                """),
             ("GET", "/acme/_apis/connectionData") => LocalHttpResponse.Json(
                 """{"authenticatedUser":{"id":"u1","providerDisplayName":"Ana Lima","properties":{"Account":{"$type":"System.String","$value":"ana@example.test"}}}}"""),
             _ => LocalHttpResponse.NotFound()
@@ -97,6 +102,12 @@ public sealed class AzureDevOpsConnectorTests
         {
             Assert.Equal("<b>Ready</b>", body.RootElement.GetProperty("text").GetString());
         }
+
+        // The most recent comments come newest first, each with who wrote it.
+        var discussion = await connector.ListWorkItemComments(13, top: 5);
+        Assert.Equal([52, 51], discussion?.Select(item => item.Id));
+        Assert.Equal("ana@example.test", discussion?[0].CreatedBy?.UniqueName);
+        Assert.Equal("Factory Bot", discussion?[1].CreatedBy?.DisplayName);
 
         var user = await connector.GetAuthenticatedUser();
         Assert.Equal("ana@example.test", user?.Account);
