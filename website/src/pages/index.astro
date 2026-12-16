@@ -22,14 +22,14 @@ const known = [
   {
     span: 'span-3',
     title: 'Automate the boring stuff.',
-    text: 'Turn repetitive setup, deployment and debugging steps into workflows that run in a single invocation.',
-    href: '/docs/workflows/',
-    link: 'Workflows',
+    text: 'Turn repetitive setup, deployment and debugging steps into pipelines that run in a single invocation.',
+    href: '/docs/pipelines/',
+    link: 'Pipelines',
   },
   {
     span: 'span-2',
     title: 'Runs on its own.',
-    text: 'Repeat a command, workflow or agent on a schedule, or run it in the background.',
+    text: 'Repeat a command, pipeline or agent on a schedule, or run it in the background.',
     href: '/docs/schedule/',
     link: 'Schedules',
   },
@@ -55,12 +55,12 @@ const unknown = [
   { term: 'Assemble your own', text: 'Combine instructions, MCP servers and other agents into an agent, or install a Hub-and-Spoke package.' },
   { term: 'Only what you give it', text: 'An agent reaches exactly the MCP servers it is built from. Credentials come from your encrypted secrets, never the prompt.' },
   { term: 'You stay in control', text: 'Your permission policy decides whether each operation asks you first, is denied or is allowed.' },
-  { term: 'Runs like everything else', text: 'Find agents in your bookmarks, run them by name, and schedule them alongside your commands and workflows.' },
+  { term: 'Runs like everything else', text: 'Find agents in your bookmarks, run them by name, and schedule them alongside your commands and pipelines.' },
 ];
 
 const qualities = [
   { term: 'Discoverable', text: 'Agents can understand commands and capabilities.' },
-  { term: 'Composable', text: 'Commands can be combined into workflows.' },
+  { term: 'Composable', text: 'Commands can be combined into pipelines.' },
   { term: 'Automatable', text: 'CLIs work naturally with scripts, CI/CD and automation.' },
   { term: 'Deterministic', text: 'The same command produces predictable results.' },
   { term: 'Readable by machines', text: 'Structured output makes results easy for software and agents to consume.' },
@@ -122,7 +122,7 @@ const plumbing = [
       <div class="section-head">
         <h2 id="known-title" class="headline">Precision where it matters.</h2>
         <p class="subhead">
-          Run the processes you already know exactly as written, every time: by name, as a workflow, on a schedule or
+          Run the processes you already know exactly as written, every time: by name, as a pipeline, on a schedule or
           in the background.
         </p>
       </div>
@@ -242,12 +242,12 @@ const plumbing = [
       <Install id="installer" />
       <div class="install-notes">
         <p class="caption">
-          Then pick a path: about 15 minutes to automate a workflow, about 20 to build a plugin an agent can run. BYO CLI
+          Then pick a path: about 15 minutes to automate a pipeline, about 20 to build a plugin an agent can run. BYO CLI
           is open source and pre-1.0; we are looking for testers on Linux and macOS, so if you try it there, please tell
           us what you find.
         </p>
         <div class="install-links">
-          <a class="link" href={withBase('/docs/start/#automate')}>Automate a workflow <Chevron /></a>
+          <a class="link" href={withBase('/docs/start/#automate')}>Automate a pipeline <Chevron /></a>
           <a class="link" href={withBase('/docs/start/#plugin')}>Build a plugin for agents <Chevron /></a>
           <a class="link" href={`${repo}/issues`}>Open an issue <Chevron /></a>
         </div>

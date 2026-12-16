@@ -93,7 +93,7 @@ namespace BYO.Plugin.Weather.Handlers
 Register a local feed folder as a package source once, pack into it, and install from it:
 
 ```bash
-byo settings set --key System:Plugins:Sources --value '["<local feed folder>"]'
+byo configuration settings set --key System:Plugins:Sources --value '["<local feed folder>"]'
 dotnet pack -c Release -o <local feed folder>
 byo plugins install --package BYO.Plugin.Weather
 ```
@@ -146,7 +146,7 @@ public class SnapshotCreateHandler : BaseCommandHandler
 
 This handler runs as `byo cloud vm disk snapshot create`: a handler runs at the deepest level it declares. The levels of one handler must run 1, 2, 3 and so on, each once. At startup `byo` skips a handler that leaves a gap, repeats a level or goes past level 5, and prints a warning that names it. A handler's levels are its own; a class does not inherit them from its base class.
 
-Handlers that share the start of a path are merged into the same groups. To add three actions to a `weather` group, you write three handler classes that all carry `[Command("weather", ...)]` with different `[Command(..., Level = 2)]` names — exactly how the built-in `settings set`, `settings list`, and `settings delete` are composed. The same applies further down: a group can hold executable commands and further groups, and a group can run a handler of its own while still having commands under it.
+Handlers that share the start of a path are merged into the same groups. To add three actions to a `weather` group, you write three handler classes that all carry `[Command("weather", ...)]` with different `[Command(..., Level = 2)]` names — exactly how the built-in `configuration settings set`, `configuration settings list`, and `configuration settings delete` are composed. The same applies further down: a group can hold executable commands and further groups, and a group can run a handler of its own while still having commands under it.
 
 Plugins built against a BYO.SDK from before `[Command]` use the older `[TrunkCommand]`, `[BranchCommand]` and `[LeafCommand]` attributes. The CLI no longer loads them, and it reports the plugin and the SDK version it was built against at startup. Rebuild such a plugin against the current BYO.SDK and replace each of those attributes with `[Command]` at the matching level: trunk 1, branch 2, leaf 3.
 
@@ -174,7 +174,7 @@ The SDK never prompts for parameters. What it checks depends on whether the comm
 - **Non-interactive** (piped, redirected, CI) — missing required parameters produce `Missing required parameter(s): --city.` and the command does not run.
 - **Interactive** — nothing is checked. The handler runs with whatever was supplied, and a missing value leaves its property at its default (`null` for the `string?` properties above).
 
-So a handler that serves both a person at a terminal and an automated caller resolves missing values itself, as the [quick start handler](#2-add-a-handler) does for `--city`: ask with `UserInterfaceService.Ask<T>`, offer a list with `UserInterfaceService.SelectSingleItem`, or show an error. The built-in commands work the same way — `run command`, `run workflow` and `run agent` let you browse the bookmark hierarchy when `--name` is missing.
+So a handler that serves both a person at a terminal and an automated caller resolves missing values itself, as the [quick start handler](#2-add-a-handler) does for `--city`: ask with `UserInterfaceService.Ask<T>`, offer a list with `UserInterfaceService.SelectSingleItem`, or show an error. The built-in commands work the same way — `run command`, `run pipeline` and `run agent` let you browse the bookmark hierarchy when `--name` is missing.
 
 > **Upgrading a plugin:** earlier SDK versions had a fifth `isPromptable` argument on `[Parameter]` and could prompt for missing parameters. Both are gone. Remove the argument, ask for any value you still want to collect in `ExecuteAsync`, and rebuild the plugin against the new SDK: a build made against the older SDK fails to load, even if it never passed the argument.
 
@@ -262,9 +262,9 @@ These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the bu
 | --- | --- |
 | `UserInterfaceService` | Output and prompts — `ShowGreen`, `ShowWarning`, `ShowError`, `Confirm`, `Ask<T>`, `SelectSingleItem`, `IsInteractive` to branch on session type, and `WriteRaw` / `WriteJson` for [machine-readable output](#machine-readable-output) |
 | `SettingsService` | Reading and writing non-sensitive key/value settings |
-| `SecretsService` | Reading and writing encrypted secrets. `Get` and `GetList` give a value for use inside your handler, for example to sign a request; do not print it. BYO masks it in your handler's output, and `byo secrets show` is how a person sees one — see [Who can read a secret](secrets.md#who-can-read-a-secret). `GetKeys` lists keys without decrypting. A read throws `SecretAccessDeniedException` while sealed secrets are locked; let it propagate, and BYO reports it |
+| `SecretsService` | Reading and writing encrypted secrets. `Get` and `GetList` give a value for use inside your handler, for example to sign a request; do not print it. BYO masks it in your handler's output, and `byo configuration secrets show` is how a person sees one — see [Who can read a secret](secrets.md#who-can-read-a-secret). `GetKeys` lists keys without decrypting. A read throws `SecretAccessDeniedException` while sealed secrets are locked; let it propagate, and BYO reports it |
 | `TokenService` | Resolving `{{Token}}` values from settings, secrets, built-ins, files, and object payloads — see [Token Replacement](token-replacement.md) |
-| `CommandService` / `WorkflowService` | Reading and running the user's saved commands and workflows |
+| `CommandService` / `WorkflowService` | Reading and running the user's saved commands and pipelines |
 | `RestService` | Declarative HTTP clients defined as interfaces with attributes |
 | `McpService` | Connecting to MCP servers, discovering tools, and calling them with authentication from Secrets — see [MCP](mcp.md#connecting-to-mcp-tools) |
 | `AgentService` | Installing AI agents, including Hub-and-Spoke packages, composed from a runtime, instructions, MCP servers, and a base agent; to ship agents with your plugin, implement `IAgentProvider` instead (see [Building an agent plugin](building-an-agent-plugin.md)), which users run with `byo run agent` — see [Installing agents from the SDK](agents.md#installing-agents-from-the-sdk) |

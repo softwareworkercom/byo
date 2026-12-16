@@ -11,7 +11,7 @@ BYO CLI stores configuration and user data locally in your home directory, using
   - [Commands](#commands)
   - [Settings](#settings)
   - [Files](#files)
-  - [Workflows](#workflows)
+  - [Pipelines](#pipelines)
   - [MCP Servers](#mcp-servers)
   - [AI Agents](#ai-agents)
 
@@ -43,11 +43,11 @@ The `byo` folder contains the following files and directories:
 ~/byo/
 ├── commands.json      # All saved shell commands
 ├── settings.json      # All saved settings (non-sensitive key-value pairs)
-├── workflows.json     # All saved multi-step workflows
+├── workflows.json     # All saved multi-step pipelines
 ├── secrets.json       # Encrypted secrets (encrypted at rest)
 ├── approvals.json     # The commands, settings and MCP servers a person approved to receive secrets (signed)
 ├── seal.json          # Only while secrets are sealed: their key, encrypted under your passphrase
-├── files.json         # Paths of text files saved with `byo files set`, by key (no contents)
+├── files.json         # Paths of text files saved with `byo configuration files set`, by key (no contents)
 ├── mcp.json           # MCP server definitions and Secrets key references (no credentials)
 ├── agents.json        # Installed AI agents: runtime, instructions, MCP servers, base agent and bookmark
 ├── agents/            # Installed Hub-and-Spoke agent packages, one folder per agent
@@ -98,10 +98,10 @@ For larger values (> 446 bytes):
 **Security Notes:**
 
 - Secrets are encrypted at rest using a machine-bound RSA key
-- `byo secrets list` shows keys only. `byo secrets show` decrypts and displays one secret, for a person; see [Who can read a secret](secrets.md#who-can-read-a-secret)
-- Secrets are decrypted when referenced during workflow execution via token replacement, in commands a person approved
-- The credentials store is readable by any program that runs as you. `byo secrets seal` moves the key out of it into `seal.json`, encrypted under a passphrase, and then only BYO's secrets broker holds it, while you have secrets unlocked; see [Sealing secrets](secrets.md#sealing-secrets). While secrets are sealed, the store holds the marker `byo:sealed` in place of the key
-- The encryption key is machine-bound and cannot be transferred to another machine. To use secrets on another computer, move them with `byo secrets export` and `byo secrets import`; see [Sharing secrets with another computer](secrets.md#sharing-secrets-with-another-computer)
+- `byo configuration secrets list` shows keys only. `byo configuration secrets show` decrypts and displays one secret, for a person; see [Who can read a secret](secrets.md#who-can-read-a-secret)
+- Secrets are decrypted when referenced during pipeline execution via token replacement, in commands a person approved
+- The credentials store is readable by any program that runs as you. `byo configuration secrets seal` moves the key out of it into `seal.json`, encrypted under a passphrase, and then only BYO's secrets broker holds it, while you have secrets unlocked; see [Sealing secrets](secrets.md#sealing-secrets). While secrets are sealed, the store holds the marker `byo:sealed` in place of the key
+- The encryption key is machine-bound and cannot be transferred to another machine. To use secrets on another computer, move them with `byo configuration secrets export` and `byo configuration secrets import`; see [Sharing secrets with another computer](secrets.md#sharing-secrets-with-another-computer)
 - Access to secrets requires access to the local machine where the key is stored
 - To inspect the stored key, open the operating system vault (its credentials store) and look for `byo-key`:
   - **Windows:** Open **Credential Manager** from Start, then check **Windows Credentials** and **Generic Credentials**.
@@ -142,7 +142,7 @@ For larger values (> 446 bytes):
 - `Name` (string): Display name of the saved command
 - `Executable` (string): The shell command to execute (may include `{{tokenName}}` placeholders)
 - `Directory` (string|null): Working directory for command execution
-- `Shell` (number|null): Shell type: `0` Windows PowerShell, `1` Cmd, `2` Wsl, `3` Mxc, `4` Bash, `5` Zsh, `6` Sh, `7` cross-platform PowerShell (`pwsh`). `null` uses the platform default: Windows PowerShell on Windows, zsh on macOS, bash on Linux. Workflow `ExecuteCommand` steps store `CommandShell` the same way
+- `Shell` (number|null): Shell type: `0` Windows PowerShell, `1` Cmd, `2` Wsl, `3` Mxc, `4` Bash, `5` Zsh, `6` Sh, `7` cross-platform PowerShell (`pwsh`). `null` uses the platform default: Windows PowerShell on Windows, zsh on macOS, bash on Linux. Pipeline `ExecuteCommand` steps store `CommandShell` the same way
 - `Bookmark` (string|null): Hierarchical folder path (e.g., `DevOps/Deploy`)
 - `CreatedAt` / `UpdatedAt` (ISO 8601 datetime): When the command was created and last updated
 
@@ -185,13 +185,13 @@ For larger values (> 446 bytes):
 
 **Notes:**
 
-- Files saved with [`byo files set`](files.md) are stored as a flat dictionary of key to the file's full path, like settings
-- Only the path is stored. The file is read each time a `{{Key}}` token uses it, so it must stay at that path; moving it needs `files set` again
+- Files saved with [`byo configuration files set`](files.md) are stored as a flat dictionary of key to the file's full path, like settings
+- Only the path is stored. The file is read each time a `{{Key}}` token uses it, so it must stay at that path; moving it needs `configuration files set` again
 - A file's contents are not encrypted or treated as secrets; keep sensitive values in secrets
 - A key is unique across `settings.json`, `secrets.json` and `files.json`
 - Earlier versions of BYO stored a copy of the file's contents as the value. Such a value is never read as a path: delete the key and save the path again
 
-### Workflows
+### Pipelines
 
 **File:** `workflows.json`
 
@@ -268,7 +268,7 @@ For larger values (> 446 bytes):
 
 Server names are case-insensitive. `type` accepts `stdio` (the default), `http` (Streamable HTTP), or `sse` (legacy HTTP+SSE). Stdio also accepts an optional `workingDirectory`. HTTP URLs must use HTTPS, except for loopback addresses. HTTP and stdio options cannot be mixed; unknown configuration fields are rejected.
 
-This file is **not encrypted**. `headerSecrets` and `envSecrets` contain exact keys in the encrypted `secrets.json` store, not credentials or `{{Token}}` expressions. Header secrets hold complete header values, such as `Bearer <token>`. Use a workflow `InputAsSecret` step for masked input, or `SecretsService.Update` from a secure input flow. Use `env` only for non-sensitive values; do not put authentication data in URLs or arguments. Missing or empty secrets fail the connection rather than falling back to anonymous access.
+This file is **not encrypted**. `headerSecrets` and `envSecrets` contain exact keys in the encrypted `secrets.json` store, not credentials or `{{Token}}` expressions. Header secrets hold complete header values, such as `Bearer <token>`. Use a pipeline `InputAsSecret` step for masked input, or `SecretsService.Update` from a secure input flow. Use `env` only for non-sensitive values; do not put authentication data in URLs or arguments. Missing or empty secrets fail the connection rather than falling back to anonymous access.
 
 Add server definitions with [`byo agents mcp add`](mcp.md). See [Connecting to MCP tools](mcp.md#connecting-to-mcp-tools) for the SDK API that connects to configured servers.
 

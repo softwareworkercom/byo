@@ -24,11 +24,11 @@ namespace SoftwareWorker.BYO.SDK.Services
         {
             if (workflow.Steps.Count == 0)
             {
-                UserInterfaceService.ShowError("No steps found in this workflow.");
+                UserInterfaceService.ShowError("No steps found in this pipeline.");
                 return false;
             }
 
-            UserInterfaceService.ShowGreen($"Executing workflow '{workflow.Name}' with {workflow.Steps.Count} step(s)...");
+            UserInterfaceService.ShowGreen($"Executing pipeline '{workflow.Name}' with {workflow.Steps.Count} step(s)...");
             UserInterfaceService.WriteLine();
 
             foreach (var step in workflow.Steps)
@@ -38,7 +38,7 @@ namespace SoftwareWorker.BYO.SDK.Services
 
                 if (!shouldContinue)
                 {
-                    UserInterfaceService.ShowWarning("Workflow execution interrupted by user.");
+                    UserInterfaceService.ShowWarning("Pipeline execution interrupted by user.");
                     return false;
                 }
             }
@@ -197,7 +197,7 @@ namespace SoftwareWorker.BYO.SDK.Services
                 return;
             }
 
-            var resolvedExecutable = TokenService.ResolveTokensFor("A workflow step's command", step.CommandExecutable);
+            var resolvedExecutable = TokenService.ResolveTokensFor("A pipeline step's command", step.CommandExecutable);
 
             TerminalService.Run(
                 resolvedExecutable,

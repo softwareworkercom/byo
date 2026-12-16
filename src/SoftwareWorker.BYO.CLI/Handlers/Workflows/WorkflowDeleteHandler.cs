@@ -4,8 +4,8 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 {
-    [Command("workflows", "Workflow management")]
-    [Command("delete", "Delete a workflow", Level = 2)]
+    [Command("pipelines", "Pipeline management")]
+    [Command("delete", "Delete a pipeline", Level = 2)]
     internal class WorkflowDeleteHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
@@ -14,7 +14,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 
             if (workflows == null || workflows.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No workflows found. Use 'byo workflows create' to create a workflow.");
+                UserInterfaceService.ShowWarning("No pipelines found. Use 'byo pipelines set' to create a pipeline.");
                 return;
             }
 
@@ -22,16 +22,16 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
                 workflows,
                 w => w.Bookmark,
                 w => w.Name,
-                "workflow to delete");
+                "pipeline to delete");
 
             if (selectedWorkflow == null)
             {
-                UserInterfaceService.ShowWarning("No workflow selected.");
+                UserInterfaceService.ShowWarning("No pipeline selected.");
                 return;
             }
 
             // Confirm deletion
-            var confirmed = UserInterfaceService.AskYesNo($"Are you sure you want to delete workflow '{selectedWorkflow.Name}'?");
+            var confirmed = UserInterfaceService.AskYesNo($"Are you sure you want to delete pipeline '{selectedWorkflow.Name}'?");
 
             if (!confirmed)
             {
@@ -43,11 +43,11 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 
             if (deleted)
             {
-                UserInterfaceService.ShowGreen($"Workflow '{selectedWorkflow.Name}' deleted successfully.");
+                UserInterfaceService.ShowGreen($"Pipeline '{selectedWorkflow.Name}' deleted successfully.");
             }
             else
             {
-                UserInterfaceService.ShowError($"Failed to delete workflow '{selectedWorkflow.Name}'.");
+                UserInterfaceService.ShowError($"Failed to delete pipeline '{selectedWorkflow.Name}'.");
             }
 
             await Task.CompletedTask;

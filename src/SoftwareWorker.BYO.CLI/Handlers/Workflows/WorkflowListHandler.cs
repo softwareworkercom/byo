@@ -7,8 +7,8 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 {
-    [Command("workflows", "Workflow management")]
-    [Command("list", "List all workflows", Level = 2)]
+    [Command("pipelines", "Pipeline management")]
+    [Command("list", "List all pipelines", Level = 2)]
     internal class WorkflowListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
@@ -17,7 +17,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 
             if (workflows == null || workflows.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No workflows found. Use 'byo workflows create' to create a workflow.");
+                UserInterfaceService.ShowWarning("No pipelines found. Use 'byo pipelines set' to create a pipeline.");
                 return;
             }
 
@@ -46,7 +46,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
                 }
             }
 
-            UserInterfaceService.ShowGrey($"Total workflows: {workflows.Count}");
+            UserInterfaceService.ShowGrey($"Total pipelines: {workflows.Count}");
 
             await Task.CompletedTask;
         }

@@ -1,6 +1,6 @@
 # BYO CLI Adoption Skill
 
-Use this skill when a user wants help adopting BYO CLI, turning repeated terminal work into saved commands or workflows, running an AI agent from BYO, or deciding whether a capability belongs in a BYO plugin.
+Use this skill when a user wants help adopting BYO CLI, turning repeated terminal work into saved commands or pipelines, running an AI agent from BYO, or deciding whether a capability belongs in a BYO plugin.
 
 ## Goal
 
@@ -8,13 +8,13 @@ Help the user get from a natural-language task to a working BYO setup quickly, w
 
 ## What BYO is for
 
-- Save repeatable shell commands with `byo commands set`
-- Store reusable configuration with `byo settings set`
-- Store sensitive values with `byo secrets set` or workflow secret input steps
-- Refer to reusable text files, such as request bodies, scripts and prompts, by key with `byo files set`. BYO saves only the path and reads the file each time `{{Key}}` uses it
-- Orchestrate multi-step automation with `byo workflows set`
+- Save repeatable shell commands with `byo bookmarks set`
+- Store reusable configuration with `byo configuration settings set`
+- Store sensitive values with `byo configuration secrets set` or pipeline secret input steps
+- Refer to reusable text files, such as request bodies, scripts and prompts, by key with `byo configuration files set`. BYO saves only the path and reads the file each time `{{Key}}` uses it
+- Orchestrate multi-step automation with `byo pipelines set`
 - Define AI agents with `byo agents set`, including Hub-and-Spoke agent packages, and the MCP servers they use with `byo agents mcp add`
-- Run saved commands, workflows, or agents with `byo run`
+- Run saved commands, pipelines, or agents with `byo run`
 - Extend the CLI with NuGet plugins built against `BYO.SDK`
 
 ## Agent behavior
@@ -22,7 +22,7 @@ Help the user get from a natural-language task to a working BYO setup quickly, w
 1. Start from the user's outcome, not from BYO features.
 2. Prefer the simplest BYO building block that solves the problem:
    - one repeatable shell command -> saved command
-   - multiple repeatable steps -> workflow
+   - multiple repeatable steps -> pipeline
    - a task that needs an AI coding agent's judgement, with set instructions and tools -> agent
    - new executable capability with its own command surface -> plugin
 3. Ask only the questions needed to produce correct commands:
@@ -30,9 +30,9 @@ Help the user get from a natural-language task to a working BYO setup quickly, w
    - whether the task is one command or many steps
    - which shell should run the saved command (`WindowsPowerShell`, `CrossPlatformPowerShell` for PowerShell 7+, `Cmd`, or `Wsl`)
    - which values should become settings or secrets
-   - whether the user wants an interactive workflow or a plugin
+   - whether the user wants an interactive pipeline or a plugin
 4. Produce concrete `byo` commands the user can run immediately.
-5. End with verification steps such as `byo commands list`, `byo workflows list`, `byo agents list`, `byo plugins list`, or a `byo run` command.
+5. End with verification steps such as `byo bookmarks list`, `byo pipelines list`, `byo agents list`, `byo plugins list`, or a `byo run` command.
 
 ## Decision guide
 
@@ -45,10 +45,10 @@ Help the user get from a natural-language task to a working BYO setup quickly, w
 Typical pattern:
 
 ```bash
-byo commands set --name "<name>" --bookmark "<bookmark>" --shell WindowsPowerShell --executable "<command with {{Tokens}}>"
+byo bookmarks set --name "<name>" --folder "<bookmark>" --shell WindowsPowerShell --executable "<command with {{Tokens}}>"
 ```
 
-### Use a workflow when
+### Use a pipeline when
 
 - The task has multiple steps
 - The user needs messages, confirmation, or secret collection
@@ -57,9 +57,9 @@ byo commands set --name "<name>" --bookmark "<bookmark>" --shell WindowsPowerShe
 Typical flow:
 
 1. Save any repeatable shell commands first.
-2. Create the workflow with `byo workflows set`.
+2. Create the pipeline with `byo pipelines set`.
 3. Add steps in the order the task should run.
-4. Run it with `byo run workflow`.
+4. Run it with `byo run pipeline`.
 
 ### Use an agent when
 
@@ -105,13 +105,13 @@ Use when the user says things like:
 
 Agent output should usually include:
 
-1. One or more `byo settings set` commands for stable non-secret values
-2. Optional `byo secrets set` commands for sensitive values
-3. A `byo commands set` command
-4. `byo commands list`
-5. `byo run command --name "..."`
+1. One or more `byo configuration settings set` commands for stable non-secret values
+2. Optional `byo configuration secrets set` commands for sensitive values
+3. A `byo bookmarks set` command
+4. `byo bookmarks list`
+5. `byo run bookmark --name "..."`
 
-### Track 2: turn a manual procedure into a workflow
+### Track 2: turn a manual procedure into a pipeline
 
 Use when the user says things like:
 
@@ -122,10 +122,10 @@ Use when the user says things like:
 Agent output should usually include:
 
 1. Saved commands for the shell-execution parts
-2. A `byo workflows set` command
-3. The exact workflow steps to add
-4. A `byo workflows list` check
-5. A `byo run workflow --name "..."` command
+2. A `byo pipelines set` command
+3. The exact pipeline steps to add
+4. A `byo pipelines list` check
+5. A `byo run pipeline --name "..."` command
 
 ### Track 3: run an AI agent from BYO
 
@@ -137,7 +137,7 @@ Use when the user says things like:
 
 Agent output should usually include:
 
-1. `byo agents mcp add` commands for the MCP servers the agent needs, with `byo secrets set` for their credentials
+1. `byo agents mcp add` commands for the MCP servers the agent needs, with `byo configuration secrets set` for their credentials
 2. A `byo agents set` command, with `--path` for a Hub-and-Spoke package
 3. Any run settings the agent needs, with `Prompt` as the default request when it runs on a `--schedule`
 4. `byo agents list`
@@ -159,7 +159,7 @@ Agent output should usually include:
 2. `dotnet add package BYO.SDK --version <match the CLI>`
 3. A handler outline
 4. `dotnet pack`
-5. `byo settings set --key System:Plugins:Sources --value '...'`
+5. `byo configuration settings set --key System:Plugins:Sources --value '...'`
 6. `byo plugins install --package BYO.Plugin.<Name>`
 7. A final `byo <group> <action>` example
 
@@ -167,17 +167,17 @@ Agent output should usually include:
 
 BYO lets an AI agent use a secret but never read one. Work with that, not around it:
 
-- Never ask the user for a secret's value, and never run `byo secrets show` or `byo secrets export`: BYO refuses them for an agent. `byo secrets list` shows the keys, which is all you need to write `{{Key}}` tokens.
-- A saved command, workflow step, setting or MCP server that uses a secret runs only after a person approved its exact text. When you create or change one, finish by telling the user to run `byo secrets approve` in their own terminal. You cannot approve it yourself, and changing the text later withdraws the approval.
-- If BYO answers `Secrets are sealed and locked`, ask the user to run `byo secrets unlock` in their own terminal. Do not ask for the passphrase.
+- Never ask the user for a secret's value, and never run `byo configuration secrets show` or `byo configuration secrets export`: BYO refuses them for an agent. `byo configuration secrets list` shows the keys, which is all you need to write `{{Key}}` tokens.
+- A saved command, pipeline step, setting or MCP server that uses a secret runs only after a person approved its exact text. When you create or change one, finish by telling the user to run `byo configuration secrets approve` in their own terminal. You cannot approve it yourself, and changing the text later withdraws the approval.
+- If BYO answers `Secrets are sealed and locked`, ask the user to run `byo configuration secrets unlock` in their own terminal. Do not ask for the passphrase.
 - Do not try to reach a secret another way, such as echoing a token, reading BYO's files or the operating system's credentials store, or writing a plugin to print one.
 
 ## Output rules for the agent
 
 - Prefer ready-to-run commands over abstract advice.
 - Keep examples consistent with BYO docs and command names.
-- When secrets are involved, keep them out of saved command text and place them in BYO secrets or workflow secret-input steps.
-- When a command, setting or MCP server you propose uses a secret, include `byo secrets approve` as the step the user runs themselves.
+- When secrets are involved, keep them out of saved command text and place them in BYO secrets or pipeline secret-input steps.
+- When a command, setting or MCP server you propose uses a secret, include `byo configuration secrets approve` as the step the user runs themselves.
 - When values are reused across commands, move them into settings and reference them as `{{Key}}`.
 - If the user already has working shell commands, do not jump straight to a plugin.
 - If a plugin is the right answer, mention that handlers appear in `byo --help`, the interactive shell, scripts, and CI.
@@ -195,8 +195,8 @@ Before finishing, make sure the proposed solution includes:
 
 - `README.md`
 - `docs/getting-started.md`
-- `docs/commands.md`
-- `docs/workflows.md`
+- `docs/bookmarks.md`
+- `docs/pipelines.md`
 - `docs/settings.md`
 - `docs/secrets.md`
 - `docs/files.md`

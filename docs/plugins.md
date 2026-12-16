@@ -36,7 +36,7 @@ NuGet.org is always available. Other sources are configured once in settings and
 Store the sources in the `System:Plugins:Sources` setting as a JSON array. An entry is a location, or `name=location` when you want to attach credentials to it. Use absolute paths for folders:
 
 ```bash
-byo settings set --key System:Plugins:Sources --value '["corp=https://pkgs.dev.azure.com/acme/_packaging/tools/nuget/v3/index.json", "C:\\feeds\\plugins"]'
+byo configuration settings set --key System:Plugins:Sources --value '["corp=https://pkgs.dev.azure.com/acme/_packaging/tools/nuget/v3/index.json", "C:\\feeds\\plugins"]'
 ```
 
 A folder source is the way to install a plugin you are building before it is published: pack into the folder and the package is installable right away.
@@ -44,7 +44,7 @@ A folder source is the way to install a plugin you are building before it is pub
 To stop using NuGet.org, for example on a network where it is blocked:
 
 ```bash
-byo settings set --key System:Plugins:UseNuGetOrg --value false
+byo configuration settings set --key System:Plugins:UseNuGetOrg --value false
 ```
 
 ### Private feeds
@@ -52,8 +52,8 @@ byo settings set --key System:Plugins:UseNuGetOrg --value false
 Credentials for a named source live in secrets, encrypted at rest, under `System:Plugins:Sources:<name>:Username` and `System:Plugins:Sources:<name>:Password`. They are sent as HTTP basic authentication, which is what Azure Artifacts and GitHub Packages expect for a personal access token:
 
 ```bash
-byo secrets set --key System:Plugins:Sources:corp:Username --value build-user
-byo secrets set --key System:Plugins:Sources:corp:Password --value <personal access token>
+byo configuration secrets set --key System:Plugins:Sources:corp:Username --value build-user
+byo configuration secrets set --key System:Plugins:Sources:corp:Password --value <personal access token>
 ```
 
 Azure Artifacts accepts any user name together with the token; GitHub Packages needs your GitHub user name.

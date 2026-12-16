@@ -5,7 +5,7 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Commands
 {
-    [Command("commands", "Saved command management")]
+    [Command("bookmarks", "Saved commands, organised in bookmarks")]
     [Command("list", "List all saved commands", Level = 2)]
     internal class CommandListHandler : BaseCommandHandler
     {
@@ -15,7 +15,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Commands
 
             if (commands == null || commands.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No commands found. Use 'byo commands create' to create a command.");
+                UserInterfaceService.ShowWarning("No commands found. Use 'byo bookmarks set' to create a command.");
                 return;
             }
 

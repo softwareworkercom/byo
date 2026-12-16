@@ -17,7 +17,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
     /// other <c>--key value</c> pair is a token value for those settings (the <c>--task</c> text itself is sent as written).
     /// </summary>
     [AllowDynamicParameters]
-    [Command("run", "Run a saved command, workflow, or AI agent")]
+    [Command("run", "Run a saved command, pipeline, or AI agent")]
     [Command("agent", "Ask an AI agent to do a task", Level = 2)]
     [Parameter("name", "Name of the agent to run", false, null)]
     [Parameter("task", "What to ask the agent to do in this run (defaults to its Prompt or PromptFile setting)", false, null)]

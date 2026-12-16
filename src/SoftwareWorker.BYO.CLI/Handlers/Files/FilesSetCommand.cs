@@ -5,8 +5,9 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Files
 {
-    [Command("files", "Saved text files operations")]
-    [Command("set", "Save the path of a text file under a key; the file is read each time the key is used", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("files", "Saved text files operations", Level = 2)]
+    [Command("set", "Save the path of a text file under a key; the file is read each time the key is used", Level = 3)]
     [Parameter("key", "The key to save the file's path under", true, null)]
     [Parameter("file", "Path of the text file. Only the path is saved, not the contents", true, null)]
     public class FilesSetCommand : BaseCommandHandler
@@ -22,7 +23,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Files
             {
                 if (files.Count == 0)
                 {
-                    UserInterfaceService.ShowWarning("No files found. Use 'byo files set --key <key> --file <path>' to add one.");
+                    UserInterfaceService.ShowWarning("No files found. Use 'byo configuration files set --key <key> --file <path>' to add one.");
                     return;
                 }
 
@@ -46,7 +47,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Files
             {
                 if (!UserInterfaceService.IsInteractive)
                 {
-                    UserInterfaceService.ShowError($"Error: File '{Key}' already exists. Delete it first with 'byo files delete --key {Key}', or run the command in a terminal to replace it.");
+                    UserInterfaceService.ShowError($"Error: File '{Key}' already exists. Delete it first with 'byo configuration files delete --key {Key}', or run the command in a terminal to replace it.");
                     ExitCode = 1;
                     return;
                 }

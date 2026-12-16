@@ -69,10 +69,10 @@ namespace SoftwareWorker.BYO.SDK.Secrets
 
             secrets ??= SecretApprovals.FindSecrets(text);
             var problem = $"{label} uses {Describe(secrets)}, and no person has approved that";
-            DenyAgents($"{problem}. AI agents cannot approve the use of secrets: ask a person to run 'byo secrets approve' in their own terminal.");
+            DenyAgents($"{problem}. AI agents cannot approve the use of secrets: ask a person to run 'byo configuration secrets approve' in their own terminal.");
             if (!UserInterfaceService.IsInteractive)
             {
-                throw new SecretAccessDeniedException($"{problem}. A person must approve it once in a terminal with 'byo secrets approve'.");
+                throw new SecretAccessDeniedException($"{problem}. A person must approve it once in a terminal with 'byo configuration secrets approve'.");
             }
 
             return Approve([new PendingApproval(text, label, secrets)]);
@@ -84,7 +84,7 @@ namespace SoftwareWorker.BYO.SDK.Secrets
         /// </summary>
         public static SecretKeyring Approve(IReadOnlyList<PendingApproval> pending)
         {
-            DenyAgents("AI agents cannot approve the use of secrets: a person must run 'byo secrets approve' in their own terminal.");
+            DenyAgents("AI agents cannot approve the use of secrets: a person must run 'byo configuration secrets approve' in their own terminal.");
             foreach (var item in pending)
             {
                 UserInterfaceService.ShowWarning($"{item.Label} uses {Describe(item.Secrets)}:");

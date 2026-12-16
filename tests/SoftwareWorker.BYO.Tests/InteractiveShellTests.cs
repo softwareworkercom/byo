@@ -168,7 +168,7 @@ public class InteractiveShellTests
     {
         var provider = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), InteractiveShell.Builtins);
 
-        const string line = "commands set --shell ";
+        const string line = "bookmarks set --shell ";
         var labels = provider.GetCompletions(line, line.Length).Items.Select(i => i.Label);
 
         Assert.Equal(
@@ -183,7 +183,7 @@ public class InteractiveShellTests
 
         var labels = provider.GetCompletions("run ", 4).Items.Select(i => i.Label);
 
-        Assert.Equal(["agent", "command", "workflow"], labels);
+        Assert.Equal(["agent", "bookmark", "pipeline"], labels);
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class InteractiveShellTests
         WorkflowService.Create("Nested workflow", [], "Dev");
         var provider = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), InteractiveShell.Builtins);
 
-        const string line = "run command --bookmark ";
+        const string line = "run bookmark --folder ";
         var labels = provider.GetCompletions(line, line.Length).Items.Select(item => item.Label);
 
         Assert.Equal(["/", "Ops/Deploy"], labels);
@@ -211,8 +211,8 @@ public class InteractiveShellTests
         WorkflowService.Create("Root workflow", []);
         WorkflowService.Create("Nested workflow", [], "Ops");
         var provider = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), InteractiveShell.Builtins);
-        const string commandLine = "run command --bookmark Ops --name ";
-        const string workflowLine = "run workflow --bookmark Ops --name ";
+        const string commandLine = "run bookmark --folder Ops --name ";
+        const string workflowLine = "run pipeline --folder Ops --name ";
 
         var commandNames = provider.GetCompletions(commandLine, commandLine.Length).Items.Select(item => item.Label);
         var workflowNames = provider.GetCompletions(workflowLine, workflowLine.Length).Items.Select(item => item.Label);
@@ -232,19 +232,19 @@ public class InteractiveShellTests
         var provider = new ShellCompletionProvider(CommandsRouter.BuildRootCommand(), InteractiveShell.Builtins);
         List<string> GetLabels(string line) => provider.GetCompletions(line, line.Length).Items.Select(item => item.Label).ToList();
 
-        var commandBookmarks = GetLabels("commands set --bookmark ");
-        var workflowBookmarks = GetLabels("workflows set --bookmark ");
-        var commandNames = GetLabels("commands set --bookmark Ops --name ");
-        var workflowNames = GetLabels("workflows set --bookmark Deploy --name ");
-        var commandOptions = GetLabels("commands set ");
-        var workflowOptions = GetLabels("workflows set ");
+        var commandBookmarks = GetLabels("bookmarks set --folder ");
+        var workflowBookmarks = GetLabels("pipelines set --folder ");
+        var commandNames = GetLabels("bookmarks set --folder Ops --name ");
+        var workflowNames = GetLabels("pipelines set --folder Deploy --name ");
+        var commandOptions = GetLabels("bookmarks set ");
+        var workflowOptions = GetLabels("pipelines set ");
 
         Assert.Equal(["/", "Ops"], commandBookmarks);
         Assert.Equal(["/", "Deploy"], workflowBookmarks);
         Assert.Equal(["Nested command"], commandNames);
         Assert.Equal(["Nested workflow"], workflowNames);
-        Assert.True(commandOptions.IndexOf("--bookmark") < commandOptions.IndexOf("--name"));
-        Assert.True(workflowOptions.IndexOf("--bookmark") < workflowOptions.IndexOf("--name"));
+        Assert.True(commandOptions.IndexOf("--folder") < commandOptions.IndexOf("--name"));
+        Assert.True(workflowOptions.IndexOf("--folder") < workflowOptions.IndexOf("--name"));
     }
 
     #endregion
@@ -287,7 +287,7 @@ public class InteractiveShellTests
     [Theory]
     [InlineData("help settings list", "settings list --help")]
     [InlineData("help", "--help")]
-    [InlineData("byo settings list", "settings list")]
+    [InlineData("byo configuration settings list", "configuration settings list")]
     [InlineData("byo sqlserver query --filename \"C:\\My Queries\\a.sql\"", "sqlserver query --filename \"C:\\My Queries\\a.sql\"")]
     public void History_ShouldSaveTheExecutedCommand(string input, string expected)
     {

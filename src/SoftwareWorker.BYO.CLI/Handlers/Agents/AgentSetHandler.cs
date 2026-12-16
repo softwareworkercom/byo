@@ -9,7 +9,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
     [Command("agents", "AI agent management (run agents with 'byo run agent')")]
     [Command("set", "Create a new AI agent, or install a Hub-and-Spoke agent package with --path", Level = 2)]
-    [Parameter("bookmark", "Bookmark hierarchy path (e.g. DevOps/Deploy)", false, null)]
+    [Parameter("folder", "Bookmark folder (e.g. DevOps/Deploy)", false, null)]
     [Parameter("name", "Agent name (lowercase letters, digits, and single hyphens); taken from the hub with --path", false, null)]
     [Parameter("description", "What the agent does (maximum 1024 characters); taken from the hub with --path", false, null)]
     [Parameter("path", "Hub-and-Spoke agent package folder, or its hub <name>.md, to install with its playbooks, templates, scripts and tests", false, null)]
@@ -23,7 +23,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
     [Parameter("mcpservers", "Comma-separated MCP server names from 'agents mcp add', or * for every server", false, null)]
     internal sealed class AgentSetHandler : BaseCommandHandler
     {
-        public string? Bookmark { get; set; }
+        public string? Folder { get; set; }
         public string? Name { get; set; }
         public string? Description { get; set; }
         public string? Path { get; set; }
@@ -85,7 +85,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
                 };
             }
 
-            agent.Bookmark = string.IsNullOrWhiteSpace(Bookmark) ? null : Bookmark;
+            agent.Bookmark = string.IsNullOrWhiteSpace(Folder) ? null : Folder;
             agent.Extends = Extends;
             agent.Runtime = Harness == null && Command == null ? null : new AgentRuntime { Tool = Harness, Command = Command, Args = arguments?.ToList(), Model = string.IsNullOrWhiteSpace(Model) ? null : Model };
             agent.McpServers = SplitNames(McpServers);

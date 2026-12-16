@@ -126,7 +126,7 @@ public sealed class FilesCommandTests : IDisposable
 
         Assert.Equal(1, command.ExitCode);
         Assert.Equal(oldPath, FilesService.GetPath("Demo:Body"));
-        Assert.Contains("byo files delete --key Demo:Body", console.Output);
+        Assert.Contains("byo configuration files delete --key Demo:Body", console.Output);
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public sealed class FilesCommandTests : IDisposable
         Assert.False(FilesService.TryReadSavedFile("Demo:Old", out _, out var contents, out var error));
         Assert.Equal(string.Empty, contents);
         Assert.Contains("earlier version of BYO", error);
-        Assert.Contains("byo files set --key Demo:Old --file <path>", error);
+        Assert.Contains("byo configuration files set --key Demo:Old --file <path>", error);
         Assert.DoesNotContain("do-not-show-this", error);
     }
 
@@ -265,7 +265,7 @@ public sealed class FilesCommandTests : IDisposable
 
         await new FilesListHandler().ExecuteAsync();
 
-        Assert.Contains("No files found. Use 'byo files set --key <key> --file <path>' to add one.", console.Output);
+        Assert.Contains("No files found. Use 'byo configuration files set --key <key> --file <path>' to add one.", console.Output);
     }
 
     [Fact]

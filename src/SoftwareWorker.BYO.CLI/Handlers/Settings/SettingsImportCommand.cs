@@ -6,8 +6,9 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Settings
 {
-    [Command("settings", "Settings operations")]
-    [Command("import", "Import a setting value from a JSON file", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("settings", "Settings operations", Level = 2)]
+    [Command("import", "Import a setting value from a JSON file", Level = 3)]
     [Parameter("key", "The setting key to create or update", true, null)]
     [Parameter("path", "JSON path to the value to import", true, null)]
     [Parameter("file", "Path to the JSON file", true, null)]
@@ -21,7 +22,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Settings
         {
             if (string.IsNullOrWhiteSpace(Key) || string.IsNullOrWhiteSpace(Path) || string.IsNullOrWhiteSpace(File))
             {
-                UserInterfaceService.ShowError("Key, path, and file are required. Use 'byo settings import --key <key> --path <json-path> --file <path>'.");
+                UserInterfaceService.ShowError("Key, path, and file are required. Use 'byo configuration settings import --key <key> --path <json-path> --file <path>'.");
                 return;
             }
 

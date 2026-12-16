@@ -4,8 +4,8 @@ using Spectre.Console;
 namespace SoftwareWorker.BYO.CLI.Handlers.Run
 {
     /// <summary>
-    /// How <c>byo run command</c>, <c>byo run workflow</c> and <c>byo run agent</c> let the user browse to an item when
-    /// <c>--name</c> is not given: pick a bookmark (unless <c>--bookmark</c> was), then pick one of the items in it.
+    /// How <c>byo run bookmark</c>, <c>byo run pipeline</c> and <c>byo run agent</c> let the user browse to an item when
+    /// <c>--name</c> is not given: pick a bookmark (unless <c>--folder</c> was), then pick one of the items in it.
     /// </summary>
     internal static class RunSelection
     {

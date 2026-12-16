@@ -12,7 +12,10 @@ public sealed class CommandsRouterTests
         var root = CommandsRouter.BuildRootCommand();
 
         var names = root.Subcommands.Select(command => command.Name).ToList();
-        Assert.All(["agents", "alias", "commands", "files", "plugins", "run", "secrets", "settings", "workflows"], name => Assert.Contains(name, names));
+        Assert.All(["agents", "bookmarks", "configuration", "pipelines", "plugins", "run"], name => Assert.Contains(name, names));
+        Assert.All(["alias", "commands", "files", "secrets", "settings", "workflows"], name => Assert.DoesNotContain(name, names));
+        var configuration = root.Subcommands.Single(command => command.Name == "configuration").Subcommands.Select(command => command.Name);
+        Assert.Equal(["alias", "files", "secrets", "settings"], configuration.Order());
     }
 
     [Fact]
@@ -22,7 +25,7 @@ public sealed class CommandsRouterTests
         using var console = new ConsoleScope();
         SettingsService.Update("Routed:Key", "value");
 
-        var exitCode = CommandsRouter.Route(["settings", "list"]);
+        var exitCode = CommandsRouter.Route(["configuration", "settings", "list"]);
 
         Assert.Equal(0, exitCode);
         Assert.Contains("Routed:Key", console.Output);

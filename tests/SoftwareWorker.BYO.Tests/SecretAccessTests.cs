@@ -42,7 +42,7 @@ public sealed class SecretAccessTests : IDisposable
 
         Assert.Contains("Demo:ApiKey", console.Output);
         Assert.DoesNotContain(Secret, console.Output);
-        Assert.Contains("byo secrets show --key <key>", console.Output);
+        Assert.Contains("byo configuration secrets show --key <key>", console.Output);
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class SecretAccessTests : IDisposable
 
         var refusal = Assert.Throws<SecretAccessDeniedException>(() => TokenService.ResolveTokens(command));
         Assert.Contains("uses the secret 'Demo:ApiKey', and no person has approved that", refusal.Message);
-        Assert.Contains("byo secrets approve", refusal.Message);
+        Assert.Contains("byo configuration secrets approve", refusal.Message);
 
         TestSecrets.Approve(command);
         Assert.Equal($"curl -H \"X-Api-Key: {Secret}\" https://api.example.com", TokenService.ResolveTokens(command));
@@ -299,7 +299,7 @@ public sealed class SecretAccessTests : IDisposable
             await new SecretsApproveHandler().ExecuteAsync();
 
             Assert.Contains("Command 'Call API' uses the secret 'Demo:ApiKey'", console.Output);
-            Assert.Contains("Step 2 of workflow 'Release' uses the secret 'Demo:ApiKey'", console.Output);
+            Assert.Contains("Step 2 of pipeline 'Release' uses the secret 'Demo:ApiKey'", console.Output);
             Assert.Contains("Setting 'Demo:Header' uses the secret 'Demo:ApiKey'", console.Output);
             Assert.Contains("MCP server 'tickets' uses the secret 'Demo:ApiKey'", console.Output);
             Assert.DoesNotContain("List files", console.Output);
@@ -343,7 +343,7 @@ public sealed class SecretAccessTests : IDisposable
         using (var console = new ConsoleScope(interactive: true, width: 300))
         {
             console.Input.PushTextWithEnter("y");
-            await new SecretsApproveHandler { Command = "call api", Bookmark = "ops" }.ExecuteAsync();
+            await new SecretsApproveHandler { Command = "call api", Folder = "ops" }.ExecuteAsync();
             Assert.Contains("Approved 1 use(s) of secrets.", console.Output);
         }
 
@@ -370,7 +370,7 @@ public sealed class SecretAccessTests : IDisposable
 
         await new SecretsReencryptCommand().ExecuteAsync();
 
-        Assert.Contains("Approve them again with 'byo secrets approve'.", console.Output);
+        Assert.Contains("Approve them again with 'byo configuration secrets approve'.", console.Output);
         Assert.Equal(Secret, SecretsService.Get("Demo:ApiKey"));
         Assert.Throws<SecretAccessDeniedException>(() => TokenService.ResolveTokens("echo {{Demo:ApiKey}}"));
     }

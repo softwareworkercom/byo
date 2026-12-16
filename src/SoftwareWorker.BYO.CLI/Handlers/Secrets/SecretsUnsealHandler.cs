@@ -5,12 +5,13 @@ using SoftwareWorker.BYO.SDK.Services;
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
     /// <summary>
-    /// <c>byo secrets unseal</c>: with the passphrase, puts the key back into the operating system vault and removes
+    /// <c>byo configuration secrets unseal</c>: with the passphrase, puts the key back into the operating system vault and removes
     /// the seal. Secrets then work without unlocking again, and are once more readable by any program running as the
     /// user.
     /// </summary>
-    [Command("secrets", "Encrypted secrets operations")]
-    [Command("unseal", "Remove the passphrase and put the secrets' key back in the operating system's credentials store", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("secrets", "Encrypted secrets operations", Level = 2)]
+    [Command("unseal", "Remove the passphrase and put the secrets' key back in the operating system's credentials store", Level = 3)]
     internal sealed class SecretsUnsealHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
@@ -30,7 +31,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             SecretBroker.Lock();
             SecretSeal.Delete();
             UserInterfaceService.ShowGreen("Secrets are no longer sealed. Their key is back in the operating system's credentials store.");
-            UserInterfaceService.ShowWarning("Any program that runs as you, an AI agent included, can read that store. 'byo secrets seal' seals them again.");
+            UserInterfaceService.ShowWarning("Any program that runs as you, an AI agent included, can read that store. 'byo configuration secrets seal' seals them again.");
         }
     }
 }

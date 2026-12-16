@@ -7,7 +7,7 @@ Use `byo agents mcp add` to save a server for SDK consumers to connect to with `
 A server that names secrets receives them only after a person approved its definition:
 
 ```bash
-byo secrets approve --mcp example
+byo configuration secrets approve --mcp example
 ```
 
 The approval covers the command or URL, the arguments, the working directory, the environment and the secrets the definition names, so any change to them needs a new approval. Without this, anything that can edit `mcp.json` could point a secret at a command or address of its own. Using an unapproved server in a terminal asks you to approve it on the spot; a script or an agent is refused. See [Who can read a secret](secrets.md#who-can-read-a-secret).
@@ -18,7 +18,7 @@ The approval covers the command or URL, the arguments, the working directory, th
 byo agents mcp add --name example --type http --url https://mcp.example.com/mcp --headersecrets '{"Authorization":"Mcp:Example:Authorization"}'
 ```
 
-`--headersecrets` maps header names to **Secrets keys**, not credential values. Store the complete header value, including its authentication scheme, under the referenced key using a workflow `InputAsSecret` step or the SDK's `SecretsService.Update` from a secure input flow. Secrets can be provisioned before or after adding the server; they must exist when connecting.
+`--headersecrets` maps header names to **Secrets keys**, not credential values. Store the complete header value, including its authentication scheme, under the referenced key using a pipeline `InputAsSecret` step or the SDK's `SecretsService.Update` from a secure input flow. Secrets can be provisioned before or after adding the server; they must exist when connecting.
 
 Use `--type sse` for a legacy HTTP+SSE server. Remote endpoints require HTTPS; HTTP is allowed for loopback addresses only.
 
@@ -54,9 +54,9 @@ See the [storage format](export.md#mcp-servers) for the configuration schema.
 
 ## Connecting to MCP tools
 
-`McpService` uses the official MCP C# client. Server definitions live in `~/byo/mcp.json`, alongside settings, secrets, commands and workflows, not in the plugin directory. Add definitions from the command line with `byo agents mcp add`, or use the SDK below.
+`McpService` uses the official MCP C# client. Server definitions live in `~/byo/mcp.json`, alongside settings, secrets, commands and pipelines, not in the plugin directory. Add definitions from the command line with `byo agents mcp add`, or use the SDK below.
 
-Store the complete authentication header value in Secrets, for example through a workflow `InputAsSecret` step with storage key `Mcp:Example:Authorization`, or with `SecretsService.Update` from your own secure input flow. Configure the server from your handler or edit `mcp.json`:
+Store the complete authentication header value in Secrets, for example through a pipeline `InputAsSecret` step with storage key `Mcp:Example:Authorization`, or with `SecretsService.Update` from your own secure input flow. Configure the server from your handler or edit `mcp.json`:
 
 ```csharp
 using SoftwareWorker.BYO.SDK.Model;
@@ -78,7 +78,7 @@ var result = await client.CallToolAsync("search", new Dictionary<string, object?
 }, cancellationToken: cancellation.Token);
 ```
 
-`GetList`, `GetByName`, `Update` (upsert), and `Delete` manage server definitions. Names are case-insensitive. Configuration reads never decrypt credentials; connecting resolves the exact Secrets keys without token replacement or logging their values, and only for a definition a person approved (`byo secrets approve --mcp <name>`). Missing/empty secrets, an unapproved definition (`SecretAccessDeniedException`), invalid configuration, connection failures, and cancellation propagate as exceptions for the handler to report. Dispose the returned client with `await using` to close the connection and stop a stdio child process.
+`GetList`, `GetByName`, `Update` (upsert), and `Delete` manage server definitions. Names are case-insensitive. Configuration reads never decrypt credentials; connecting resolves the exact Secrets keys without token replacement or logging their values, and only for a definition a person approved (`byo configuration secrets approve --mcp <name>`). Missing/empty secrets, an unapproved definition (`SecretAccessDeniedException`), invalid configuration, connection failures, and cancellation propagate as exceptions for the handler to report. Dispose the returned client with `await using` to close the connection and stop a stdio child process.
 
 Supported transports are `http` (Streamable HTTP), `sse` (legacy HTTP+SSE), and `stdio`. HTTP requires HTTPS, except for loopback servers. `HeaderSecrets` maps header names to Secrets keys containing complete values (including the authentication scheme when needed). For stdio, set `Command`, optional `Args` and `WorkingDirectory`, non-sensitive `Env`, and `EnvSecrets` mapping environment variable names to Secrets keys. Secret environment variables are passed to the child process, not installed in the parent environment. The child also inherits the current process environment. Only configure trusted commands and endpoints.
 

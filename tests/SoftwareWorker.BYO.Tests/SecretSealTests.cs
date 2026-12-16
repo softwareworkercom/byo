@@ -342,7 +342,7 @@ public sealed class SecretSealTests : IDisposable
         Assert.Equal(KeyManagementService.SealedMarker, VaultProvider.Instance.GetSecret(KeyManagementService.SecretKeyName));
     }
 
-    /// <summary>What <c>byo secrets seal</c> does to storage, without unlocking afterwards.</summary>
+    /// <summary>What <c>byo configuration secrets seal</c> does to storage, without unlocking afterwards.</summary>
     private static void Seal()
     {
         SecretSeal.Create(Key.Value, Passphrase).Save();

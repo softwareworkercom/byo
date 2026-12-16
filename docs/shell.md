@@ -26,7 +26,7 @@ The prompt shows the name of your CLI: `byo>` by default, or your [alias](alias.
 
 - **Syntax highlighting**: commands, options, values and quoted text are colored as you type. Unknown commands or options are shown in red before you run them.
 - **Completion menu**: suggestions for commands, subcommands, options, option values and file paths, with their descriptions. The menu opens as you type and the best match is always selected first.
-- **Option values**: parameters declared with pipe-separated values (for example `command|workflow`) suggest those values.
+- **Option values**: parameters declared with pipe-separated values (for example `command|pipeline`) suggest those values.
 - **Path completion**: options whose name contains `file`, `path`, `folder` or `dir`, and any value that looks like a path, complete file and folder names. Paths with spaces are quoted automatically.
 - **History**: `Up`/`Down` browse previous commands. When you have typed something, only commands that start with that text are shown. Entries are stored as they ran: a leading `byo` is dropped, `help <command>` is stored as `<command> --help`, arguments containing spaces are quoted, and a repeated command moves to the end of the history instead of being stored twice.
 - **Inline suggestions**: the most recent matching command from history appears in grey after the cursor. Press `Right` or `End` to accept it, or `Ctrl+Right` to accept the next word.

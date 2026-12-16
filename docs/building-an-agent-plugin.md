@@ -79,7 +79,7 @@ public sealed class TriageAgents : IAgentProvider
 Pack into a local folder that is configured as a [package source](plugins.md#package-sources), then install from it, exactly as for any plugin:
 
 ```bash
-byo settings set --key System:Plugins:Sources --value '["<local feed folder>"]'
+byo configuration settings set --key System:Plugins:Sources --value '["<local feed folder>"]'
 dotnet pack -c Release -o <local feed folder>
 byo plugins install --package BYO.Plugin.TriageAgents
 ```

@@ -219,19 +219,19 @@ public sealed class CliHandlerTests : IDisposable
         await new CommandSetHandler { Name = "Build" }.ExecuteAsync();
         Assert.Contains("Command executable is required", console.Output);
 
-        await new CommandSetHandler { Name = "Build", Executable = "dotnet build", Shell = "cmd", Bookmark = "/Ops/" }.ExecuteAsync();
+        await new CommandSetHandler { Name = "Build", Executable = "dotnet build", Shell = "cmd", Folder = "/Ops/" }.ExecuteAsync();
         var created = Assert.Single(CommandService.GetList());
         Assert.Equal(ShellTypeEnum.Cmd, created.Shell);
         Assert.Equal("Ops", created.Bookmark);
         Assert.Contains("Command added successfully!", console.Output);
 
         console.Input.PushTextWithEnter("n");
-        await new CommandSetHandler { Name = "build", Executable = "other", Bookmark = "Ops" }.ExecuteAsync();
+        await new CommandSetHandler { Name = "build", Executable = "other", Folder = "Ops" }.ExecuteAsync();
         Assert.Equal("dotnet build", Assert.Single(CommandService.GetList()).Executable);
         Assert.Contains("Command update cancelled.", console.Output);
 
         console.PushKeys(ConsoleKey.Enter);
-        await new CommandSetHandler { Name = "build", Executable = "dotnet build -c Release", Bookmark = "ops", Directory = "C:/repo", Shell = "Mxc" }.ExecuteAsync();
+        await new CommandSetHandler { Name = "build", Executable = "dotnet build -c Release", Folder = "ops", Directory = "C:/repo", Shell = "Mxc" }.ExecuteAsync();
         var updated = Assert.Single(CommandService.GetList());
         Assert.Equal("dotnet build -c Release", updated.Executable);
         Assert.Equal("C:/repo", updated.Directory);
@@ -254,7 +254,7 @@ public sealed class CliHandlerTests : IDisposable
     public void CommandSet_ShouldOfferBothPowerShellsAndKeepPowerShellMeaningWindowsPowerShell(string? value, ShellTypeEnum? expected)
     {
         Assert.Equal(expected, CommandSetHandler.ParseShell(value));
-        var shell = CommandsRouter.BuildRootCommand().Subcommands.Single(command => command.Name == "commands")
+        var shell = CommandsRouter.BuildRootCommand().Subcommands.Single(command => command.Name == "bookmarks")
             .Subcommands.Single(command => command.Name == "set").Options.Single(option => option.Name == "--shell");
         Assert.Equal(["Cmd", "CrossPlatformPowerShell", "Mxc", "WindowsPowerShell", "Wsl"],
             shell.GetCompletions(System.CommandLine.Completions.CompletionContext.Empty).Select(item => item.Label).Order());
@@ -305,7 +305,7 @@ public sealed class CliHandlerTests : IDisposable
         using var console = new ConsoleScope();
 
         await new WorkflowListHandler().ExecuteAsync();
-        Assert.Contains("No workflows found.", console.Output);
+        Assert.Contains("No pipelines found.", console.Output);
 
         WorkflowService.Create("Empty", [], "Ops");
         WorkflowService.Create("Steps", [MessageStep("hi"), new WorkflowStep { StepType = WorkflowStepTypeEnum.ExecuteCommand, CommandExecutable = "echo" }]);
@@ -313,7 +313,7 @@ public sealed class CliHandlerTests : IDisposable
 
         Assert.Contains("No steps configured", console.Output);
         Assert.Contains("Execute Command", console.Output);
-        Assert.Contains("Total workflows: 2", console.Output);
+        Assert.Contains("Total pipelines: 2", console.Output);
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public sealed class CliHandlerTests : IDisposable
         using var console = new ConsoleScope(interactive: true);
 
         await new WorkflowDeleteHandler().ExecuteAsync();
-        Assert.Contains("No workflows found.", console.Output);
+        Assert.Contains("No pipelines found.", console.Output);
 
         WorkflowService.Create("Alpha", [MessageStep("a")]);
         WorkflowService.Create("Beta", [MessageStep("b")]);
@@ -335,7 +335,7 @@ public sealed class CliHandlerTests : IDisposable
         console.PushKeys(ConsoleKey.Enter, ConsoleKey.Enter);
         await new WorkflowDeleteHandler().ExecuteAsync();
         Assert.Equal("Beta", Assert.Single(WorkflowService.GetList()).Name);
-        Assert.Contains("Workflow 'Alpha' deleted successfully.", console.Output);
+        Assert.Contains("Pipeline 'Alpha' deleted successfully.", console.Output);
     }
 
     [Fact]
@@ -344,10 +344,10 @@ public sealed class CliHandlerTests : IDisposable
         using var console = new ConsoleScope(interactive: true);
         PushDone(console);
 
-        await new WorkflowSetHandler { Name = "W", Bookmark = "Ops" }.ExecuteAsync();
+        await new WorkflowSetHandler { Name = "W", Folder = "Ops" }.ExecuteAsync();
 
         Assert.Empty(WorkflowService.GetList());
-        Assert.Contains("No steps entered. Workflow creation cancelled.", console.Output);
+        Assert.Contains("No steps entered. Pipeline creation cancelled.", console.Output);
     }
 
     [Fact]
@@ -393,7 +393,7 @@ public sealed class CliHandlerTests : IDisposable
 
         PushDone(console);
 
-        await new WorkflowSetHandler { Name = "W", Bookmark = "/Ops/" }.ExecuteAsync();
+        await new WorkflowSetHandler { Name = "W", Folder = "/Ops/" }.ExecuteAsync();
 
         var workflow = Assert.Single(WorkflowService.GetList());
         Assert.Equal("Ops", workflow.Bookmark);
@@ -405,7 +405,7 @@ public sealed class CliHandlerTests : IDisposable
         Assert.Equal((WorkflowStepTypeEnum.InputAsSecret, "Secret prompt", "Secret:Key"), (workflow.Steps[3].StepType, workflow.Steps[3].Prompt, workflow.Steps[3].StorageKey));
         Assert.Equal((WorkflowStepTypeEnum.ExecuteCommand, "echo custom", (string?)null, ShellTypeEnum.Cmd, false), (workflow.Steps[4].StepType, workflow.Steps[4].CommandExecutable, workflow.Steps[4].CommandDirectory, workflow.Steps[4].CommandShell, workflow.Steps[4].RunAsync));
         Assert.Equal((WorkflowStepTypeEnum.ExecuteCommand, "Saved", true), (workflow.Steps[5].StepType, workflow.Steps[5].CommandName, workflow.Steps[5].RunAsync));
-        Assert.Contains("Workflow 'W' created successfully with 6 step(s).", console.Output);
+        Assert.Contains("Pipeline 'W' created successfully with 6 step(s).", console.Output);
     }
 
     [Fact]
@@ -417,16 +417,16 @@ public sealed class CliHandlerTests : IDisposable
         PushMessageStep(console, "new");
         PushDone(console);
         console.PushKeys(ConsoleKey.DownArrow, ConsoleKey.Enter);
-        await new WorkflowSetHandler { Name = "W", Bookmark = "Ops" }.ExecuteAsync();
+        await new WorkflowSetHandler { Name = "W", Folder = "Ops" }.ExecuteAsync();
         Assert.Equal("old", Assert.Single(WorkflowService.GetList()).Steps[0].Prompt);
-        Assert.Contains("Workflow creation cancelled.", console.Output);
+        Assert.Contains("Pipeline creation cancelled.", console.Output);
 
         PushMessageStep(console, "new");
         PushDone(console);
         console.PushKeys(ConsoleKey.Enter);
-        await new WorkflowSetHandler { Name = "W", Bookmark = "Ops" }.ExecuteAsync();
+        await new WorkflowSetHandler { Name = "W", Folder = "Ops" }.ExecuteAsync();
         Assert.Equal("new", Assert.Single(WorkflowService.GetList()).Steps[0].Prompt);
-        Assert.Contains("Workflow 'W' overridden successfully with 1 step(s).", console.Output);
+        Assert.Contains("Pipeline 'W' overridden successfully with 1 step(s).", console.Output);
     }
 
     private static void PushMessageStep(ConsoleScope console, string prompt)
@@ -601,8 +601,8 @@ public sealed class CliHandlerTests : IDisposable
         await new RunCommandHandler().ExecuteAsync();
         await new RunWorkflowHandler().ExecuteAsync();
 
-        Assert.Contains("No commands found. Use 'byo commands create' first.", console.Output);
-        Assert.Contains("No workflows found. Use 'byo workflows create' first.", console.Output);
+        Assert.Contains("No commands found. Use 'byo bookmarks set' first.", console.Output);
+        Assert.Contains("No pipelines found. Use 'byo pipelines set' first.", console.Output);
     }
 
     [Fact]
@@ -613,10 +613,10 @@ public sealed class CliHandlerTests : IDisposable
         WorkflowService.Create("W", [MessageStep("w")]);
 
         await new RunCommandHandler { Name = "Nope" }.ExecuteAsync();
-        await new RunWorkflowHandler { Name = "Nope", Bookmark = "Ops" }.ExecuteAsync();
+        await new RunWorkflowHandler { Name = "Nope", Folder = "Ops" }.ExecuteAsync();
 
         Assert.Contains("Command 'Nope' was not found in bookmark '/'.", console.Output);
-        Assert.Contains("Workflow 'Nope' was not found in bookmark 'Ops'.", console.Output);
+        Assert.Contains("Pipeline 'Nope' was not found in bookmark 'Ops'.", console.Output);
     }
 
     [Fact]
@@ -634,7 +634,7 @@ public sealed class CliHandlerTests : IDisposable
         WorkflowService.Create("W", [MessageStep("run-handler-workflow")], "Ops");
 
         await new RunCommandHandler { Name = "say" }.ExecuteAsync();
-        await new RunWorkflowHandler { Name = "w", Bookmark = "/Ops/" }.ExecuteAsync();
+        await new RunWorkflowHandler { Name = "w", Folder = "/Ops/" }.ExecuteAsync();
 
         Assert.Contains("run-handler-command", console.Output);
         Assert.Contains("run-handler-workflow", console.Output);

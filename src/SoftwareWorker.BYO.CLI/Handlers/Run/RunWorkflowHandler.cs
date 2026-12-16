@@ -6,29 +6,29 @@ using SoftwareWorker.BYO.SDK.Services;
 namespace SoftwareWorker.BYO.CLI.Handlers.Run
 {
     /// <summary>
-    /// <c>byo run workflow</c>: finds a workflow by <c>--bookmark</c> and <c>--name</c>, or lets the user browse to it,
+    /// <c>byo run pipeline</c>: finds a pipeline by <c>--folder</c> and <c>--name</c>, or lets the user browse to it,
     /// and runs its steps. Any other <c>--key value</c> pair is a token value.
     /// </summary>
     [AllowDynamicParameters]
-    [Command("run", "Run a saved command, workflow, or AI agent")]
-    [Command("workflow", "Run a workflow", Level = 2)]
-    [Parameter("bookmark", "Bookmark hierarchy path to locate the workflow", false, null)]
-    [Parameter("name", "Name of the workflow to run", false, null)]
+    [Command("run", "Run a saved command, pipeline, or AI agent")]
+    [Command("pipeline", "Run a pipeline", Level = 2)]
+    [Parameter("folder", "Bookmark folder of the pipeline", false, null)]
+    [Parameter("name", "Name of the pipeline to run", false, null)]
     internal sealed class RunWorkflowHandler : BaseCommandHandler
     {
         public string? Name { get; set; }
-        public string? Bookmark { get; set; }
+        public string? Folder { get; set; }
 
         public override async Task ExecuteAsync()
         {
             var workflows = WorkflowService.GetList().ToList();
             if (workflows.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No workflows found. Use 'byo workflows create' first.");
+                UserInterfaceService.ShowWarning("No pipelines found. Use 'byo pipelines set' first.");
                 return;
             }
 
-            var selectedWorkflow = FindWorkflow(workflows, Name, Bookmark);
+            var selectedWorkflow = FindWorkflow(workflows, Name, Folder);
             if (selectedWorkflow == null)
             {
                 return;
@@ -46,11 +46,11 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                     bookmark,
                     w => w.Bookmark,
                     w => w.Name,
-                    "workflow to run",
-                    "workflows");
+                    "pipeline to run",
+                    "pipelines");
                 if (chosen == null)
                 {
-                    UserInterfaceService.ShowWarning("No workflow selected.");
+                    UserInterfaceService.ShowWarning("No pipeline selected.");
                 }
 
                 return chosen;
@@ -66,7 +66,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             if (selected == null)
             {
                 var bookmarkLabel = string.IsNullOrWhiteSpace(bookmark) ? "/" : bookmark;
-                UserInterfaceService.ShowWarning($"Workflow '{name}' was not found in bookmark '{bookmarkLabel}'.");
+                UserInterfaceService.ShowWarning($"Pipeline '{name}' was not found in bookmark '{bookmarkLabel}'.");
             }
 
             return selected;

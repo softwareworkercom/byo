@@ -1,30 +1,30 @@
-# commands command group
+# bookmarks command group
 
 Manage saved shell commands.
 
 ## Table of Contents
 
-- [commands set](#commands-set)
+- [bookmarks set](#bookmarks-set)
   - [Syntax](#syntax)
   - [Options](#options)
   - [Shell types](#shell-types)
   - [Examples](#examples)
   - [Behavior](#behavior)
-- [commands list](#commands-list)
+- [bookmarks list](#bookmarks-list)
   - [Syntax](#syntax-1)
   - [Behavior](#behavior-1)
-- [commands delete](#commands-delete)
+- [bookmarks delete](#bookmarks-delete)
   - [Syntax](#syntax-2)
   - [Behavior](#behavior-2)
 
-## commands set
+## bookmarks set
 
 Create or update a saved command.
 
 ### Syntax
 
 ```bash
-byo commands set --name <name> --executable <command> [--bookmark <path>] [--shell <WindowsPowerShell|CrossPlatformPowerShell|Cmd|Wsl|Mxc>] [--directory <path>]
+byo bookmarks set --name <name> --executable <command> [--folder <path>] [--shell <WindowsPowerShell|CrossPlatformPowerShell|Cmd|Wsl|Mxc>] [--directory <path>]
 ```
 
 ### Options
@@ -33,7 +33,7 @@ byo commands set --name <name> --executable <command> [--bookmark <path>] [--she
 |--------|----------|-------------|
 | `--name` | Yes | Display name for the command |
 | `--executable` | Yes | Shell command to execute. Supports `{{tokenName}}` |
-| `--bookmark` | No | Bookmark hierarchy path (for example `DevOps/Deploy`) |
+| `--folder` | No | Bookmark hierarchy path (for example `DevOps/Deploy`) |
 | `--shell` | No | Shell type: `WindowsPowerShell`, `CrossPlatformPowerShell`, `Cmd`, `Wsl`, or `Mxc`. Defaults to `WindowsPowerShell` on Windows |
 | `--directory` | No | Working directory for execution |
 
@@ -49,7 +49,7 @@ The `--shell` option controls which shell runtime executes your saved command.
 - Typical examples: `Get-ChildItem`, `Invoke-RestMethod`, `dotnet build`.
 
 ```bash
-byo commands set --name "Build" --shell WindowsPowerShell --executable "dotnet build"
+byo bookmarks set --name "Build" --shell WindowsPowerShell --executable "dotnet build"
 ```
 
 `PowerShell` is still accepted as the earlier name of this shell, so existing scripts that pass `--shell PowerShell` keep running Windows PowerShell.
@@ -60,7 +60,7 @@ byo commands set --name "Build" --shell WindowsPowerShell --executable "dotnet b
 - Good choice for modern PowerShell syntax (such as `&&`, `??` and ternaries) and for commands that should behave the same on every platform.
 
 ```bash
-byo commands set --name "Build" --shell CrossPlatformPowerShell --executable "dotnet build && dotnet test"
+byo bookmarks set --name "Build" --shell CrossPlatformPowerShell --executable "dotnet build && dotnet test"
 ```
 
 Both PowerShell shells receive the command encoded, so quotes in it reach PowerShell unchanged.
@@ -72,7 +72,7 @@ Both PowerShell shells receive the command encoded, so quotes in it reach PowerS
 - Typical examples: `dir`, `set`, `.bat`-style command chains.
 
 ```bash
-byo commands set --name "Legacy Build" --shell Cmd --executable "build.bat"
+byo bookmarks set --name "Legacy Build" --shell Cmd --executable "build.bat"
 ```
 
 #### `Wsl`
@@ -82,7 +82,7 @@ byo commands set --name "Legacy Build" --shell Cmd --executable "build.bat"
 - Prefer Linux-style command syntax and paths inside WSL context.
 
 ```bash
-byo commands set --name "List Linux Files" --shell Wsl --executable "ls -la ~/project"
+byo bookmarks set --name "List Linux Files" --shell Wsl --executable "ls -la ~/project"
 ```
 
 #### `Mxc`
@@ -92,7 +92,7 @@ byo commands set --name "List Linux Files" --shell Wsl --executable "ls -la ~/pr
 - Command output is captured and reported back through BYO like other saved commands.
 
 ```bash
-byo commands set --name "Contained Build" --shell Mxc --executable "dotnet build"
+byo bookmarks set --name "Contained Build" --shell Mxc --executable "dotnet build"
 ```
 
 #### Choosing the right shell
@@ -106,9 +106,9 @@ byo commands set --name "Contained Build" --shell Mxc --executable "dotnet build
 ### Examples
 
 ```bash
-byo commands set --name "List Files" --executable "Get-ChildItem" --shell CrossPlatformPowerShell
-byo commands set --name "API Health Check" --bookmark "Monitoring/API" --shell WindowsPowerShell --executable "curl.exe -H 'Authorization: Bearer {{ApiToken}}' '{{ApiBaseUrl}}/health'"
-byo commands set --name "Build Solution" --executable "dotnet build" --directory "C:\Projects\MySolution" --shell WindowsPowerShell
+byo bookmarks set --name "List Files" --executable "Get-ChildItem" --shell CrossPlatformPowerShell
+byo bookmarks set --name "API Health Check" --folder "Monitoring/API" --shell WindowsPowerShell --executable "curl.exe -H 'Authorization: Bearer {{ApiToken}}' '{{ApiBaseUrl}}/health'"
+byo bookmarks set --name "Build Solution" --executable "dotnet build" --directory "C:\Projects\MySolution" --shell WindowsPowerShell
 ```
 
 ### Behavior
@@ -116,14 +116,14 @@ byo commands set --name "Build Solution" --executable "dotnet build" --directory
 - If name + bookmark already exists, prompts to update
 - Validates required fields
 
-## commands list
+## bookmarks list
 
 List saved commands.
 
 ### Syntax
 
 ```bash
-byo commands list
+byo bookmarks list
 ```
 
 ### Behavior
@@ -131,14 +131,14 @@ byo commands list
 - Groups by bookmark
 - Displays name, bookmark, executable, directory, and created date
 
-## commands delete
+## bookmarks delete
 
 Delete a saved command.
 
 ### Syntax
 
 ```bash
-byo commands delete
+byo bookmarks delete
 ```
 
 ### Behavior

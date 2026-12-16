@@ -15,11 +15,11 @@ Use it as grounding for any agent that should help users adopt BYO CLI.
 ## What the skill teaches the agent to do
 
 - Prefer a saved command when one shell command is enough
-- Prefer a workflow when the task has multiple steps or needs secret collection
+- Prefer a pipeline when the task has multiple steps or needs secret collection
 - Prefer an AI agent when the task needs an AI coding tool's judgement with set instructions and tools
 - Prefer a plugin when the user needs a real `byo <group> <action>` capability
 - Turn repeated values into settings and sensitive values into secrets
-- Use secrets without reading them: BYO refuses to show an agent a secret's value, so the skill tells the agent to write `{{Key}}` tokens and to hand `byo secrets approve` and `byo secrets unlock` to the user — see [Who can read a secret](secrets.md#who-can-read-a-secret)
+- Use secrets without reading them: BYO refuses to show an agent a secret's value, so the skill tells the agent to write `{{Key}}` tokens and to hand `byo configuration secrets approve` and `byo configuration secrets unlock` to the user — see [Who can read a secret](secrets.md#who-can-read-a-secret)
 - End with concrete verification commands
 
 ## Fast path by scenario
@@ -31,28 +31,28 @@ Use this when the user already has a command that works and wants to stop retypi
 Typical output from the agent should include:
 
 ```bash
-byo commands set --name "Build solution" --bookmark "Development" --shell WindowsPowerShell --executable "dotnet build"
-byo commands list
-byo run command --name "Build solution" --bookmark "Development"
+byo bookmarks set --name "Build solution" --folder "Development" --shell WindowsPowerShell --executable "dotnet build"
+byo bookmarks list
+byo run bookmark --name "Build solution" --folder "Development"
 ```
 
-See also: [commands](commands.md), [run](run.md), and [Token replacement](token-replacement.md).
+See also: [bookmarks](bookmarks.md), [run](run.md), and [Token replacement](token-replacement.md).
 
-### Turn a runbook into a workflow
+### Turn a runbook into a pipeline
 
 Use this when the task has several steps, or when the flow should prompt for a secret and then execute saved commands.
 
 Typical output from the agent should include:
 
 ```bash
-byo workflows set --name "Release smoke test" --bookmark "Operations"
-byo workflows list
-byo run workflow --name "Release smoke test" --bookmark "Operations"
+byo pipelines set --name "Release smoke test" --folder "Operations"
+byo pipelines list
+byo run pipeline --name "Release smoke test" --folder "Operations"
 ```
 
-The agent should also list the workflow steps to add in the order they should run.
+The agent should also list the pipeline steps to add in the order they should run.
 
-See also: [workflows](workflows.md), [run](run.md), [settings](settings.md), and [secrets](secrets.md).
+See also: [pipelines](pipelines.md), [run](run.md), [settings](settings.md), and [secrets](secrets.md).
 
 ### Run an AI agent
 
@@ -63,7 +63,7 @@ Typical output from the agent should include:
 ```bash
 byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
 byo agents model list --harness claude
-byo agents set --path ".github/agents/code-reviewer-agent" --bookmark "Review" --harness claude --model sonnet --mcpservers github
+byo agents set --path ".github/agents/code-reviewer-agent" --folder "Review" --harness claude --model sonnet --mcpservers github
 byo agents list
 byo run agent --name code-reviewer-agent --harness claude --model sonnet --task "Review the current branch."
 ```
@@ -79,16 +79,16 @@ Typical output from the agent should include:
 ```bash
 dotnet new classlib -n BYO.Plugin.Example
 dotnet add package BYO.SDK --version <match the installed BYO CLI>
-byo settings set --key System:Plugins:Sources --value '["<local feed folder>"]'
+byo configuration settings set --key System:Plugins:Sources --value '["<local feed folder>"]'
 byo plugins install --package BYO.Plugin.Example
 ```
 
 See also: [Building a plugin](building-a-plugin.md) and [plugins](plugins.md).
 
-## Recommended agent workflow
+## Recommended agent pipeline
 
 1. Identify the user outcome.
-2. Decide whether the answer is a saved command, workflow, AI agent, or plugin.
+2. Decide whether the answer is a saved command, pipeline, AI agent, or plugin.
 3. Move reused values into settings and secrets.
 4. Produce ready-to-run `byo` commands.
 5. Finish with a verification command.

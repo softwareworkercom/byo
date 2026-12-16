@@ -5,29 +5,29 @@ using SoftwareWorker.BYO.SDK.Services;
 namespace SoftwareWorker.BYO.CLI.Handlers.Run
 {
     /// <summary>
-    /// <c>byo run command</c>: finds a saved command by <c>--bookmark</c> and <c>--name</c>, or lets the user browse to
+    /// <c>byo run bookmark</c>: finds a saved command by <c>--folder</c> and <c>--name</c>, or lets the user browse to
     /// it, resolves its tokens and runs it in its shell. Any other <c>--key value</c> pair is a token value.
     /// </summary>
     [AllowDynamicParameters]
-    [Command("run", "Run a saved command, workflow, or AI agent")]
-    [Command("command", "Run a saved command", Level = 2)]
-    [Parameter("bookmark", "Bookmark hierarchy path to locate the command", false, null)]
+    [Command("run", "Run a saved command, pipeline, or AI agent")]
+    [Command("bookmark", "Run a saved command from its bookmark", Level = 2)]
+    [Parameter("folder", "Bookmark folder of the command", false, null)]
     [Parameter("name", "Name of the command to run", false, null)]
     internal sealed class RunCommandHandler : BaseCommandHandler
     {
         public string? Name { get; set; }
-        public string? Bookmark { get; set; }
+        public string? Folder { get; set; }
 
         public override async Task ExecuteAsync()
         {
             var commands = CommandService.GetList().ToList();
             if (commands.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No commands found. Use 'byo commands create' first.");
+                UserInterfaceService.ShowWarning("No commands found. Use 'byo bookmarks set' first.");
                 return;
             }
 
-            var selectedCommand = FindCommand(commands, Name, Bookmark);
+            var selectedCommand = FindCommand(commands, Name, Folder);
             if (selectedCommand == null)
             {
                 return;

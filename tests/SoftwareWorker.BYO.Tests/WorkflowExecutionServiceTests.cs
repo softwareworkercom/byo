@@ -23,7 +23,7 @@ public sealed class WorkflowExecutionServiceTests
         var result = await WorkflowExecutionService.ExecuteWorkflowAsync(new Workflow { Name = "Empty" });
 
         Assert.False(result);
-        Assert.Contains("No steps found in this workflow.", console.Output);
+        Assert.Contains("No steps found in this pipeline.", console.Output);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class WorkflowExecutionServiceTests
         var result = await WorkflowExecutionService.ExecuteWorkflowAsync(workflow);
 
         Assert.True(result);
-        Assert.Contains($"Executing workflow 'Messages' with {colors.Length} step(s)...", console.Output);
+        Assert.Contains($"Executing pipeline 'Messages' with {colors.Length} step(s)...", console.Output);
         Assert.All(colors, color => Assert.Contains($"text-{color}", console.Output));
     }
 
@@ -98,7 +98,7 @@ public sealed class WorkflowExecutionServiceTests
         var result = await WorkflowExecutionService.ExecuteWorkflowAsync(workflow);
 
         Assert.False(result);
-        Assert.Contains("Workflow execution interrupted by user.", console.Output);
+        Assert.Contains("Pipeline execution interrupted by user.", console.Output);
         Assert.DoesNotContain("never shown", console.Output);
     }
 

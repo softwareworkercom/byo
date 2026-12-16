@@ -68,43 +68,52 @@
   interface Group {
     desc: string;
     subs?: Record<string, string>;
+    /** Command groups nested in this one, such as configuration settings. */
+    groups?: Record<string, Group>;
     options?: Item[];
     values?: Record<string, string[]>;
   }
   const GROUPS: Record<string, Group> = {
-    agents: { desc: "AI agent management (run agents with 'byo run agent')", subs: { delete: 'Delete an AI agent', list: 'List all AI agents', mcp: 'MCP servers that agents and SDK consumers connect to', model: 'Models that AI tools offer agents', set: 'Create a new AI agent, or install a Hub-and-Spoke agent package with --path' } },
-    alias: { desc: 'Shell alias management', subs: { delete: 'Remove the shell alias for byo', set: 'Set or change the shell alias for byo' } },
-    commands: { desc: 'Saved command management', subs: { delete: 'Delete a saved command', list: 'List all saved commands', set: 'Create a new saved command' } },
+    agents: { desc: "AI agent management (run agents with 'byo run agent')", subs: { delete: 'Delete an AI agent', list: 'List all AI agents', mcp: 'MCP servers that agents and SDK consumers connect to', model: 'Models that agent harnesses offer', set: 'Create a new AI agent, or install a Hub-and-Spoke agent package with --path' } },
+    bookmarks: { desc: 'Saved commands, organised in bookmarks', subs: { delete: 'Delete a saved command', list: 'List all saved commands', set: 'Create a new saved command' } },
+    configuration: {
+      desc: 'Settings, secrets, saved files and the shell alias',
+      groups: {
+        alias: { desc: 'Shell alias management', subs: { delete: 'Remove the shell alias for byo', set: 'Set or change the shell alias for byo' } },
+        files: { desc: 'Saved text files operations', subs: { delete: "Delete a saved file's key; the file on disk is not touched", list: 'List saved files with their paths and current sizes', set: 'Save the path of a text file under a key; the file is read each time the key is used' } },
+        secrets: { desc: 'Encrypted secrets operations', subs: { approve: 'Approve the commands, pipelines, settings and MCP servers that use secrets', delete: 'Delete a secret', export: 'Export secrets to an encrypted transfer file for another computer', import: "Import secrets from a transfer file made by 'configuration secrets export'", list: 'List the keys of the stored secrets', lock: 'Lock sealed secrets now, before their time is up', reencrypt: 'Re-encrypt all secrets with a new key', seal: "Put the secrets' key behind a passphrase, out of reach of other programs and AI agents", set: 'Set a secret', show: "Show one secret's value to a person", status: 'Show how secrets are protected: sealed or not, locked or unlocked', unlock: 'Unlock sealed secrets for this session with the passphrase', unseal: "Remove the passphrase and put the secrets' key back in the operating system's credentials store" } },
+        settings: { desc: 'Settings operations', subs: { delete: 'Delete a setting', import: 'Import a setting value from a JSON file', list: 'Read settings', set: 'Set a setting' } },
+      },
+    },
+    pipelines: { desc: 'Pipeline management', subs: { delete: 'Delete a pipeline', list: 'List all pipelines', set: 'Create a new pipeline with interactive steps' } },
     plugins: { desc: 'Custom plugin management', subs: { install: 'Install BYO CLI Plugin from a local feed or NuGet.org', list: 'List available BYO CLI Plugins', uninstall: 'Uninstall BYO CLI Plugin' } },
-    run: { desc: 'Run a saved command, workflow, or AI agent', subs: { agent: 'Ask an AI agent to do a task', command: 'Run a saved command', workflow: 'Run a workflow' } },
-    secrets: { desc: 'Encrypted secrets operations', subs: { delete: 'Delete a secret', export: 'Export secrets to an encrypted transfer file for another computer', import: "Import secrets from a transfer file made by 'secrets export'", list: 'Read secrets', reencrypt: 'Re-encrypt all secrets with a new key', set: 'Set a secret' } },
-    settings: { desc: 'Settings operations', subs: { delete: 'Delete a setting', list: 'Read settings', set: 'Set a setting' } },
-    workflows: { desc: 'Workflow management', subs: { delete: 'Delete a workflow', list: 'List all workflows', set: 'Create a new workflow with interactive steps' } },
+    run: { desc: 'Run a saved command, pipeline, or AI agent', subs: { agent: 'Ask an AI agent to do a task', bookmark: 'Run a saved command from its bookmark', pipeline: 'Run a pipeline' } },
   };
   const LEAF_OPTIONS: Record<string, Item[]> = {
     'run agent': [
       { label: '--name', desc: 'Name of the agent to run' },
-      { label: '--bookmark', desc: 'Bookmark hierarchy path to locate the agent' },
       { label: '--task', desc: "What to ask the agent to do in this run (defaults to its Prompt or PromptFile setting)" },
+      { label: '--harness', desc: 'Harness ID that runs the agent, such as claude or copilot' },
+      { label: '--model', desc: "Model ID the harness selects for the run, or 'default' for the harness's own" },
     ],
-    'run command': [
+    'run bookmark': [
       { label: '--name', desc: 'Name of the command to run' },
-      { label: '--bookmark', desc: 'Bookmark hierarchy path to locate the command' },
+      { label: '--folder', desc: 'Bookmark folder of the command' },
     ],
-    'run workflow': [
-      { label: '--name', desc: 'Name of the workflow to run' },
-      { label: '--bookmark', desc: 'Bookmark hierarchy path to locate the workflow' },
+    'run pipeline': [
+      { label: '--name', desc: 'Name of the pipeline to run' },
+      { label: '--folder', desc: 'Bookmark folder of the pipeline' },
     ],
-    'commands set': [
+    'bookmarks set': [
       { label: '--name', desc: 'Command name' },
-      { label: '--bookmark', desc: 'Bookmark hierarchy path (e.g. DevOps/Deploy)' },
+      { label: '--folder', desc: 'Bookmark folder (e.g. DevOps/Deploy)' },
       { label: '--executable', desc: 'Command executable (use {{tokenName}} for tokens resolved from configuration)' },
       { label: '--shell', desc: 'Shell type (defaults to WindowsPowerShell on Windows)' },
       { label: '--directory', desc: 'Working directory' },
     ],
-    'commands delete': [
+    'bookmarks delete': [
       { label: '--name', desc: 'Command name' },
-      { label: '--bookmark', desc: 'Bookmark hierarchy path (e.g. DevOps/Deploy)' },
+      { label: '--folder', desc: 'Bookmark folder (e.g. DevOps/Deploy)' },
     ],
   };
   const BUILTINS: Item[] = [
@@ -129,9 +138,19 @@
         values: {},
       };
     }
-    const group = GROUPS[path[0]];
-    if (path.length === 1) {
-      if (group.subs) return { subs: Object.entries(group.subs).map(([label, desc]) => ({ label, desc })), options: [HELP], values: {} };
+    // Walk down nested groups (configuration settings ...) as far as the path names them.
+    let group = GROUPS[path[0]];
+    let depth = 1;
+    while (depth < path.length && group.groups?.[path[depth]]) {
+      group = group.groups[path[depth]];
+      depth++;
+    }
+    if (depth === path.length) {
+      const subs = [
+        ...Object.entries(group.groups ?? {}).map(([label, g]) => ({ label, desc: g.desc })),
+        ...Object.entries(group.subs ?? {}).map(([label, desc]) => ({ label, desc })),
+      ];
+      if (subs.length > 0) return { subs, options: [HELP], values: {} };
       return { subs: [], options: [...(group.options ?? []), ...COMMON], values: group.values ?? {} };
     }
     return { subs: [], options: [...(LEAF_OPTIONS[path.join(' ')] ?? []), ...COMMON], values: {} };
@@ -288,31 +307,31 @@
   const SCRIPT: Act[] = [
     { kind: 'type', text: 'byo' },
     { kind: 'enter', out: banner, mode: 'byo', delay: 480 },
-    { kind: 'type', text: 'commands set --name "Say hello" --bookmark Demo --executable "echo Hello from byo"' },
+    { kind: 'type', text: 'bookmarks set --name "Say hello" --folder Demo --executable "echo Hello from byo"' },
     { kind: 'enter', out: () => [out('Command added successfully!', 'green'), ...completed(3, 9)] },
-    { kind: 'type', text: 'commands list' },
+    { kind: 'type', text: 'bookmarks list' },
     { kind: 'enter', out: list },
-    { kind: 'type', text: 'run c' },
+    { kind: 'type', text: 'run b' },
     { kind: 'accept' },
-    { kind: 'type', text: '--name "Say hello" --bookmark Demo' },
+    { kind: 'type', text: '--name "Say hello" --folder Demo' },
     {
       kind: 'enter',
       delay: 320,
       out: () => [out('Command: echo Hello from byo', 'blue'), out(`Directory: ${HOME}`, 'blue'), out('Hello from byo'), ...completed(84, 140)],
     },
-    { kind: 'type', text: 'comands list' },
+    { kind: 'type', text: 'bokmarks list' },
     {
       kind: 'enter',
       failed: true,
       out: () => [
         out('Required command was not provided.', 'red'),
-        out("Unrecognized command or argument 'comands'.", 'red'),
+        out("Unrecognized command or argument 'bokmarks'.", 'red'),
         out("Unrecognized command or argument 'list'.", 'red'),
         blank(),
         ...rootHelp(),
       ],
     },
-    { kind: 'type', text: 'comm' },
+    { kind: 'type', text: 'bookm' },
     { kind: 'suggest' },
     { kind: 'enter', out: list },
     { kind: 'type', text: 'exit' },

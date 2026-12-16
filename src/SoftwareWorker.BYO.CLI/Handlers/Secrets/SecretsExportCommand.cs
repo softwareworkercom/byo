@@ -6,8 +6,9 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
-    [Command("secrets", "Encrypted secrets operations")]
-    [Command("export", "Export secrets to an encrypted transfer file for another computer", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("secrets", "Encrypted secrets operations", Level = 2)]
+    [Command("export", "Export secrets to an encrypted transfer file for another computer", Level = 3)]
     [Parameter("keys", "Comma-separated secret keys or key prefixes to export, or * for every secret", true, null)]
     [Parameter("file", "Path of the transfer file to create", true, null)]
     [Parameter("expires", "Hours the transfer file can be imported for (default 24, at most 720)", false, null)]
@@ -32,7 +33,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             var secrets = SecretsService.GetKeys().ToDictionary(key => key, _ => string.Empty);
             if (secrets.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No secrets found. Use 'byo secrets set --key <key> --value <value>' to add one.");
+                UserInterfaceService.ShowWarning("No secrets found. Use 'byo configuration secrets set --key <key> --value <value>' to add one.");
                 return;
             }
 
@@ -82,7 +83,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                 "The code is shown only now. Send the file by any means, and give the code another way: " +
                 "whoever has both can read these secrets.");
             UserInterfaceService.ShowGrey(
-                $"On the other computer run 'byo secrets import --file <file>' before {DateTime.Now.Add(lifetime):yyyy-MM-dd HH:mm}, then delete the file.");
+                $"On the other computer run 'byo configuration secrets import --file <file>' before {DateTime.Now.Add(lifetime):yyyy-MM-dd HH:mm}, then delete the file.");
         }
 
         private bool TryGetLifetime(out TimeSpan lifetime)
@@ -110,7 +111,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                 var selected = SecretsTransferService.Select(secrets, Keys);
                 if (selected.Count == 0)
                 {
-                    UserInterfaceService.ShowError($"No secret matches --keys '{Keys}'. Use 'byo secrets list' to see the keys.");
+                    UserInterfaceService.ShowError($"No secret matches --keys '{Keys}'. Use 'byo configuration secrets list' to see the keys.");
                     return null;
                 }
 

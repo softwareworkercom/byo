@@ -5,8 +5,9 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
-    [Command("secrets", "Encrypted secrets operations")]
-    [Command("import", "Import secrets from a transfer file made by 'secrets export'", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("secrets", "Encrypted secrets operations", Level = 2)]
+    [Command("import", "Import secrets from a transfer file made by 'configuration secrets export'", Level = 3)]
     [Parameter("file", "Path of the transfer file", true, null)]
     public class SecretsImportCommand : BaseCommandHandler
     {
@@ -50,7 +51,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             if (string.IsNullOrWhiteSpace(code))
             {
                 UserInterfaceService.ShowError(
-                    "No transfer code was given. In a script, send it on standard input: echo <code> | byo secrets import --file <file>.");
+                    "No transfer code was given. In a script, send it on standard input: echo <code> | byo configuration secrets import --file <file>.");
                 return;
             }
 
@@ -124,7 +125,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             {
                 var reason = UserInterfaceService.IsInteractive
                     ? "you chose to keep the current value"
-                    : "scripts cannot replace a secret; delete it first with 'byo secrets delete --key <key>', or import from a terminal";
+                    : "scripts cannot replace a secret; delete it first with 'byo configuration secrets delete --key <key>', or import from a terminal";
                 UserInterfaceService.ShowWarning($"Not replaced ({reason}): {string.Join(", ", kept)}");
             }
 

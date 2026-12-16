@@ -4,7 +4,7 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Commands
 {
-    [Command("commands", "Saved command management")]
+    [Command("bookmarks", "Saved commands, organised in bookmarks")]
     [Command("delete", "Delete a saved command", Level = 2)]
     internal class CommandDeleteHandler : BaseCommandHandler
     {
@@ -14,7 +14,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Commands
 
             if (commands.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No saved commands found. Use 'byo commands create' to add a command.");
+                UserInterfaceService.ShowWarning("No saved commands found. Use 'byo bookmarks set' to add a command.");
                 return;
             }
 

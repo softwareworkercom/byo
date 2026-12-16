@@ -5,11 +5,12 @@ using SoftwareWorker.BYO.SDK.Services;
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
     /// <summary>
-    /// <c>byo secrets show</c>: the one command that prints a secret's value. It is for a person: it asks for a
+    /// <c>byo configuration secrets show</c>: the one command that prints a secret's value. It is for a person: it asks for a
     /// confirmation in a terminal, or for the passphrase when secrets are sealed, and it refuses an AI agent.
     /// </summary>
-    [Command("secrets", "Encrypted secrets operations")]
-    [Command("show", "Show one secret's value to a person", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("secrets", "Encrypted secrets operations", Level = 2)]
+    [Command("show", "Show one secret's value to a person", Level = 3)]
     [Parameter("key", "The key of the secret to show", true, null)]
     internal sealed class SecretsShowHandler : BaseCommandHandler
     {
@@ -25,7 +26,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                 var keys = SecretsService.GetKeys();
                 if (keys.Count == 0)
                 {
-                    UserInterfaceService.ShowWarning("No secrets found. Use 'byo secrets set --key <key> --value <value>' to add one.");
+                    UserInterfaceService.ShowWarning("No secrets found. Use 'byo configuration secrets set --key <key> --value <value>' to add one.");
                     return;
                 }
 

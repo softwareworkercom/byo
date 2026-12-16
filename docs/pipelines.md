@@ -1,14 +1,14 @@
-# workflows command group
+# pipelines command group
 
-Manage multi-step automation workflows.
+Manage multi-step automation pipelines.
 
 ## Table of Contents
 
-- [workflows set](#workflows-set)
+- [pipelines set](#pipelines-set)
   - [Syntax](#syntax)
   - [Options](#options)
   - [Behavior](#behavior)
-  - [Workflow step types (detailed)](#workflow-step-types-detailed)
+  - [Pipeline step types (detailed)](#pipeline-step-types-detailed)
     - [1) Message](#1-message)
     - [2) YesNoQuestion](#2-yesnoquestion)
     - [3) InputAsSetting](#3-inputassetting)
@@ -16,28 +16,28 @@ Manage multi-step automation workflows.
     - [5) ExecuteCommand](#5-executecommand)
   - [Example step sequence](#example-step-sequence)
   - [Step design tips](#step-design-tips)
-- [workflows list](#workflows-list)
+- [pipelines list](#pipelines-list)
   - [Syntax](#syntax-1)
-- [workflows delete](#workflows-delete)
+- [pipelines delete](#pipelines-delete)
   - [Syntax](#syntax-2)
   - [Behavior](#behavior-1)
 
-## workflows set
+## pipelines set
 
-Create or update a workflow with interactive step entry.
+Create or update a pipeline with interactive step entry.
 
 ### Syntax
 
 ```bash
-byo workflows set --name <name> --bookmark <path>
+byo pipelines set --name <name> --folder <path>
 ```
 
 ### Options
 
 | Option | Required | Description |
 |--------|----------|-------------|
-| `--name` | Yes | Workflow name |
-| `--bookmark` | Yes | Bookmark hierarchy path |
+| `--name` | Yes | Pipeline name |
+| `--folder` | Yes | Bookmark hierarchy path |
 
 ### Behavior
 
@@ -51,9 +51,9 @@ Supports these step types:
 
 Steps execute in the order created.
 
-### Workflow step types (detailed)
+### Pipeline step types (detailed)
 
-When you run `byo workflows set`, BYO repeatedly asks you to choose a step type and configure it.
+When you run `byo pipelines set`, BYO repeatedly asks you to choose a step type and configure it.
 
 ---
 
@@ -88,7 +88,7 @@ Use this step for confirmation gates.
 **Interactive prompts:**
 
 - `Enter question to ask`
-- `Interrupt workflow if answer is No?`
+- `Interrupt pipeline if answer is No?`
 
 **Fields captured:**
 
@@ -97,8 +97,8 @@ Use this step for confirmation gates.
 
 **Behavior notes:**
 
-- If `InterruptOnNo` is enabled and the answer is `No`, the workflow stops.
-- If disabled, the workflow continues regardless of answer.
+- If `InterruptOnNo` is enabled and the answer is `No`, the pipeline stops.
+- If disabled, the pipeline continues regardless of answer.
 
 **Good use cases:**
 
@@ -165,7 +165,7 @@ Use this step to collect sensitive input and store it as a secret.
 
 Use this step to run a command — either an existing saved command from the
 command library, or a one-off custom command entered inline that is not saved
-with `byo commands set`.
+with `byo bookmarks set`.
 
 **Interactive prompts:**
 
@@ -181,7 +181,7 @@ with `byo commands set`.
 
 **Behavior notes:**
 
-- Command execution supports token replacement the same way as `byo run command`.
+- Command execution supports token replacement the same way as `byo run bookmark`.
 
 **Good use cases:**
 
@@ -193,7 +193,7 @@ with `byo commands set`.
 
 ### Example step sequence
 
-Typical production workflow structure:
+Typical production pipeline structure:
 
 1. `Message` — announce start
 2. `YesNoQuestion` — confirm continuation
@@ -209,26 +209,26 @@ Typical production workflow structure:
 - Add `Message` steps before and after risky operations.
 - Use `YesNoQuestion` before irreversible changes.
 - Prefer `InputAsSecret` for anything credential-like.
-- Reuse saved commands in `ExecuteCommand` steps to keep workflows maintainable.
+- Reuse saved commands in `ExecuteCommand` steps to keep pipelines maintainable.
 
-## workflows list
+## pipelines list
 
-List workflows.
+List pipelines.
 
 ### Syntax
 
 ```bash
-byo workflows list
+byo pipelines list
 ```
 
-## workflows delete
+## pipelines delete
 
-Delete a workflow.
+Delete a pipeline.
 
 ### Syntax
 
 ```bash
-byo workflows delete
+byo pipelines delete
 ```
 
 ### Behavior

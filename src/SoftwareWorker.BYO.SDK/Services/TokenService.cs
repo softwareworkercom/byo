@@ -34,7 +34,7 @@ namespace SoftwareWorker.BYO.SDK.Services
         /// <returns>Text with all tokens replaced by their resolved values.</returns>
         /// <exception cref="SecretAccessDeniedException">
         /// A token names a secret, and no person approved <paramref name="text"/> to receive secrets. See
-        /// <c>byo secrets approve</c>.
+        /// <c>byo configuration secrets approve</c>.
         /// </exception>
         public static string ResolveTokens(string text, object obj = null, IReadOnlyDictionary<string, string>? tokenOverrides = null)
         {

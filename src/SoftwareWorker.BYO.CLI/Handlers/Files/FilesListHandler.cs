@@ -5,8 +5,9 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Files
 {
-    [Command("files", "Saved text files operations")]
-    [Command("list", "List saved files with their paths and current sizes", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("files", "Saved text files operations", Level = 2)]
+    [Command("list", "List saved files with their paths and current sizes", Level = 3)]
     public class FilesListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
@@ -15,7 +16,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Files
 
             if (files.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No files found. Use 'byo files set --key <key> --file <path>' to add one.");
+                UserInterfaceService.ShowWarning("No files found. Use 'byo configuration files set --key <key> --file <path>' to add one.");
                 return;
             }
 

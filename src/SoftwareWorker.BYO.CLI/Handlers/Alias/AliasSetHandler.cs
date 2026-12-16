@@ -6,8 +6,9 @@ using SoftwareWorker.BYO.CLI.Service;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Alias
 {
-    [Command("alias", "Shell alias management")]
-    [Command("set", "Set or change the shell alias for byo", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("alias", "Shell alias management", Level = 2)]
+    [Command("set", "Set or change the shell alias for byo", Level = 3)]
     internal class AliasSetHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()

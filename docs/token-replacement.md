@@ -1,6 +1,6 @@
 # Token Replacement
 
-BYO resolves `{{...}}` tokens at runtime when it executes saved commands, workflow command steps, and string settings that contain tokens.
+BYO resolves `{{...}}` tokens at runtime when it executes saved commands, pipeline command steps, and string settings that contain tokens.
 
 ## Table of Contents
 
@@ -81,18 +81,18 @@ Behavior details:
 
 ## File tokens
 
-`{{File:<path>}}` is replaced with the contents of the file at `<path>`, read each time the token is resolved. Use it to keep a value, a request body, a script or a prompt in its own file instead of in the command or setting. To save a file's path in BYO and reference the file by key instead, as you do settings and secrets, use [`byo files set`](files.md).
+`{{File:<path>}}` is replaced with the contents of the file at `<path>`, read each time the token is resolved. Use it to keep a value, a request body, a script or a prompt in its own file instead of in the command or setting. To save a file's path in BYO and reference the file by key instead, as you do settings and secrets, use [`byo configuration files set`](files.md).
 
 ```powershell
-byo settings set --key Demo:RepoRoot --value 'C:\Projects\Example'
-byo commands set --name "Tag Release" --bookmark "Examples/Files" --shell WindowsPowerShell --executable "git -C '{{Demo:RepoRoot}}' tag v{{File:{{Demo:RepoRoot}}\VERSION}}"
-byo settings set --key System:Agents:release-reviewer:Prompt --value '{{File:prompts/release-review.md}} Focus on {{Component}}.'
+byo configuration settings set --key Demo:RepoRoot --value 'C:\Projects\Example'
+byo bookmarks set --name "Tag Release" --folder "Examples/Files" --shell WindowsPowerShell --executable "git -C '{{Demo:RepoRoot}}' tag v{{File:{{Demo:RepoRoot}}\VERSION}}"
+byo configuration settings set --key System:Agents:release-reviewer:Prompt --value '{{File:prompts/release-review.md}} Focus on {{Component}}.'
 ```
 
 Behavior details:
 
 - The path is everything after `File:` up to the closing `}}`, so it can contain spaces, `\`, `/` and `-`. Spaces and double quotes around it are removed, so a path copied with *Copy as path* works
-- A relative path is resolved against BYO's [storage location](export.md#storage-location), `~/byo` (on Windows, `%USERPROFILE%\byo`), not the current directory or a command's `--directory`. `{{File:prompts/release-review.md}}` reads `~/byo/prompts/release-review.md` wherever the command, workflow or schedule runs from
+- A relative path is resolved against BYO's [storage location](export.md#storage-location), `~/byo` (on Windows, `%USERPROFILE%\byo`), not the current directory or a command's `--directory`. `{{File:prompts/release-review.md}}` reads `~/byo/prompts/release-review.md` wherever the command, pipeline or schedule runs from
 - A path that starts with `~` is resolved against your home folder, such as `{{File:~/notes/today.md}}`
 - The path can contain other tokens, such as `{{File:{{Demo:RepoRoot}}\VERSION}}`. Keep a machine-specific folder in a setting and the command works on every machine. A setting inserted with `{{Key}}` is not resolved again, so a setting that holds a path is used as `{{File:{{Key}}}}`
 - The file is read as text: UTF-8, unless it starts with a byte order mark for another encoding. A file that contains null characters, such as an image, is not read
@@ -113,9 +113,9 @@ Supported forms:
 Examples:
 
 ```bash
-byo run command --name "Demo API Bearer Check" --Tenant prod --context:region westus
-byo run command --name "Recent Errors" --DateTimeWindow 7d
-byo run command --name "Recent Errors" --UtcDateTimeWindow 7d
+byo run bookmark --name "Demo API Bearer Check" --Tenant prod --context:region westus
+byo run bookmark --name "Recent Errors" --DateTimeWindow 7d
+byo run bookmark --name "Recent Errors" --UtcDateTimeWindow 7d
 ```
 
 Those values can satisfy matching tokens such as `{{Tenant}}`, `{{context:region}}`, `{{DateTimeWindow}}`, and `{{UtcDateTimeWindow}}`.
@@ -128,7 +128,7 @@ BYO looks up saved keys by prefix. Exact token names are the simplest option, bu
 
 If a resolved setting or secret value contains pipe-separated values such as `value1|value2|value3`, BYO asks you to choose one of those values at runtime.
 
-A token that names a secret is filled in only when a person approved the exact text it is in: the command, the workflow step's command or the setting value. Otherwise anything that can save a command could save `echo {{Demo:ApiToken}}` and read the secret. The first time you run such a command in a terminal, BYO shows the text and asks you to approve it. A script, a scheduled run or an AI agent is refused until you approve it with [`byo secrets approve`](secrets.md#secrets-approve). Changing the text withdraws the approval. BYO shows a secret token as `s********e` when it resolves it, and masks the value in the command's output when it captures it, and in `logs.txt`.
+A token that names a secret is filled in only when a person approved the exact text it is in: the command, the pipeline step's command or the setting value. Otherwise anything that can save a command could save `echo {{Demo:ApiToken}}` and read the secret. The first time you run such a command in a terminal, BYO shows the text and asks you to approve it. A script, a scheduled run or an AI agent is refused until you approve it with [`byo configuration secrets approve`](secrets.md#configuration-secrets-approve). Changing the text withdraws the approval. BYO shows a secret token as `s********e` when it resolves it, and masks the value in the command's output when it captures it, and in `logs.txt`.
 
 BYO saves only a saved file's path, and reads the file when it resolves the token. The contents are inserted whole, with the line breaks at the end removed, and a `|` in them is not a list of choices. BYO shows the file's path and size when it resolves the token, never its contents. A file that cannot be read, such as one that was moved or deleted, is replaced with an empty string, with a warning that gives the reason.
 
@@ -188,18 +188,18 @@ BYO does not keep unresolved token text in place, and it does not prompt for arb
 Save a command that uses stored settings/secrets and built-in tokens:
 
 ```bash
-byo commands set --name "Demo API Bearer Check" --bookmark "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe -s -H 'Authorization: Bearer {{Demo:ApiToken}}' '{{Demo:ApiBaseUrl}}/bearer?correlationId={{Guid}}'"
+byo bookmarks set --name "Demo API Bearer Check" --folder "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe -s -H 'Authorization: Bearer {{Demo:ApiToken}}' '{{Demo:ApiBaseUrl}}/bearer?correlationId={{Guid}}'"
 ```
 
 Run a saved command with a time window override:
 
 ```bash
-byo run command --name "Recent Errors" --DateTimeWindow 7d
+byo run bookmark --name "Recent Errors" --DateTimeWindow 7d
 ```
 
 Save a command that reads the release version from a file in the repository:
 
 ```bash
-byo commands set --name "Tag Release" --bookmark "Examples/Files" --shell WindowsPowerShell --executable "git -C '{{Demo:RepoRoot}}' tag v{{File:{{Demo:RepoRoot}}\VERSION}}"
+byo bookmarks set --name "Tag Release" --folder "Examples/Files" --shell WindowsPowerShell --executable "git -C '{{Demo:RepoRoot}}' tag v{{File:{{Demo:RepoRoot}}\VERSION}}"
 ```
 

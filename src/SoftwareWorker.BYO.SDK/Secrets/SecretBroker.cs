@@ -230,7 +230,7 @@ namespace SoftwareWorker.BYO.SDK.Secrets
         #region Clients
 
         public const string LockedMessage =
-            "Secrets are sealed and locked. A person must unlock them in a terminal with 'byo secrets unlock'.";
+            "Secrets are sealed and locked. A person must unlock them in a terminal with 'byo configuration secrets unlock'.";
 
         /// <summary>What the running broker says about itself, or null when none is running.</summary>
         public static Status? GetStatus()

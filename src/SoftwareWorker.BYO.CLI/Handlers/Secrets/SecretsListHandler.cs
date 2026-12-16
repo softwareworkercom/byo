@@ -5,11 +5,12 @@ using Spectre.Console;
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
     /// <summary>
-    /// <c>byo secrets list</c>: the keys of the stored secrets, never their values. Nothing is decrypted, so anyone,
+    /// <c>byo configuration secrets list</c>: the keys of the stored secrets, never their values. Nothing is decrypted, so anyone,
     /// an AI agent included, may run it, and it works while sealed secrets are locked.
     /// </summary>
-    [Command("secrets", "Encrypted secrets operations")]
-    [Command("list", "List the keys of the stored secrets", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("secrets", "Encrypted secrets operations", Level = 2)]
+    [Command("list", "List the keys of the stored secrets", Level = 3)]
     public class SecretsListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
@@ -18,7 +19,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 
             if (keys.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No secrets found. Use 'byo secrets set --key <key> --value <value>' to add one.");
+                UserInterfaceService.ShowWarning("No secrets found. Use 'byo configuration secrets set --key <key> --value <value>' to add one.");
                 return;
             }
 
@@ -32,7 +33,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             }
 
             UserInterfaceService.ShowTable(secretsTable);
-            UserInterfaceService.ShowGrey("Values are not listed. A person can see one with 'byo secrets show --key <key>'.");
+            UserInterfaceService.ShowGrey("Values are not listed. A person can see one with 'byo configuration secrets show --key <key>'.");
 
             await Task.CompletedTask;
         }

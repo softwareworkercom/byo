@@ -7,23 +7,24 @@ using SoftwareWorker.BYO.SDK.Services;
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
     /// <summary>
-    /// <c>byo secrets approve</c>: a person approves the texts that may receive secrets: saved commands, workflow steps,
-    /// settings and MCP server definitions. With no option it finds every one that uses a secret and is not approved
-    /// yet, which is also how to approve everything once after upgrading. An approval is for the exact text.
+    /// <c>byo configuration secrets approve</c>: a person approves the texts that may receive secrets: saved commands,
+    /// pipeline steps, settings and MCP server definitions. With no option it finds every one that uses a secret and is
+    /// not approved yet, which is also how to approve everything once after upgrading. An approval is for the exact text.
     /// </summary>
-    [Command("secrets", "Encrypted secrets operations")]
-    [Command("approve", "Approve the commands, workflows, settings and MCP servers that use secrets", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("secrets", "Encrypted secrets operations", Level = 2)]
+    [Command("approve", "Approve the commands, pipelines, settings and MCP servers that use secrets", Level = 3)]
     [Parameter("command", "Name of one saved command to approve", false, null)]
-    [Parameter("workflow", "Name of one workflow to approve", false, null)]
-    [Parameter("bookmark", "Bookmark of the command or workflow, when the name is used in several", false, null)]
+    [Parameter("pipeline", "Name of one pipeline to approve", false, null)]
+    [Parameter("folder", "Bookmark folder of the command or pipeline, when the name is used in several", false, null)]
     [Parameter("setting", "Key of one setting to approve", false, null)]
     [Parameter("mcp", "Name of one MCP server to approve", false, null)]
     [Parameter("text", "One exact text to approve, for a command a plugin builds itself", false, null)]
     internal sealed class SecretsApproveHandler : BaseCommandHandler
     {
         public string? Command { get; set; }
-        public string? Workflow { get; set; }
-        public string? Bookmark { get; set; }
+        public string? Pipeline { get; set; }
+        public string? Folder { get; set; }
         public string? Setting { get; set; }
         public string? Mcp { get; set; }
         public string? Text { get; set; }
@@ -32,7 +33,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
         {
             await Task.CompletedTask;
 
-            var everything = Command == null && Workflow == null && Setting == null && Mcp == null && Text == null;
+            var everything = Command == null && Pipeline == null && Setting == null && Mcp == null && Text == null;
             var found = everything ? FindEverything() : FindChosen();
             if (found == null)
             {
@@ -40,7 +41,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                 return;
             }
 
-            // The same text can be reached twice, for example a command that a workflow also runs.
+            // The same text can be reached twice, for example a command that a pipeline also runs.
             var pending = found
                 .Where(item => item.Secrets.Count > 0)
                 .DistinctBy(item => SecretApprovals.Hash(item.Text))
@@ -50,7 +51,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             if (pending.Count == 0)
             {
                 UserInterfaceService.ShowGreen(everything
-                    ? "Nothing needs approval: every saved command, workflow, setting and MCP server that uses a secret is approved."
+                    ? "Nothing needs approval: every saved command, pipeline, setting and MCP server that uses a secret is approved."
                     : "That uses no secrets, so it needs no approval.");
                 return;
             }
@@ -72,23 +73,23 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                 var commands = CommandService.GetList().Where(command => Matches(command.Name, command.Bookmark, Command)).ToList();
                 if (commands.Count == 0)
                 {
-                    UserInterfaceService.ShowError($"Command '{Command}' was not found. Use 'byo commands list' to see the saved commands.");
+                    UserInterfaceService.ShowError($"Command '{Command}' was not found. Use 'byo bookmarks list' to see the saved commands.");
                     return null;
                 }
 
                 found.AddRange(commands.SelectMany(Describe));
             }
 
-            if (Workflow != null)
+            if (Pipeline != null)
             {
-                var workflows = WorkflowService.GetList().Where(workflow => Matches(workflow.Name, workflow.Bookmark, Workflow)).ToList();
-                if (workflows.Count == 0)
+                var pipelines = WorkflowService.GetList().Where(pipeline => Matches(pipeline.Name, pipeline.Bookmark, Pipeline)).ToList();
+                if (pipelines.Count == 0)
                 {
-                    UserInterfaceService.ShowError($"Workflow '{Workflow}' was not found. Use 'byo workflows list' to see the workflows.");
+                    UserInterfaceService.ShowError($"Pipeline '{Pipeline}' was not found. Use 'byo pipelines list' to see the pipelines.");
                     return null;
                 }
 
-                found.AddRange(workflows.SelectMany(Describe));
+                found.AddRange(pipelines.SelectMany(Describe));
             }
 
             if (Setting != null)
@@ -96,7 +97,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                 var settings = SettingsService.GetList(Setting);
                 if (settings == null || !settings.TryGetValue(Setting, out var value))
                 {
-                    UserInterfaceService.ShowError($"Setting '{Setting}' was not found. Use 'byo settings list' to see the settings.");
+                    UserInterfaceService.ShowError($"Setting '{Setting}' was not found. Use 'byo configuration settings list' to see the settings.");
                     return null;
                 }
 
@@ -130,8 +131,8 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 
         private bool Matches(string name, string? bookmark, string wanted) =>
             name.Equals(wanted, StringComparison.OrdinalIgnoreCase)
-            && (Bookmark == null || string.Equals(FolderNavigationService.NormalizePath(bookmark),
-                FolderNavigationService.NormalizePath(Bookmark), StringComparison.OrdinalIgnoreCase));
+            && (Folder == null || string.Equals(FolderNavigationService.NormalizePath(bookmark),
+                FolderNavigationService.NormalizePath(Folder), StringComparison.OrdinalIgnoreCase));
 
         private static IEnumerable<PendingApproval> Describe(ShellCommand command)
         {
@@ -168,7 +169,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
                     continue;
                 }
 
-                var label = $"Step {index + 1} of workflow '{workflow.Name}'";
+                var label = $"Step {index + 1} of pipeline '{workflow.Name}'";
                 if (!string.IsNullOrEmpty(step.CommandExecutable))
                 {
                     yield return new PendingApproval(step.CommandExecutable, label, SecretApprovals.FindSecrets(step.CommandExecutable));

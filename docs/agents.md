@@ -2,7 +2,7 @@
 
 An AI agent in BYO is a named, composable definition: an ACP runtime, Markdown instructions, chosen MCP servers, and optionally a base agent it extends. An agent can also be a **Hub-and-Spoke package**: a folder whose hub holds the agent's instructions and whose spokes (playbooks, templates, scripts, tests) the agent reads when the hub tells it to.
 
-You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run agent` finds an agent by its name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Every run names the harness (the AI tool that runs the agent, such as Claude Code, Copilot or Codex) and the model with the required `--harness` and `--model` options; everything else about a run comes from [settings](#run-settings).
+You manage agents with `byo agents` the same way you manage saved commands and pipelines, and plugins and other SDK consumers install them with `AgentService`. `byo run agent` finds an agent by its name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Every run names the harness (the AI tool that runs the agent, such as Claude Code, Copilot or Codex) and the model with the required `--harness` and `--model` options; everything else about a run comes from [settings](#run-settings).
 
 ## Quick start
 
@@ -12,7 +12,7 @@ BYO does not install AI tools or sign you in to them. Before the first run, inst
 npm install -g @agentclientprotocol/claude-agent-acp
 byo agents model list --harness claude    # checks that the adapter starts and you are signed in
 byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
-byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --bookmark Factory --harness claude --mcpservers github
+byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --folder Factory --harness claude --mcpservers github
 byo run agent --name agent-architect --harness claude --model sonnet --task 'Design an agent that triages support tickets.'
 ```
 
@@ -36,7 +36,7 @@ To run agents on your own machine with no AI tool to install or sign in to, use 
 | `--path` | A Hub-and-Spoke package folder, or its hub `<name>.md`. The hub supplies the name, description and instructions |
 | `--name` | Lowercase letters, digits, and single hyphens, unique across bookmarks. Required without `--path`; with it, must match the hub |
 | `--description` | What the agent does, up to 1024 characters; the model sees it as the agent's role. Required without `--path` |
-| `--bookmark` | Bookmark hierarchy path that organises the agent, such as `DevOps/Release` |
+| `--folder` | Bookmark folder that organises the agent, such as `DevOps/Release` |
 | `--instructions` / `--file` | Markdown instructions, inline or from a UTF-8 file. At most one, and not with `--path` |
 | `--extends` | An existing base agent |
 | `--harness` | Harness ID the agent is meant for. Runs on that harness keep `--command` and `--args`. See [Runtimes](#runtimes) |
@@ -45,7 +45,7 @@ To run agents on your own machine with no AI tool to install or sign in to, use 
 | `--model` | Model ID meant for the agent, which `set` suggests in its run command; requires `--harness` or `--command`. Runs select the model they name with `--model`. See [Models](#models) |
 | `--mcpservers` | Comma-separated MCP server names, or `*` for every server |
 
-In an interactive terminal, `set` asks for a missing name or description. Replacing an existing agent asks for confirmation and replaces the whole definition: an option you leave out is cleared, not kept. Scripts cannot replace an agent; delete it first. The base agent must already exist. Missing MCP servers are accepted but reported, because the agent cannot run until they exist; `list` reports the same problems. `delete` is interactive, like deleting a command or workflow, and an agent that others extend cannot be deleted until they are deleted or changed. Deleting an agent removes its installed package, never its MCP servers or base agent. Agents that plugins register are listed with their plugin and cannot be deleted; uninstall the plugin to remove them, or set an agent with the same name to override one. See [Building an agent plugin](building-an-agent-plugin.md).
+In an interactive terminal, `set` asks for a missing name or description. Replacing an existing agent asks for confirmation and replaces the whole definition: an option you leave out is cleared, not kept. Scripts cannot replace an agent; delete it first. The base agent must already exist. Missing MCP servers are accepted but reported, because the agent cannot run until they exist; `list` reports the same problems. `delete` is interactive, like deleting a command or pipeline, and an agent that others extend cannot be deleted until they are deleted or changed. Deleting an agent removes its installed package, never its MCP servers or base agent. Agents that plugins register are listed with their plugin and cannot be deleted; uninstall the plugin to remove them, or set an agent with the same name to override one. See [Building an agent plugin](building-an-agent-plugin.md).
 
 ## Hub-and-Spoke packages
 
@@ -74,7 +74,7 @@ byo run agent --name release-reviewer --harness codex --model gpt-5 --task "Revi
 byo run agent
 ```
 
-`--name` finds the agent. Names are unique across bookmarks, so `run agent` takes no `--bookmark`. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent names and the `--harness` IDs.
+`--name` finds the agent. Names are unique across bookmarks, so `run agent` takes no `--folder`. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent names and the `--harness` IDs.
 
 `--harness` and `--model` are required: every run names the harness that runs the agent and the model it selects, whatever the agent was saved with. A script that leaves either out fails before anything starts; an interactive run asks for them.
 
@@ -107,14 +107,14 @@ Besides `--name`, `byo run agent` takes only `--task` and the required `--harnes
 The harness and model are not run settings: every run names them with `--harness` and `--model`. A run that still finds the earlier `Tool` or `Model` setting ignores it and warns, naming the key to remove.
 
 ```powershell
-byo settings set --key System:Agents:Permissions --value deny
-byo settings set --key System:Agents:release-reviewer:PromptFile --value 'C:\Prompts\release-review.md'
-byo settings set --key System:Agents:release-reviewer:Directory --value 'C:\Projects\Example'
-byo settings set --key System:Agents:release-reviewer:MaxCostUsd --value 2.50
+byo configuration settings set --key System:Agents:Permissions --value deny
+byo configuration settings set --key System:Agents:release-reviewer:PromptFile --value 'C:\Prompts\release-review.md'
+byo configuration settings set --key System:Agents:release-reviewer:Directory --value 'C:\Projects\Example'
+byo configuration settings set --key System:Agents:release-reviewer:MaxCostUsd --value 2.50
 byo run agent --name release-reviewer --harness claude --model sonnet --schedule 1d
 ```
 
-The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line, and `{{File:path}}` tokens that insert a file; `--task` text is not replaced. Errors name the setting key that held the bad value. A setting whose value names a secret sends that secret to the agent, so, like a command that uses one, it must be approved with [`byo secrets approve`](secrets.md#secrets-approve).
+The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line, and `{{File:path}}` tokens that insert a file; `--task` text is not replaced. Errors name the setting key that held the bad value. A setting whose value names a secret sends that secret to the agent, so, like a command that uses one, it must be approved with [`byo configuration secrets approve`](secrets.md#configuration-secrets-approve).
 
 ### Run meter and budgets
 
@@ -151,7 +151,7 @@ An agent is stored in `~/byo/agents.json` and built from parts BYO already manag
 | Extends | Another installed agent to build on |
 | Bookmark | Where the agent sits in the bookmark hierarchy |
 
-MCP servers are references, not copies: credentials stay in Secrets, and an update to a server reaches every agent that uses it. Servers can be added before or after the agent. A server that uses secrets must be approved before an agent can use it, and again after its definition changes: `byo secrets approve --mcp <name>`.
+MCP servers are references, not copies: credentials stay in Secrets, and an update to a server reaches every agent that uses it. Servers can be added before or after the agent. A server that uses secrets must be approved before an agent can use it, and again after its definition changes: `byo configuration secrets approve --mcp <name>`.
 
 ### How composition works
 
@@ -183,7 +183,7 @@ McpService.Update("tickets", new McpServerConfiguration
 
 // A Hub-and-Spoke package: the hub supplies the name, description and instructions.
 var triager = AgentService.ReadPackage(Path.Combine(pluginDirectory, "agents", "ticket-triager"));
-triager.Bookmark = "Support";                            // optional; organises the agent like commands and workflows
+triager.Bookmark = "Support";                            // optional; organises the agent like commands and pipelines
 triager.Extends = "team-base";                           // optional; must already be installed
 triager.Runtime = new AgentRuntime { Tool = "claude", Model = "sonnet" };  // optional; runs still name their tool and model
 triager.McpServers = ["tickets"];
@@ -332,7 +332,7 @@ A ticket is answered only for the `byo` executable, and what it starts is decide
 
 BYO checks the agent's advertised transport capabilities and fails explicitly if a configured transport is unsupported; it never silently leaves out a server. MCP connection, discovery, and tool execution are performed by the agent. Supplying a definition does not guarantee that the agent successfully connects to that server; inspect its output and tool updates. A legacy SSE server that answers with an absolute message address, rather than a relative one, sends the agent past the proxy, and the agent's requests then reach it without the secret headers.
 
-`EnvSecrets` and `HeaderSecrets` are resolved only for the run, using the exact encrypted Secrets keys, and only for a server definition that a person approved with [`byo secrets approve`](secrets.md#secrets-approve): otherwise anything that can edit `mcp.json` could point a secret at a command or address of its own. Missing or empty secrets, and unapproved definitions, fail the run rather than falling back to settings or unauthenticated access.
+`EnvSecrets` and `HeaderSecrets` are resolved only for the run, using the exact encrypted Secrets keys, and only for a server definition that a person approved with [`byo configuration secrets approve`](secrets.md#configuration-secrets-approve): otherwise anything that can edit `mcp.json` could point a secret at a command or address of its own. Missing or empty secrets, and unapproved definitions, fail the run rather than falling back to settings or unauthenticated access.
 
 An agent can still use every tool of the servers it is given, with your credentials, so compose an agent only from the servers it needs. Only run trusted agents and adapters: they receive package content and workspace access, and their provider may receive your prompt, instructions, and tool results. See [Who can read a secret](secrets.md#who-can-read-a-secret) for what an agent that runs `byo` can and cannot do.
 
@@ -343,7 +343,7 @@ Interactive terminals default to the `prompt` permission policy: BYO displays th
 For trusted unattended automation, explicitly opt in for one agent or for all of them:
 
 ```powershell
-byo settings set --key System:Agents:release-reviewer:Permissions --value allow
+byo configuration settings set --key System:Agents:release-reviewer:Permissions --value allow
 ```
 
 `allow` approves offered one-time operations for the run. BYO never selects `allow_always` or `reject_always`; if a compatible one-time option is absent, it responds with a cancelled permission outcome. This policy applies to ACP permission requests, not to an agent's own preapproved operations, native configuration, or sandbox. An agent definition cannot change the policy.

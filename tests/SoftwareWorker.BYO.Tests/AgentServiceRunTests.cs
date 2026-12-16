@@ -261,7 +261,7 @@ public sealed class AgentServiceRunTests : IDisposable
 
         var refusal = Assert.Throws<SecretAccessDeniedException>(() => AgentService.BuildMcpServers(servers, initialized, _storage.Root, credentials));
         Assert.Contains("MCP server 'local' uses the secret 'Agent:Token'", refusal.Message);
-        Assert.Contains("byo secrets approve", refusal.Message);
+        Assert.Contains("byo configuration secrets approve", refusal.Message);
 
         TestSecrets.Approve(server);
         Assert.Single(AgentService.BuildMcpServers(servers, initialized, _storage.Root, credentials));

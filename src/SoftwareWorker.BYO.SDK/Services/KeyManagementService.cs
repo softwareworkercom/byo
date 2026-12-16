@@ -41,7 +41,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             if (SecretSeal.Exists)
             {
                 throw new CryptographicException(
-                    "Secrets are sealed, so their key is not in the operating system vault. Unlock them with 'byo secrets unlock'.");
+                    "Secrets are sealed, so their key is not in the operating system vault. Unlock them with 'byo configuration secrets unlock'.");
             }
 
             var key = ReadFromVault();

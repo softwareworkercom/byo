@@ -1,31 +1,31 @@
-# settings command group
+# configuration settings command group
 
 Manage non-sensitive configuration key-value pairs, including JSON arrays.
 
 ## Table of Contents
 
-- [settings set](#settings-set)
+- [configuration settings set](#configuration-settings-set)
   - [Syntax](#syntax)
   - [Options](#options)
   - [Examples](#examples)
   - [Behavior](#behavior)
-- [settings import](#settings-import)
+- [configuration settings import](#configuration-settings-import)
   - [Syntax](#syntax-1)
   - [Behavior](#behavior-1)
-- [settings list](#settings-list)
+- [configuration settings list](#configuration-settings-list)
   - [Syntax](#syntax-2)
-- [settings delete](#settings-delete)
+- [configuration settings delete](#configuration-settings-delete)
   - [Syntax](#syntax-3)
   - [Behavior](#behavior-2)
 
-## settings set
+## configuration settings set
 
 Create or update a setting.
 
 ### Syntax
 
 ```bash
-byo settings set --key <key> --value <value>
+byo configuration settings set --key <key> --value <value>
 ```
 
 ### Options
@@ -38,11 +38,11 @@ byo settings set --key <key> --value <value>
 ### Examples
 
 ```bash
-byo settings set --key Demo:ApiBaseUrl --value https://api.example.com
-byo settings set --key ProjectName --value MyApplication
-byo settings set --key Environment --value "dev|staging|prod"
-byo settings set --key Jira:Priorities --value ["High","Medium","Low"]
-byo settings set --key Teams:Channels --value ["general","engineering","alerts"]
+byo configuration settings set --key Demo:ApiBaseUrl --value https://api.example.com
+byo configuration settings set --key ProjectName --value MyApplication
+byo configuration settings set --key Environment --value "dev|staging|prod"
+byo configuration settings set --key Jira:Priorities --value ["High","Medium","Low"]
+byo configuration settings set --key Teams:Channels --value ["general","engineering","alerts"]
 ```
 
 ### Behavior
@@ -64,46 +64,46 @@ Keys that start with `System:` configure BYO itself:
 | `System:Agents:<agent>:<Option>`, `System:Agents:<Option>` | How `byo run agent` runs an agent: `Prompt`, `PromptFile`, `Directory`, `Auth`, `Permissions`, `Timeout`, `MaxTurns`, `MaxCostUsd`. The harness and model are the run's required `--harness` and `--model` options. See [Run settings](agents.md#run-settings) |
 | `System:Local:Model`, `System:Local:Acceleration`, `System:Local:ModelDirectory` | The built-in `local` AI tool: its default model, whether it runs on the CPU or the GPU, and where models are kept. See [Local models](agents.md#local-models) |
 
-## settings import
+## configuration settings import
 
 Import one value from a JSON file into a setting. The destination setting key and source JSON path are specified separately. Paths support dot-separated object properties and numeric array indexes, with an optional `$` root prefix.
 
 ### Syntax
 
 ```bash
-byo settings import --key <setting-key> --path <json-path> --file <path>
+byo configuration settings import --key <setting-key> --path <json-path> --file <path>
 ```
 
 ### Behavior
 
 - Resolves the specified JSON path directly in the file; missing or null values are reported without changing settings
-- Prompts before replacing an existing key and enforces the same settings/secrets key exclusivity as `settings set`
+- Prompts before replacing an existing key and enforces the same settings/secrets key exclusivity as `configuration settings set`
 - String values are stored as strings; non-string JSON values are stored as their JSON text
 
 Example:
 
 ```bash
-byo settings import --key ImportedIds --path 'tables[0].data[0].Ids' --file export.json
+byo configuration settings import --key ImportedIds --path 'tables[0].data[0].Ids' --file export.json
 ```
 
-## settings list
+## configuration settings list
 
 List settings.
 
 ### Syntax
 
 ```bash
-byo settings list
+byo configuration settings list
 ```
 
-## settings delete
+## configuration settings delete
 
 Delete a setting.
 
 ### Syntax
 
 ```bash
-byo settings delete --key <key>
+byo configuration settings delete --key <key>
 ```
 
 ### Behavior

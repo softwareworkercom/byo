@@ -130,11 +130,11 @@ public sealed class CommandCliTests : IDisposable
         var commandName = $"cli-create-{Guid.NewGuid():N}";
 
         var exitCode = CommandsRouter.Route([
-            "commands",
+            "bookmarks",
             "set",
             "--name", commandName,
             "--executable", "dotnet --version",
-            "--bookmark", "/DevOps/Build/",
+            "--folder", "/DevOps/Build/",
             "--directory", "C:/repo"
         ]);
 
@@ -154,11 +154,11 @@ public sealed class CommandCliTests : IDisposable
         var commandName = $"cli-set-{Guid.NewGuid():N}";
 
         var exitCode = CommandsRouter.Route([
-            "commands",
+            "bookmarks",
             "set",
             "--name", commandName,
             "--executable", "dotnet test",
-            "--bookmark", "/Pipelines/CI/",
+            "--folder", "/Pipelines/CI/",
             "--shell", "Cmd"
         ]);
 
@@ -178,7 +178,7 @@ public sealed class CommandCliTests : IDisposable
         var commandName = $"cli-missing-{Guid.NewGuid():N}";
 
         var exitCode = CommandsRouter.Route([
-            "commands",
+            "bookmarks",
             "set",
             "--name", commandName
         ]);

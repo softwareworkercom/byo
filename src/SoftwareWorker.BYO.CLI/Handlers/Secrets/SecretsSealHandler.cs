@@ -5,12 +5,13 @@ using SoftwareWorker.BYO.SDK.Services;
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
     /// <summary>
-    /// <c>byo secrets seal</c>: moves the key that decrypts secrets out of the operating system vault, where any
+    /// <c>byo configuration secrets seal</c>: moves the key that decrypts secrets out of the operating system vault, where any
     /// program running as the user can read it, into a seal file encrypted under a passphrase. From then on secrets
     /// work only while a person has unlocked them, and nothing an AI agent can run gives it the key.
     /// </summary>
-    [Command("secrets", "Encrypted secrets operations")]
-    [Command("seal", "Put the secrets' key behind a passphrase, out of reach of other programs and AI agents", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("secrets", "Encrypted secrets operations", Level = 2)]
+    [Command("seal", "Put the secrets' key behind a passphrase, out of reach of other programs and AI agents", Level = 3)]
     internal sealed class SecretsSealHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
@@ -19,7 +20,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 
             if (SecretSeal.Exists)
             {
-                UserInterfaceService.ShowWarning("Secrets are already sealed. 'byo secrets status' shows whether they are unlocked.");
+                UserInterfaceService.ShowWarning("Secrets are already sealed. 'byo configuration secrets status' shows whether they are unlocked.");
                 return;
             }
 
@@ -60,7 +61,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             }
             catch (Exception exception) when (exception is InvalidOperationException or TimeoutException or IOException or System.ComponentModel.Win32Exception)
             {
-                UserInterfaceService.ShowWarning($"They could not be unlocked right now: {exception.Message} Run 'byo secrets unlock' to use them.");
+                UserInterfaceService.ShowWarning($"They could not be unlocked right now: {exception.Message} Run 'byo configuration secrets unlock' to use them.");
             }
         }
 

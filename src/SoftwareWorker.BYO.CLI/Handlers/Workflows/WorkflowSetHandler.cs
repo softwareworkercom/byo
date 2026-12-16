@@ -8,14 +8,14 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 {
-    [Command("workflows", "Workflow management")]
-    [Command("set", "Create a new workflow with interactive steps", Level = 2)]
-    [Parameter("bookmark", "Bookmark hierarchy path (e.g. DevOps/Deploy)", true, null)]
-    [Parameter("name", "Workflow name", true, null)]
+    [Command("pipelines", "Pipeline management")]
+    [Command("set", "Create a new pipeline with interactive steps", Level = 2)]
+    [Parameter("folder", "Bookmark folder (e.g. DevOps/Deploy)", true, null)]
+    [Parameter("name", "Pipeline name", true, null)]
     public class WorkflowSetHandler : BaseCommandHandler
     {
         public string? Name { get; set; }
-        public string? Bookmark { get; set; }
+        public string? Folder { get; set; }
         private const string CustomCommandOption = "Custom command (not saved)";
         private sealed record StepTypeOption(WorkflowStepTypeEnum? StepType, string Label);
 
@@ -23,7 +23,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
         {
             var workflowSteps = new List<WorkflowStep>();
 
-            UserInterfaceService.ShowCyan("Create workflow steps (in execution order).");
+            UserInterfaceService.ShowCyan("Create pipeline steps (in execution order).");
             UserInterfaceService.WriteLine();
 
             var stepIndex = 1;
@@ -62,7 +62,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
                         break;
                     case WorkflowStepTypeEnum.YesNoQuestion:
                         step.Prompt = UserInterfaceService.AskInput("Enter question to ask");
-                        step.InterruptOnNo = UserInterfaceService.AskYesNo("Interrupt workflow if answer is No?");
+                        step.InterruptOnNo = UserInterfaceService.AskYesNo("Interrupt pipeline if answer is No?");
                         break;
                     case WorkflowStepTypeEnum.InputAsSetting:
                         step.Prompt = UserInterfaceService.AskInput("Enter prompt message");
@@ -110,14 +110,14 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 
             if (workflowSteps.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No steps entered. Workflow creation cancelled.");
+                UserInterfaceService.ShowWarning("No steps entered. Pipeline creation cancelled.");
                 return;
             }
 
             try
             {
-                WorkflowService.Create(Name, workflowSteps, Bookmark);
-                UserInterfaceService.ShowGreen($"Workflow '{Name}' created successfully with {workflowSteps.Count} step(s).");
+                WorkflowService.Create(Name, workflowSteps, Folder);
+                UserInterfaceService.ShowGreen($"Pipeline '{Name}' created successfully with {workflowSteps.Count} step(s).");
             }
             catch (InvalidOperationException ex)
             {
@@ -125,12 +125,12 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
 
                 if (!wantsOverride)
                 {
-                    UserInterfaceService.ShowWarning("Workflow creation cancelled.");
+                    UserInterfaceService.ShowWarning("Pipeline creation cancelled.");
                     return;
                 }
 
-                WorkflowService.Create(Name, workflowSteps, Bookmark, overrideExisting: true);
-                UserInterfaceService.ShowGreen($"Workflow '{Name}' overridden successfully with {workflowSteps.Count} step(s).");
+                WorkflowService.Create(Name, workflowSteps, Folder, overrideExisting: true);
+                UserInterfaceService.ShowGreen($"Pipeline '{Name}' overridden successfully with {workflowSteps.Count} step(s).");
             }
 
             await Task.CompletedTask;

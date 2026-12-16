@@ -145,25 +145,25 @@ namespace SoftwareWorker.BYO.CLI.Shell
             var commandPath = state.CommandPath.Select(command => command.Name).ToList();
             var isRun = commandPath.Count == 3 && string.Equals(commandPath[1], "run", StringComparison.OrdinalIgnoreCase);
             var isCommandSet = commandPath.Count == 3 &&
-                string.Equals(commandPath[1], "commands", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(commandPath[1], "bookmarks", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(commandPath[2], "set", StringComparison.OrdinalIgnoreCase);
-            var isWorkflowSet = commandPath.Count == 3 &&
-                string.Equals(commandPath[1], "workflows", StringComparison.OrdinalIgnoreCase) &&
+            var isPipelineSet = commandPath.Count == 3 &&
+                string.Equals(commandPath[1], "pipelines", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(commandPath[2], "set", StringComparison.OrdinalIgnoreCase);
             var isAgentSet = commandPath.Count == 3 &&
                 string.Equals(commandPath[1], "agents", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(commandPath[2], "set", StringComparison.OrdinalIgnoreCase);
-            if (!isRun && !isCommandSet && !isWorkflowSet && !isAgentSet)
+            if (!isRun && !isCommandSet && !isPipelineSet && !isAgentSet)
             {
                 return null;
             }
 
-            // The kind of item the command works on: the last word of "run <kind>", and the kind named by "<kind>s set".
-            var target = isRun ? commandPath[2] : isCommandSet ? "command" : isWorkflowSet ? "workflow" : "agent";
+            // The kind of item the command works on: the last word of "run <kind>", or what "bookmarks set", "pipelines set" or "agents set" saves.
+            var target = isRun ? commandPath[2] : isCommandSet ? "bookmark" : isPipelineSet ? "pipeline" : "agent";
             var isAgent = string.Equals(target, "agent", StringComparison.OrdinalIgnoreCase);
 
-            // Agents are found by name alone, so only 'agents set' takes a bookmark for them.
-            var bookmark = isAgent && isRun ? null : GetOptionValue(precedingTokens, "--bookmark");
+            // Agents are found by name alone, so only 'agents set' takes a --folder for them.
+            var bookmark = isAgent && isRun ? null : GetOptionValue(precedingTokens, "--folder");
             IEnumerable<ShellCompletionItem> Complete(IEnumerable<string> values) => values
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
@@ -174,14 +174,14 @@ namespace SoftwareWorker.BYO.CLI.Shell
                     ShellCompletionKind.Value,
                     value));
 
-            if (string.Equals(state.PendingOption.Name, "--bookmark", StringComparison.Ordinal))
+            if (string.Equals(state.PendingOption.Name, "--folder", StringComparison.Ordinal))
             {
                 var bookmarks = new List<string>();
-                if (string.Equals(target, "command", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(target, "bookmark", StringComparison.OrdinalIgnoreCase))
                 {
                     bookmarks.AddRange(CommandService.GetList().Select(command => command.Bookmark ?? string.Empty));
                 }
-                if (string.Equals(target, "workflow", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(target, "pipeline", StringComparison.OrdinalIgnoreCase))
                 {
                     bookmarks.AddRange(WorkflowService.GetList().Select(workflow => workflow.Bookmark ?? string.Empty));
                 }
@@ -220,7 +220,7 @@ namespace SoftwareWorker.BYO.CLI.Shell
             }
 
             var names = new List<string>();
-            if (string.Equals(target, "command", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(target, "bookmark", StringComparison.OrdinalIgnoreCase))
             {
                 names.AddRange(CommandService.GetList()
                     .Where(command => string.Equals(
@@ -229,7 +229,7 @@ namespace SoftwareWorker.BYO.CLI.Shell
                         StringComparison.OrdinalIgnoreCase))
                     .Select(command => command.Name ?? command.Executable));
             }
-            if (string.Equals(target, "workflow", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(target, "pipeline", StringComparison.OrdinalIgnoreCase))
             {
                 names.AddRange(WorkflowService.GetList()
                     .Where(workflow => string.Equals(

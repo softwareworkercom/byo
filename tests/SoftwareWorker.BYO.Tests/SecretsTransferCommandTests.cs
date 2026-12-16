@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace SoftwareWorker.BYO.Tests;
 
 /// <summary>
-/// 'byo secrets export' and 'byo secrets import' move secrets from one computer to another in a file that only the
+/// 'byo configuration secrets export' and 'byo configuration secrets import' move secrets from one computer to another in a file that only the
 /// one-time transfer code opens.
 /// </summary>
 public sealed class SecretsTransferCommandTests : IDisposable
@@ -34,7 +34,8 @@ public sealed class SecretsTransferCommandTests : IDisposable
     [Fact]
     public void Commands_ShouldBePartOfTheSecretsGroup_AndNeverTakeTheCodeAsAnOption()
     {
-        var secrets = CommandsRouter.BuildRootCommand().Subcommands.Single(command => command.Name == "secrets");
+        var secrets = CommandsRouter.BuildRootCommand().Subcommands.Single(command => command.Name == "configuration")
+            .Subcommands.Single(command => command.Name == "secrets");
 
         Assert.Equal(["approve", "delete", "export", "import", "list", "lock", "reencrypt", "seal", "set", "show", "status", "unlock", "unseal"],
             secrets.Subcommands.Select(command => command.Name));
@@ -222,7 +223,7 @@ public sealed class SecretsTransferCommandTests : IDisposable
 
         File.WriteAllText(_storage.SettingsFilePath, "{}");
         await new SecretsImportCommand { File = _storage.SettingsFilePath }.ExecuteAsync();
-        Assert.Contains("This is not a secrets transfer file made by 'byo secrets export'.", console.Output);
+        Assert.Contains("This is not a secrets transfer file made by 'byo configuration secrets export'.", console.Output);
     }
 
     /// <summary>Exports the secrets <paramref name="keys"/> selects, as a person at a terminal who agrees to it, and returns the transfer code it showed.</summary>

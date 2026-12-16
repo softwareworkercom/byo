@@ -5,8 +5,9 @@ using Spectre.Console;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Settings
 {
-    [Command("settings", "Settings operations")]
-    [Command("list", "Read settings", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("settings", "Settings operations", Level = 2)]
+    [Command("list", "Read settings", Level = 3)]
     public class SettingsListHandler : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
@@ -20,7 +21,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Settings
 
             if (settings.Count == 0)
             {
-                UserInterfaceService.ShowWarning("No settings found. Use 'byo settings set --key <key> --value <value>' to add one.");
+                UserInterfaceService.ShowWarning("No settings found. Use 'byo configuration settings set --key <key> --value <value>' to add one.");
                 return;
             }
 

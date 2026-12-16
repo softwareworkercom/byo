@@ -1,6 +1,6 @@
 # run command
 
-Execute saved commands, workflows, or AI agents interactively or directly.
+Execute saved commands, pipelines, or AI agents interactively or directly.
 
 ## Table of Contents
 
@@ -12,8 +12,8 @@ Execute saved commands, workflows, or AI agents interactively or directly.
 ## Syntax
 
 ```bash
-byo run command  [--bookmark <path>] [--name <name>] [--schedule <interval>] [--async]
-byo run workflow [--bookmark <path>] [--name <name>] [--schedule <interval>] [--async]
+byo run bookmark [--folder <path>] [--name <name>] [--schedule <interval>] [--async]
+byo run pipeline [--folder <path>] [--name <name>] [--schedule <interval>] [--async]
 byo run agent    --harness <id> --model <id> [--name <name>] [--task <request>] [--schedule <interval>] [--async]
 ```
 
@@ -23,8 +23,8 @@ byo run agent    --harness <id> --model <id> [--name <name>] [--task <request>] 
 
 | Option | Applies to | Description |
 |--------|------------|-------------|
-| `--bookmark` | `command`, `workflow` | Bookmark hierarchy path to locate the command or workflow. Agent names are unique, so `run agent` finds an agent by `--name` alone |
-| `--name` | All three | Name of the command, workflow, or agent to run. If omitted, an interactive session browses the bookmarks and prompts |
+| `--folder` | `bookmark`, `pipeline` | Bookmark folder of the command or pipeline. Agent names are unique, so `run agent` finds an agent by `--name` alone |
+| `--name` | All three | Name of the command, pipeline, or agent to run. If omitted, an interactive session browses the bookmarks and prompts |
 | `--task` | `agent` | What to ask the agent to do in this run. Defaults to the agent's `Prompt` or `PromptFile` setting. See [Asking for a task](agents.md#asking-for-a-task) |
 | `--harness` | `agent` | Required. Harness ID that runs the agent: the AI tool, such as `claude` or `copilot`. See [Runtimes](agents.md#runtimes) |
 | `--model` | `agent` | Required. Model ID the tool selects for the run, or `default` for the tool's own. See [Models](agents.md#models) |
@@ -39,16 +39,16 @@ An agent run takes its request from `--task`, its harness and model from the req
 
 ```bash
 # Choose from all commands
-byo run command
+byo run bookmark
 
-# Choose from all workflows
-byo run workflow
+# Choose from all pipelines
+byo run pipeline
 
 # Run a specific command
-byo run command --name "Deploy API" --bookmark "DevOps/Production"
+byo run bookmark --name "Deploy API" --folder "DevOps/Production"
 
-# Run a workflow
-byo run workflow --name "API Smoke Test" --bookmark "Examples/GettingStarted"
+# Run a pipeline
+byo run pipeline --name "API Smoke Test" --folder "Examples/GettingStarted"
 
 # Run an AI agent
 byo run agent --name release-reviewer --harness claude --model sonnet --task "Review the 2.4 release branch."
@@ -57,7 +57,7 @@ byo run agent --name release-reviewer --harness claude --model sonnet --task "Re
 ## Behavior
 
 - Resolves tokens using the [Token Replacement](token-replacement.md) system
-- `run command` runs the command with its configured shell
-- `run workflow` executes the workflow step-by-step
+- `run bookmark` runs the saved command with its configured shell
+- `run pipeline` executes the pipeline step-by-step
 - `run agent` runs the agent over ACP with the MCP servers and Hub-and-Spoke packages the agent is composed from. See [AI Agents](agents.md)
 - Returns the execution exit code

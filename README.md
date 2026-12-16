@@ -24,11 +24,11 @@ One automation platform combining deterministic execution and AI-powered reasoni
 
 ## Precision where it matters
 
-Run the processes you already know exactly as written, every time: by name, as a workflow, on a schedule or in the background.
+Run the processes you already know exactly as written, every time: by name, as a pipeline, on a schedule or in the background.
 
-- **Never lose a command again.** Save the exact [commands](docs/commands.md) that worked, and run them by name whenever you need them.
-- **Automate the boring stuff.** Turn repetitive setup, deployment and debugging steps into [workflows](docs/workflows.md) that run in a single invocation.
-- **Runs on its own.** Repeat a command, workflow or agent [on a schedule](docs/schedule.md), or run it [in the background](docs/async.md).
+- **Never lose a command again.** Save the exact [commands](docs/bookmarks.md) that worked, and run them by name whenever you need them.
+- **Automate the boring stuff.** Turn repetitive setup, deployment and debugging steps into [pipelines](docs/pipelines.md) that run in a single invocation.
+- **Runs on its own.** Repeat a command, pipeline or agent [on a schedule](docs/schedule.md), or run it [in the background](docs/async.md).
 - **Secrets stay local.** Sensitive values are [encrypted at rest](docs/secrets.md) on your machine and filled in when a command runs. No account, no sync service, no hosted backend.
 - **Less context switching.** No more digging through notes, Slack messages, or shell history to remember flags and scripts.
 
@@ -42,14 +42,14 @@ When a task can't be scripted in advance, hand it to an [AI agent](docs/agents.m
 - **Assemble your own.** Combine instructions, [MCP servers](docs/mcp.md) and other agents into an agent, or install a Hub-and-Spoke package.
 - **Only what you give it.** An agent reaches exactly the MCP servers it is built from. Credentials come from your encrypted secrets, never the prompt.
 - **You stay in control.** Your permission policy decides whether each operation asks you first, is denied or is allowed.
-- **Runs like everything else.** Find agents in your bookmarks, run them by name, and schedule them alongside your commands and workflows.
+- **Runs like everything else.** Find agents in your bookmarks, run them by name, and schedule them alongside your commands and pipelines.
 
 ## AI is only as reliable as its tools
 
 An agent reasons, but tools do the work, and they have to behave the same way every time. A good CLI is already built for what agents need:
 
 - **Discoverable.** Agents can understand commands and capabilities.
-- **Composable.** Commands can be combined into workflows.
+- **Composable.** Commands can be combined into pipelines.
 - **Automatable.** CLIs work naturally with scripts, CI/CD and automation.
 - **Deterministic.** The same command produces predictable results.
 - **Readable by machines.** Structured JSON output makes results easy for software and agents to consume.
@@ -115,20 +115,21 @@ A plugin is a NuGet package that adds your own command groups to `byo`. Write co
 
 - **[Building a plugin](docs/building-a-plugin.md)**: Quick start, the command model, parameters, SDK services, packaging and troubleshooting
 - **[Building an agent plugin](docs/building-an-agent-plugin.md)**: Ship AI agents in a plugin, registered in code, for users to run with `byo run agent`
-- **[AI agent skill](docs/ai-agent-skill.md)**: A reusable skill file that helps agents guide users to the right BYO commands, workflows, or plugins
+- **[AI agent skill](docs/ai-agent-skill.md)**: A reusable skill file that helps agents guide users to the right BYO commands, pipelines, or plugins
 
 ## Documentation
 
-BYO CLI is built around nine command groups:
+BYO CLI is built around six command groups:
 
-- **[run](docs/run.md)**: Execute saved commands, workflows, or installed [AI agents](docs/agents.md)
-- **[commands](docs/commands.md)**: Manage saved shell commands
-- **[settings](docs/settings.md)**: Manage configuration key-value pairs
-- **[secrets](docs/secrets.md)**: Manage encrypted sensitive values
-- **[files](docs/files.md)**: Save the paths of text files under a key, such as request bodies, scripts and prompts, and insert their current contents with `{{Key}}`
-- **[workflows](docs/workflows.md)**: Manage multi-step automation workflows
+- **[run](docs/run.md)**: Execute saved commands, pipelines, or installed [AI agents](docs/agents.md)
+- **[bookmarks](docs/bookmarks.md)**: Manage saved shell commands, organised in bookmarks
+- **[pipelines](docs/pipelines.md)**: Manage multi-step automation pipelines
+- **configuration**: Everything `byo` keeps for your commands to use, and its own name
+  - **[configuration settings](docs/settings.md)**: Manage configuration key-value pairs
+  - **[configuration secrets](docs/secrets.md)**: Manage encrypted sensitive values
+  - **[configuration files](docs/files.md)**: Save the paths of text files under a key, such as request bodies, scripts and prompts, and insert their current contents with `{{Key}}`
+  - **[configuration alias](docs/alias.md)**: Give the CLI your own name
 - **[plugins](docs/plugins.md)**: Discover, install, and uninstall plugins from NuGet.org, your own NuGet feeds or local folders
-- **[alias](docs/alias.md)**: Give the CLI your own name
 - **[agents](docs/agents.md#managing-agents)**: Create, list, and delete AI agents, install Hub-and-Spoke agent packages, list the models AI tools offer, and add the [MCP servers](docs/mcp.md) they use
 
 Prefer to stay in BYO? Run **[byo](docs/shell.md)** without arguments to open an interactive shell with autocompletion, syntax highlighting and history.
@@ -151,7 +152,7 @@ These flags are available on executable commands where applicable:
 
 - **[storage](docs/export.md)**: Learn where BYO CLI stores your data and understand the file formats
 
-Secrets can be set directly with `byo secrets set`, or collected during a run by a workflow `InputAsSecret` step. Either way they are encrypted at rest and referenced with token replacement. To use them on another computer, on any operating system, move them with [`byo secrets export` and `byo secrets import`](docs/secrets.md#sharing-secrets-with-another-computer).
+Secrets can be set directly with `byo configuration secrets set`, or collected during a run by a pipeline `InputAsSecret` step. Either way they are encrypted at rest and referenced with token replacement. To use them on another computer, on any operating system, move them with [`byo configuration secrets export` and `byo configuration secrets import`](docs/secrets.md#sharing-secrets-with-another-computer).
 
 All commands follow a consistent pattern: `byo <group> <action> [options]`
 

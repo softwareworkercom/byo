@@ -1,4 +1,4 @@
-# alias command group
+# configuration alias command group
 
 Give the CLI your own name. An alias is the command name you type instead of `byo`, for example the name of your product, team or company.
 
@@ -6,10 +6,10 @@ Give the CLI your own name. An alias is the command name you type instead of `by
 
 - [How it works](#how-it-works)
 - [First-run prompt](#first-run-prompt)
-- [alias set](#alias-set)
+- [configuration alias set](#configuration-alias-set)
   - [Syntax](#syntax)
   - [Behavior](#behavior)
-- [alias delete](#alias-delete)
+- [configuration alias delete](#configuration-alias-delete)
   - [Syntax](#syntax-1)
   - [Behavior](#behavior-1)
 - [Supported shells](#supported-shells)
@@ -20,8 +20,8 @@ Give the CLI your own name. An alias is the command name you type instead of `by
 The alias is stored in settings under `System:Alias` and written to the profile of every supported shell found on your machine as an alias for `byo`. Open a new terminal and run any command under your name:
 
 ```bash
-acme commands list
-acme run workflow
+acme bookmarks list
+acme run pipeline
 ```
 
 `byo` keeps working alongside your name. The [interactive shell](shell.md) shows your name in its prompt, `acme>` instead of `byo>`.
@@ -36,19 +36,19 @@ The first time you run `byo` in an interactive terminal with no alias stored, it
 No alias is set for byo. Do you want to set one?
 ```
 
-- Answer **yes** to enter an alias. It is saved and deployed exactly as with [`alias set`](#alias-set).
-- Answer **no** to skip. `System:SkipAliasPrompt` is set to `true` and you are not asked again. You can still set an alias later with `byo alias set`.
+- Answer **yes** to enter an alias. It is saved and deployed exactly as with [`configuration alias set`](#configuration-alias-set).
+- Answer **no** to skip. `System:SkipAliasPrompt` is set to `true` and you are not asked again. You can still set an alias later with `byo configuration alias set`.
 
 The prompt never appears when input is redirected (scripts, CI, pipes).
 
-## alias set
+## configuration alias set
 
 Set or change the alias.
 
 ### Syntax
 
 ```bash
-byo alias set
+byo configuration alias set
 ```
 
 ### Behavior
@@ -61,14 +61,14 @@ byo alias set
 - If no supported shell is found, the alias is saved in settings only and you are asked to add it to your shell profile manually
 - A shell whose profile cannot be updated is reported as a warning; the other shells are still updated
 
-## alias delete
+## configuration alias delete
 
 Remove the alias from settings.
 
 ### Syntax
 
 ```bash
-byo alias delete
+byo configuration alias delete
 ```
 
 ### Behavior
@@ -104,5 +104,5 @@ Each deployment runs the shell with a temporary script and gives up after 30 sec
 
 | Key | Meaning |
 | --- | --- |
-| `System:Alias` | The alias in use. Setting it with `byo settings set` changes the shell prompt but writes nothing to your shell profiles; use `byo alias set` for that |
+| `System:Alias` | The alias in use. Setting it with `byo configuration settings set` changes the shell prompt but writes nothing to your shell profiles; use `byo configuration alias set` for that |
 | `System:SkipAliasPrompt` | `true` after you decline the first-run prompt. Delete it to be asked again |

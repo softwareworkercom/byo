@@ -24,7 +24,7 @@ public class CliTests
         var commands = CommandsScanner.BuildFromReflection();
 
         Assert.NotEmpty(commands);
-        Assert.Contains(commands, command => command.Name == "commands");
+        Assert.Contains(commands, command => command.Name == "bookmarks");
         Assert.All(commands, command =>
         {
             Assert.False(string.IsNullOrWhiteSpace(command.Name));
@@ -75,7 +75,7 @@ public class CliTests
         // run only groups its three subcommands; the kind of thing to run is a command, not a --target option.
         Assert.NotNull(runCommand);
         Assert.Null(runCommand!.Handler);
-        Assert.Equal(["agent", "command", "workflow"], runCommand.Commands.Select(command => command.Name).Order());
+        Assert.Equal(["agent", "bookmark", "pipeline"], runCommand.Commands.Select(command => command.Name).Order());
 
         foreach (var kind in runCommand.Commands)
         {
@@ -86,14 +86,14 @@ public class CliTests
 
         // Commands and workflows are found within a bookmark; agent names are unique, so agents are found by name alone.
         var agent = runCommand.Commands.Single(command => command.Name == "agent").Parameters!;
-        Assert.DoesNotContain(agent, parameter => parameter.Name == "bookmark");
+        Assert.DoesNotContain(agent, parameter => parameter.Name == "folder");
         Assert.All(["task", "harness", "model"], name => Assert.Contains(agent, parameter => parameter.Name == name));
         // Every agent run names its harness and model; agents carry no default the run falls back to.
         Assert.All(["harness", "model"], name => Assert.True(agent.Single(parameter => parameter.Name == name).IsRequired));
-        foreach (var kind in new[] { "command", "workflow" })
+        foreach (var kind in new[] { "bookmark", "pipeline" })
         {
             var parameters = runCommand.Commands.Single(command => command.Name == kind).Parameters!;
-            Assert.Contains(parameters, parameter => parameter.Name == "bookmark");
+            Assert.Contains(parameters, parameter => parameter.Name == "folder");
             Assert.All(["task", "harness", "model"], name => Assert.DoesNotContain(parameters, parameter => parameter.Name == name));
         }
     }
@@ -702,8 +702,8 @@ public class CliTests
     }
 
     [Theory]
-    [InlineData("command")]
-    [InlineData("workflow")]
+    [InlineData("bookmark")]
+    [InlineData("pipeline")]
     [InlineData("agent")]
     public void RunCommand_ShouldParseEachKindOfThingToRun(string target)
     {
@@ -716,14 +716,14 @@ public class CliTests
     }
 
     [Theory]
-    [InlineData("command")]
-    [InlineData("workflow")]
+    [InlineData("bookmark")]
+    [InlineData("pipeline")]
     public void RunCommand_ShouldParseNameAndBookmarkValues(string target)
     {
         var commands = CommandsScanner.BuildFromReflection();
         var rootCommand = BuildRootCommand(commands);
 
-        var parseResult = rootCommand.Parse(["run", target, "--name", "deploy", "--bookmark", "DevOps/Prod"]);
+        var parseResult = rootCommand.Parse(["run", target, "--name", "deploy", "--folder", "DevOps/Prod"]);
 
         Assert.Empty(parseResult.Errors);
     }

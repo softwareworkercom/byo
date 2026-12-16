@@ -46,7 +46,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             if (!IsSavedPath(savedPath))
             {
                 error = $"key '{key}' holds a copy of a file's contents, saved by an earlier version of BYO, instead of its path. " +
-                    $"Delete it with 'byo files delete --key {key}' and save the path with 'byo files set --key {key} --file <path>'";
+                    $"Delete it with 'byo configuration files delete --key {key}' and save the path with 'byo configuration files set --key {key} --file <path>'";
                 return false;
             }
 

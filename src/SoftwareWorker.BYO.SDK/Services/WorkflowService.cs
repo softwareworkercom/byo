@@ -30,7 +30,7 @@ namespace SoftwareWorker.BYO.SDK.Services
             if (existingWorkflow != null && !overrideExisting)
             {
                 var bookmarkLabel = string.IsNullOrWhiteSpace(normalizedBookmark) ? "/" : normalizedBookmark;
-                throw new InvalidOperationException($"A workflow with the name '{name}' already exists in bookmark '{bookmarkLabel}'.");
+                throw new InvalidOperationException($"A pipeline with the name '{name}' already exists in bookmark '{bookmarkLabel}'.");
             }
 
             if (existingWorkflow != null)

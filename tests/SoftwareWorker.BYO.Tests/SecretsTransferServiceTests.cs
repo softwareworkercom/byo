@@ -157,7 +157,7 @@ public sealed class SecretsTransferServiceTests
         var exception = Assert.Throws<SecretsTransferException>(
             () => SecretsTransferService.Import(content, SecretsTransferService.GenerateCode(), Now));
 
-        Assert.Equal("This is not a secrets transfer file made by 'byo secrets export'.", exception.Message);
+        Assert.Equal("This is not a secrets transfer file made by 'byo configuration secrets export'.", exception.Message);
     }
 
     [Fact]

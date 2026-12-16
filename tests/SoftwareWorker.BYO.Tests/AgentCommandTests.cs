@@ -27,18 +27,18 @@ public sealed class AgentCommandTests : IDisposable
         var model = Assert.Single(agents.Subcommands, command => command.Name == "model");
         Assert.Equal(["download", "list"], model.Subcommands.Select(command => command.Name).Order());
         var run = Assert.Single(root.Subcommands, command => command.Name == "run");
-        Assert.Equal(["agent", "command", "workflow"], run.Subcommands.Select(command => command.Name).Order());
+        Assert.Equal(["agent", "bookmark", "pipeline"], run.Subcommands.Select(command => command.Name).Order());
         Assert.DoesNotContain(run.Options, option => option.Name == "--target");
         var agent = Assert.Single(run.Subcommands, command => command.Name == "agent");
-        // Agent names are unique, so no bookmark is needed to find one.
-        Assert.All(["--bookmark", "--prompt", "--file", "--directory", "--auth", "--permissions", "--timeout"],
+        // Agent names are unique, so no --folder is needed to find one.
+        Assert.All(["--folder", "--prompt", "--file", "--directory", "--auth", "--permissions", "--timeout"],
             name => Assert.DoesNotContain(agent.Options, option => option.Name == name));
         Assert.Empty(root.Parse(["run", "agent", "--name", "reviewer", "--task", "Review the 2.4 branch.", "--harness", "claude", "--model", "opus"]).Errors);
         Assert.All(["--name", "--task", "--harness", "--model"], name => Assert.Contains(agent.Options, option => option.Name == name));
 
         // Every kind takes extra --Key value pairs as token values (an agent's Prompt setting can use them).
-        Assert.Empty(root.Parse(["run", "command", "--name", "Deploy", "--Tenant", "prod"]).Errors);
-        Assert.Empty(root.Parse(["run", "workflow", "--name", "Deploy", "--Tenant", "prod"]).Errors);
+        Assert.Empty(root.Parse(["run", "bookmark", "--name", "Deploy", "--Tenant", "prod"]).Errors);
+        Assert.Empty(root.Parse(["run", "pipeline", "--name", "Deploy", "--Tenant", "prod"]).Errors);
         Assert.Empty(root.Parse(["run", "agent", "--name", "reviewer", "--Branch", "release/2.4"]).Errors);
 
         // The old --target form is gone, and run alone only groups its subcommands.
@@ -57,10 +57,10 @@ public sealed class AgentCommandTests : IDisposable
 
         Assert.Equal(["release-reviewer", "ticket-triager"], Complete("run agent --name "));
         // A bookmark typed anyway does not narrow 'run agent', which finds agents by name alone.
-        Assert.Equal(["release-reviewer", "ticket-triager"], Complete("run agent --bookmark Release --name "));
-        Assert.Empty(Complete("run agent --bookmark "));
-        Assert.Equal(["/", "Release"], Complete("agents set --bookmark "));
-        Assert.Equal(["ticket-triager"], Complete("agents set --bookmark / --name "));
+        Assert.Equal(["release-reviewer", "ticket-triager"], Complete("run agent --folder Release --name "));
+        Assert.Empty(Complete("run agent --folder "));
+        Assert.Equal(["/", "Release"], Complete("agents set --folder "));
+        Assert.Equal(["ticket-triager"], Complete("agents set --folder / --name "));
         Assert.Equal(AgentService.GetTools().Select(tool => tool.Id).Order(StringComparer.OrdinalIgnoreCase), Complete("run agent --harness "));
         Assert.Contains("local", Complete("agents set --harness "));
     }
@@ -73,7 +73,7 @@ public sealed class AgentCommandTests : IDisposable
         File.WriteAllText(file, "# Reviewer\n\nCheck everything.");
 
         Invoke("set", "--name", "team-base", "--description", "Team defaults", "--harness", "claude", "--model", "opus", "--mcpservers", "*");
-        Invoke("set", "--bookmark", "Release/Checks", "--name", "reviewer", "--description", "Reviews releases", "--extends", "team-base",
+        Invoke("set", "--folder", "Release/Checks", "--name", "reviewer", "--description", "Reviews releases", "--extends", "team-base",
             "--file", file, "--mcpservers", "missing-server", "--command", "custom-acp", "--args", "[\"--stdio\"]");
 
         var reviewer = AgentService.GetByName("reviewer")!;
@@ -99,7 +99,7 @@ public sealed class AgentCommandTests : IDisposable
         using var console = new ConsoleScope(width: 300);
         var package = CreatePackage("agent-architect", "Designs agents.", "# Agent Architect\n\nLoad `playbooks/discovery.md` in Phase 1.");
 
-        Invoke("set", "--path", package, "--bookmark", "Factory", "--harness", "claude");
+        Invoke("set", "--path", package, "--folder", "Factory", "--harness", "claude");
 
         var installed = AgentService.GetByName("agent-architect")!;
         Assert.Equal(("Designs agents.", "Factory", "claude"), (installed.Description, installed.Bookmark, installed.Runtime!.Tool));
@@ -143,7 +143,7 @@ public sealed class AgentCommandTests : IDisposable
         Assert.Contains("Agent update cancelled.", console.Output);
 
         console.Input.PushTextWithEnter("y");
-        await new AgentSetHandler { Name = "reviewer", Description = "Second", Bookmark = "Ops" }.ExecuteAsync();
+        await new AgentSetHandler { Name = "reviewer", Description = "Second", Folder = "Ops" }.ExecuteAsync();
         var replaced = AgentService.GetByName("reviewer")!;
         Assert.Equal(("Second", "Ops"), (replaced.Description, replaced.Bookmark));
         Assert.Empty(replaced.McpServers);

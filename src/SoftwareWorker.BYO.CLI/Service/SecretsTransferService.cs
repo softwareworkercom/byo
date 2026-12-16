@@ -285,7 +285,7 @@ namespace SoftwareWorker.BYO.CLI.Service
 
         private static SecretsTransferException NotATransferFile()
         {
-            return new SecretsTransferException("This is not a secrets transfer file made by 'byo secrets export'.");
+            return new SecretsTransferException("This is not a secrets transfer file made by 'byo configuration secrets export'.");
         }
 
         private sealed class TransferFile

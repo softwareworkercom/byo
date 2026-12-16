@@ -235,9 +235,9 @@ public sealed class WorkflowCliTests : IDisposable
 
         var exitCode = CommandsRouter.Route([
             "run",
-            "workflow",
+            "pipeline",
             "--name", workflowName,
-            "--bookmark", "DevOps/Deploy"
+            "--folder", "DevOps/Deploy"
         ]);
 
         Assert.Equal(0, exitCode);
@@ -248,9 +248,9 @@ public sealed class WorkflowCliTests : IDisposable
     {
         var exitCode = CommandsRouter.Route([
             "run",
-            "workflow",
+            "pipeline",
             "--name", "missing-workflow",
-            "--bookmark", "DevOps/Deploy"
+            "--folder", "DevOps/Deploy"
         ]);
 
         Assert.Equal(0, exitCode);
@@ -261,7 +261,7 @@ public sealed class WorkflowCliTests : IDisposable
     {
         var exitCode = CommandsRouter.Route([
             "run",
-            "workflow",
+            "pipeline",
             "--name", "any-workflow"
         ]);
 

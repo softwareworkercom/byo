@@ -47,14 +47,14 @@ namespace BYO.Plugin.Weather.Handlers
 }`;
 
 const searchCommand =
-  'byo commands set --name "Data.gov.au Package Search" --bookmark "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe  --ssl-no-revoke -H \'X-API-Key: {{Demo:DataGovApiKey}}\' \'{{Demo:DataGovApiBaseUrl}}/package_search?q=transport&rows=3\'"';
+  'byo bookmarks set --name "Data.gov.au Package Search" --folder "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe  --ssl-no-revoke -H \'X-API-Key: {{Demo:DataGovApiKey}}\' \'{{Demo:DataGovApiBaseUrl}}/package_search?q=transport&rows=3\'"';
 const listCommand =
-  'byo commands set --name "Data.gov.au Organization List" --bookmark "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe --ssl-no-revoke  -H \'X-API-Key: {{Demo:DataGovApiKey}}\' \'{{Demo:DataGovApiBaseUrl}}/organization_list?limit=10\'"';
+  'byo bookmarks set --name "Data.gov.au Organization List" --folder "Examples/GettingStarted" --shell WindowsPowerShell --executable "curl.exe --ssl-no-revoke  -H \'X-API-Key: {{Demo:DataGovApiKey}}\' \'{{Demo:DataGovApiBaseUrl}}/organization_list?limit=10\'"';
 ---
 
 <Site
   title="Start here. BYO CLI documentation."
-  description="Two paths through BYO CLI, one sitting each: automate a workflow in about 15 minutes, or build a plugin an AI agent can run in about 20."
+  description="Two paths through BYO CLI, one sitting each: automate a pipeline in about 15 minutes, or build a plugin an AI agent can run in about 20."
 >
   <section class="section" aria-labelledby="start-title">
     <div class="wrap">
@@ -64,7 +64,7 @@ const listCommand =
       </div>
       <div class="bento tracks">
         <a class="tile tile-grey track-card span-3" href="#automate">
-          <p class="track-title">Automate a workflow.</p>
+          <p class="track-title">Automate a pipeline.</p>
           <p>About 15 minutes. You finish with two real API calls saved by name and run as one command.</p>
           <span class="link">Take this path <Chevron /></span>
         </a>
@@ -83,9 +83,9 @@ const listCommand =
   <section id="automate" class="section band-alt track" aria-labelledby="automate-title">
     <div class="wrap track-body">
       <header class="track-head">
-        <h2 id="automate-title">Automate a workflow.</h2>
+        <h2 id="automate-title">Automate a pipeline.</h2>
         <p class="track-lede">
-          You finish with two API calls saved by name, a secret collected once and kept encrypted, and a workflow that
+          You finish with two API calls saved by name, a secret collected once and kept encrypted, and a pipeline that
           runs all of it as one command. The same shape fits your deploy script, your database refresh, or the curl
           line you keep losing.
         </p>
@@ -101,7 +101,7 @@ const listCommand =
             <h3>Check the install.</h3>
             <p>
               The first time you run <code>byo</code> it asks whether to give the CLI your own name. Answer no for now;
-              <code>byo alias set</code> does it later.
+              <code>byo configuration alias set</code> does it later.
             </p>
             <pre class="cmd"><code><span class="prompt">$ </span>byo --help</code></pre>
             <p class="check"><strong>Check:</strong> the help lists the eight command groups.</p>
@@ -111,8 +111,8 @@ const listCommand =
           <div class="step-body">
             <h3>Save one setting.</h3>
             <p>A setting is a plain value that commands reference as a token, so the base URL lives in one place.</p>
-            <pre class="cmd"><code><span class="prompt">$ </span>byo settings set --key Demo:DataGovApiBaseUrl --value https://www.data.gov.au/data/api/3/action</code></pre>
-            <p class="check"><strong>Check:</strong> <code>byo settings list</code> shows <code>Demo:DataGovApiBaseUrl</code>.</p>
+            <pre class="cmd"><code><span class="prompt">$ </span>byo configuration settings set --key Demo:DataGovApiBaseUrl --value https://www.data.gov.au/data/api/3/action</code></pre>
+            <p class="check"><strong>Check:</strong> <code>byo configuration settings list</code> shows <code>Demo:DataGovApiBaseUrl</code>.</p>
           </div>
         </li>
         <li class="step">
@@ -120,7 +120,7 @@ const listCommand =
             <h3>Save two commands.</h3>
             <p>
               A saved command keeps the shell, the exact flags and the tokens. <code>{'{{Demo:DataGovApiKey}}'}</code> is
-              a secret that does not exist yet; the workflow collects it in the next step. On macOS or Linux, run these
+              a secret that does not exist yet; the pipeline collects it in the next step. On macOS or Linux, run these
               in PowerShell and replace <code>curl.exe --ssl-no-revoke</code> with <code>curl</code>.
             </p>
             <pre class="cmd"><code><span class="prompt">$ </span>{searchCommand}</code></pre>
@@ -130,9 +130,9 @@ const listCommand =
         </li>
         <li class="step">
           <div class="step-body">
-            <h3>Build the workflow.</h3>
+            <h3>Build the pipeline.</h3>
             <p>It asks for steps. Add these four in order, then choose Done.</p>
-            <pre class="cmd"><code><span class="prompt">$ </span>byo workflows set --name "Data.gov.au API Smoke Test" --bookmark "Examples/GettingStarted"</code></pre>
+            <pre class="cmd"><code><span class="prompt">$ </span>byo pipelines set --name "Data.gov.au API Smoke Test" --folder "Examples/GettingStarted"</code></pre>
             <ul class="prompts">
               <li><strong>Message</strong>: Starting data.gov.au API smoke test, colour Cyan, do not wait for Enter.</li>
               <li><strong>Input As Secret</strong>: prompt Enter data.gov.au API key, secret key <code>Demo:DataGovApiKey</code>.</li>
@@ -140,7 +140,7 @@ const listCommand =
               <li><strong>Execute Command</strong>: Data.gov.au Organization List, not asynchronous.</li>
             </ul>
             <p class="check">
-              <strong>Check:</strong> <code>Workflow 'Data.gov.au API Smoke Test' created successfully with 4 step(s).</code>
+              <strong>Check:</strong> <code>Pipeline 'Data.gov.au API Smoke Test' created successfully with 4 step(s).</code>
             </p>
           </div>
         </li>
@@ -152,7 +152,7 @@ const listCommand =
               Completed in line. The public endpoints answer even to a placeholder key, so type anything to see the flow;
               a real key matters when the API is yours.
             </p>
-            <pre class="cmd"><code><span class="prompt">$ </span>byo run workflow --name "Data.gov.au API Smoke Test" --bookmark "Examples/GettingStarted"</code></pre>
+            <pre class="cmd"><code><span class="prompt">$ </span>byo run pipeline --name "Data.gov.au API Smoke Test" --folder "Examples/GettingStarted"</code></pre>
             <p class="check">
               <strong>Check:</strong> two JSON results, then <code>Completed in</code>. That is the moment: two calls, a
               secret and a message, behind one name.
@@ -167,7 +167,7 @@ const listCommand =
           <li><a class="link" href={withBase('/docs/schedule/')}>Run it every five minutes with --schedule <Chevron /></a></li>
           <li><a class="link" href={withBase('/docs/async/')}>Run it in the background with --async <Chevron /></a></li>
           <li><a class="link" href={withBase('/docs/shell/')}>Stay in the interactive shell <Chevron /></a></li>
-          <li><a class="link" href={withBase('/docs/workflows/')}>Everything a workflow step can do <Chevron /></a></li>
+          <li><a class="link" href={withBase('/docs/pipelines/')}>Everything a pipeline step can do <Chevron /></a></li>
           <li><a class="link" href={withBase('/docs/getting-started/')}>The full getting started guide <Chevron /></a></li>
         </ul>
       </div>
@@ -230,7 +230,7 @@ const listCommand =
             <p>
               Use an absolute path for the folder. It is searched before NuGet.org, so you can test before you publish.
             </p>
-            <pre class="cmd"><code><span class="prompt">$ </span>byo settings set --key System:Plugins:Sources --value '["&lt;local feed folder&gt;"]'
+            <pre class="cmd"><code><span class="prompt">$ </span>byo configuration settings set --key System:Plugins:Sources --value '["&lt;local feed folder&gt;"]'
 <span class="prompt">$ </span>dotnet pack -c Release -o &lt;local feed folder&gt;
 <span class="prompt">$ </span>byo plugins install --package BYO.Plugin.Weather</code></pre>
             <p class="check">

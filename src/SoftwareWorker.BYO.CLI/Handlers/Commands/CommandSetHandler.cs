@@ -5,9 +5,9 @@ using SoftwareWorker.BYO.SDK.Model.Enums;
 
 namespace SoftwareWorker.BYO.CLI.Handlers.Commands
 {
-    [Command("commands", "Saved command management")]
+    [Command("bookmarks", "Saved commands, organised in bookmarks")]
     [Command("set", "Create a new saved command", Level = 2)]
-    [Parameter("bookmark", "Bookmark hierarchy path (e.g. DevOps/Deploy)", false, null)]
+    [Parameter("folder", "Bookmark folder (e.g. DevOps/Deploy)", false, null)]
     [Parameter("name", "Command name", true, null)]
     [Parameter("executable", "Command executable (use {{tokenName}} for tokens resolved from configuration)", true, null)]
     [Parameter("shell", "Shell type (defaults to WindowsPowerShell on Windows)", false, "WindowsPowerShell|CrossPlatformPowerShell|Cmd|Wsl|Mxc")]
@@ -18,7 +18,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Commands
         public string? Executable { get; set; }
         public string? Directory { get; set; }
         public string? Shell { get; set; }
-        public string? Bookmark { get; set; }
+        public string? Folder { get; set; }
 
         public override async Task ExecuteAsync()
         {
@@ -40,24 +40,24 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Commands
                 c.Name.Equals(Name, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(
                     FolderNavigationService.NormalizePath(c.Bookmark),
-                    FolderNavigationService.NormalizePath(Bookmark),
+                    FolderNavigationService.NormalizePath(Folder),
                     StringComparison.OrdinalIgnoreCase));
 
             if (existingCommand != null)
             {
-                if (!UserInterfaceService.Confirm($"A command named '{Name}' already exists in bookmark '{(string.IsNullOrWhiteSpace(Bookmark) ? "/" : Bookmark)}'. Do you want to update all other properties?"))
+                if (!UserInterfaceService.Confirm($"A command named '{Name}' already exists in bookmark '{(string.IsNullOrWhiteSpace(Folder) ? "/" : Folder)}'. Do you want to update all other properties?"))
                 {
                     UserInterfaceService.ShowWarning("Command update cancelled.");
                     return;
                 }
 
-                CommandService.UpdateByNameAndBookmark(Name, Bookmark, Executable, Directory, shell);
+                CommandService.UpdateByNameAndBookmark(Name, Folder, Executable, Directory, shell);
                 UserInterfaceService.ShowGreen("Command updated successfully!");
                 await Task.CompletedTask;
                 return;
             }
 
-            CommandService.Create(Name, Executable, Directory, shell, Bookmark);
+            CommandService.Create(Name, Executable, Directory, shell, Folder);
             UserInterfaceService.ShowGreen("Command added successfully!");
             await Task.CompletedTask;
         }

@@ -4,8 +4,9 @@ using SoftwareWorker.BYO.SDK.Services;
 
 namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
 {
-    [Command("secrets", "Encrypted secrets operations")]
-    [Command("reencrypt", "Re-encrypt all secrets with a new key", Level = 2)]
+    [Command("configuration", "Settings, secrets, saved files and the shell alias")]
+    [Command("secrets", "Encrypted secrets operations", Level = 2)]
+    [Command("reencrypt", "Re-encrypt all secrets with a new key", Level = 3)]
     public class SecretsReencryptCommand : BaseCommandHandler
     {
         public override async Task ExecuteAsync()
@@ -14,7 +15,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             {
                 // The new key would go to the operating system vault, beside a seal that holds the old one.
                 UserInterfaceService.ShowError(
-                    "Secrets are sealed, so their key cannot be replaced here. Run 'byo secrets unseal', then 'byo secrets reencrypt', then 'byo secrets seal'.");
+                    "Secrets are sealed, so their key cannot be replaced here. Run 'byo configuration secrets unseal', then 'byo configuration secrets reencrypt', then 'byo configuration secrets seal'.");
                 ExitCode = 1;
                 return;
             }
@@ -54,7 +55,7 @@ namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
             {
                 File.Delete(SecretApprovals.FilePath);
                 UserInterfaceService.ShowWarning(
-                    "The commands, workflows, settings and MCP servers that use secrets were approved under the old key. Approve them again with 'byo secrets approve'.");
+                    "The commands, pipelines, settings and MCP servers that use secrets were approved under the old key. Approve them again with 'byo configuration secrets approve'.");
             }
 
             await Task.CompletedTask;
