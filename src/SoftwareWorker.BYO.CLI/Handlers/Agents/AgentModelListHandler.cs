@@ -8,22 +8,22 @@ using Spectre.Console;
 namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 {
     [Command("agents", "AI agent management (run agents with 'byo run agent')")]
-    [Command("model", "Models that AI tools offer agents", Level = 2)]
-    [Command("list", "List the models an AI tool offers, by asking it over ACP", Level = 3)]
-    [Parameter("tool", "AI tool ID to ask, such as claude or copilot", false, null)]
+    [Command("model", "Models that agent harnesses offer", Level = 2)]
+    [Command("list", "List the models a harness offers, by asking it over ACP", Level = 3)]
+    [Parameter("harness", "Harness ID to ask, such as claude or copilot", false, null)]
     [Parameter("name", "Agent whose saved runtime to ask, using its Directory and Auth run settings", false, null)]
     internal sealed class AgentModelListHandler : BaseCommandHandler
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
 
-        public string? Tool { get; set; }
+        public string? Harness { get; set; }
         public string? Name { get; set; }
 
         public override async Task ExecuteAsync()
         {
-            if (Tool != null && Name != null)
+            if (Harness != null && Name != null)
             {
-                throw new ArgumentException("Supply --tool or --name, not both.");
+                throw new ArgumentException("Supply --harness or --name, not both.");
             }
 
             AgentTool launcher;
@@ -31,7 +31,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
             string? auth;
             if (Name != null)
             {
-                // The launcher a run on the agent's own tool would use, with the same settings.
+                // The launcher a run on the agent's own harness would use, with the same settings.
                 var agent = AgentService.Compose(AgentService.GetByName(Name)?.Name
                     ?? throw new KeyNotFoundException($"Agent '{Name}' was not found. Use 'byo agents list' to see your agents."));
                 var settings = new RunAgentHandler.AgentRunSettings(agent.Name);
@@ -41,10 +41,10 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
             }
             else
             {
-                var tool = Tool ?? (UserInterfaceService.IsInteractive
-                    ? UserInterfaceService.SelectSingleItem("AI tool", AgentService.GetTools(), item => Markup.Escape($"{item.Id} ({item.DisplayName})")).Id
-                    : throw new ArgumentException("Supply --tool with an AI tool ID, or --name with an agent."));
-                launcher = AgentService.ResolveTool(tool);
+                var harness = Harness ?? (UserInterfaceService.IsInteractive
+                    ? UserInterfaceService.SelectSingleItem("Harness", AgentService.GetTools(), item => Markup.Escape($"{item.Id} ({item.DisplayName})")).Id
+                    : throw new ArgumentException("Supply --harness with a harness ID, or --name with an agent."));
+                launcher = AgentService.ResolveTool(harness);
                 directory = SettingsService.Get(RunAgentHandler.AgentRunSettings.DefaultKey("Directory"), showErrorIfNotFound: false);
                 auth = SettingsService.Get(RunAgentHandler.AgentRunSettings.DefaultKey("Auth"), showErrorIfNotFound: false);
             }
@@ -90,8 +90,8 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
             }
 
             UserInterfaceService.ShowTable(table);
-            var toolId = AgentService.GetTools().Any(item => item.Id == launcher.Id) ? launcher.Id : "<tool>";
-            UserInterfaceService.ShowGrey($"Run an agent on one with 'byo run agent --name <agent> --tool {toolId} --model <model>'.");
+            var harnessId = AgentService.GetTools().Any(item => item.Id == launcher.Id) ? launcher.Id : "<harness>";
+            UserInterfaceService.ShowGrey($"Run an agent on one with 'byo run agent --name <agent> --harness {harnessId} --model <model>'.");
         }
     }
 }

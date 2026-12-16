@@ -69,11 +69,11 @@ Typical flow:
 
 Typical flow:
 
-1. Make sure the tool's ACP command is installed and signed in; BYO does not install it. Claude Code and Codex need a separate adapter (`npm install -g @agentclientprotocol/claude-agent-acp` or `@agentclientprotocol/codex-acp`). `byo agents model list --tool <id>` checks that it starts. The `local` tool is built in and needs only a model downloaded with `byo agents model download --model <id>`. See the Runtimes table in docs/agents.md for every tool.
+1. Make sure the tool's ACP command is installed and signed in; BYO does not install it. Claude Code and Codex need a separate adapter (`npm install -g @agentclientprotocol/claude-agent-acp` or `@agentclientprotocol/codex-acp`). `byo agents model list --harness <id>` checks that it starts. The `local` tool is built in and needs only a model downloaded with `byo agents model download --model <id>`. See the Runtimes table in docs/agents.md for every tool.
 2. Add any MCP servers the agent needs with `byo agents mcp add`, keeping credentials in secrets.
 3. Create the agent with `byo agents set`, or install a Hub-and-Spoke package with `byo agents set --path`.
-4. Put run options in settings under `System:Agents:<name>:` (`Directory`, `Permissions`, `Timeout`, `MaxTurns` and `MaxCostUsd` budgets, and `Prompt` or `PromptFile` as the default request for scheduled runs). The AI tool and model are not settings: each run names them. Each run ends with a `Run:` line of the turns, tokens, cost and time it used. List the models a tool offers with `byo agents model list --tool <id>`.
-5. Ask it for a task with `byo run agent --name <name> --tool <id> --model <id> --task "<what to do>"`. `--tool` and `--model` are required on every run (`--model default` keeps the tool's own model).
+4. Put run options in settings under `System:Agents:<name>:` (`Directory`, `Permissions`, `Timeout`, `MaxTurns` and `MaxCostUsd` budgets, and `Prompt` or `PromptFile` as the default request for scheduled runs). The harness and model are not settings: each run names them. Each run ends with a `Run:` line of the turns, tokens, cost and time it used. List the models a harness offers with `byo agents model list --harness <id>`.
+5. Ask it for a task with `byo run agent --name <name> --harness <id> --model <id> --task "<what to do>"`. `--harness` and `--model` are required on every run (`--model default` keeps the harness's own model).
 
 ### Use a plugin when
 
@@ -141,7 +141,7 @@ Agent output should usually include:
 2. A `byo agents set` command, with `--path` for a Hub-and-Spoke package
 3. Any run settings the agent needs, with `Prompt` as the default request when it runs on a `--schedule`
 4. `byo agents list`
-5. `byo run agent --name <name> --tool <id> --model <id> --task "..."` for a request now, or `--schedule` without `--task` to repeat the default request
+5. `byo run agent --name <name> --harness <id> --model <id> --task "..."` for a request now, or `--schedule` without `--task` to repeat the default request
 
 Remind the user that unattended runs deny agent operations unless `System:Agents:<name>:Permissions` is set to `allow`, and that only trusted agents should get that.
 

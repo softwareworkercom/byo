@@ -61,7 +61,7 @@ Keys that start with `System:` configure BYO itself:
 |------|---------|
 | `System:Alias`, `System:SkipAliasPrompt` | Your custom CLI name. See [alias](alias.md) |
 | `System:Plugins:Sources`, `System:Plugins:UseNuGetOrg` | Where plugins are installed from. See [package sources](plugins.md#package-sources) |
-| `System:Agents:<agent>:<Option>`, `System:Agents:<Option>` | How `byo run agent` runs an agent: `Prompt`, `PromptFile`, `Directory`, `Auth`, `Permissions`, `Timeout`, `MaxTurns`, `MaxCostUsd`. The AI tool and model are the run's required `--tool` and `--model` options. See [Run settings](agents.md#run-settings) |
+| `System:Agents:<agent>:<Option>`, `System:Agents:<Option>` | How `byo run agent` runs an agent: `Prompt`, `PromptFile`, `Directory`, `Auth`, `Permissions`, `Timeout`, `MaxTurns`, `MaxCostUsd`. The harness and model are the run's required `--harness` and `--model` options. See [Run settings](agents.md#run-settings) |
 | `System:Local:Model`, `System:Local:Acceleration`, `System:Local:ModelDirectory` | The built-in `local` AI tool: its default model, whether it runs on the CPU or the GPU, and where models are kept. See [Local models](agents.md#local-models) |
 
 ## settings import

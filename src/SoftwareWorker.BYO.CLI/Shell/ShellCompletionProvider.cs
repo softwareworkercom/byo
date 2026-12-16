@@ -197,7 +197,7 @@ namespace SoftwareWorker.BYO.CLI.Shell
                 }));
             }
 
-            if (isAgent && string.Equals(state.PendingOption.Name, "--tool", StringComparison.Ordinal))
+            if (isAgent && string.Equals(state.PendingOption.Name, "--harness", StringComparison.Ordinal))
             {
                 return Complete(AgentService.GetTools().Select(tool => tool.Id));
             }

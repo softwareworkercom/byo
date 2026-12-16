@@ -33,7 +33,7 @@ namespace SoftwareWorker.BYO.SDK.Model
         /// </summary>
         public string? Extends { get; set; }
 
-        /// <summary>The ACP agent that runs this agent, or null to inherit it or choose one with <c>--tool</c> at run time.</summary>
+        /// <summary>The ACP agent that runs this agent, or null to inherit it or choose one with <c>--harness</c> at run time.</summary>
         public AgentRuntime? Runtime { get; set; }
 
         /// <summary>MCP server names from mcp.json, or <see cref="All"/>. Added to any servers inherited from the base agent.</summary>

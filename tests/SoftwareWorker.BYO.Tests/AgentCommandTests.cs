@@ -33,8 +33,8 @@ public sealed class AgentCommandTests : IDisposable
         // Agent names are unique, so no bookmark is needed to find one.
         Assert.All(["--bookmark", "--prompt", "--file", "--directory", "--auth", "--permissions", "--timeout"],
             name => Assert.DoesNotContain(agent.Options, option => option.Name == name));
-        Assert.Empty(root.Parse(["run", "agent", "--name", "reviewer", "--task", "Review the 2.4 branch.", "--tool", "claude", "--model", "opus"]).Errors);
-        Assert.All(["--name", "--task", "--tool", "--model"], name => Assert.Contains(agent.Options, option => option.Name == name));
+        Assert.Empty(root.Parse(["run", "agent", "--name", "reviewer", "--task", "Review the 2.4 branch.", "--harness", "claude", "--model", "opus"]).Errors);
+        Assert.All(["--name", "--task", "--harness", "--model"], name => Assert.Contains(agent.Options, option => option.Name == name));
 
         // Every kind takes extra --Key value pairs as token values (an agent's Prompt setting can use them).
         Assert.Empty(root.Parse(["run", "command", "--name", "Deploy", "--Tenant", "prod"]).Errors);
@@ -61,8 +61,8 @@ public sealed class AgentCommandTests : IDisposable
         Assert.Empty(Complete("run agent --bookmark "));
         Assert.Equal(["/", "Release"], Complete("agents set --bookmark "));
         Assert.Equal(["ticket-triager"], Complete("agents set --bookmark / --name "));
-        Assert.Equal(AgentService.GetTools().Select(tool => tool.Id).Order(StringComparer.OrdinalIgnoreCase), Complete("run agent --tool "));
-        Assert.Contains("local", Complete("agents set --tool "));
+        Assert.Equal(AgentService.GetTools().Select(tool => tool.Id).Order(StringComparer.OrdinalIgnoreCase), Complete("run agent --harness "));
+        Assert.Contains("local", Complete("agents set --harness "));
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class AgentCommandTests : IDisposable
         var file = Path.Combine(_storage.Root, "instructions.md");
         File.WriteAllText(file, "# Reviewer\n\nCheck everything.");
 
-        Invoke("set", "--name", "team-base", "--description", "Team defaults", "--tool", "claude", "--model", "opus", "--mcpservers", "*");
+        Invoke("set", "--name", "team-base", "--description", "Team defaults", "--harness", "claude", "--model", "opus", "--mcpservers", "*");
         Invoke("set", "--bookmark", "Release/Checks", "--name", "reviewer", "--description", "Reviews releases", "--extends", "team-base",
             "--file", file, "--mcpservers", "missing-server", "--command", "custom-acp", "--args", "[\"--stdio\"]");
 
@@ -89,8 +89,8 @@ public sealed class AgentCommandTests : IDisposable
         Assert.Equal(("claude", "opus"), (AgentService.GetByName("team-base")!.Runtime!.Tool, AgentService.GetByName("team-base")!.Runtime!.Model));
         Assert.Contains("Agent added successfully!", console.Output);
         Assert.Contains("'missing-server'", console.Output);
-        Assert.Contains("byo run agent --name reviewer --tool <tool> --model <model> --task", console.Output);
-        Assert.Contains("byo run agent --name team-base --tool claude --model opus --task", console.Output);
+        Assert.Contains("byo run agent --name reviewer --harness <harness> --model <model> --task", console.Output);
+        Assert.Contains("byo run agent --name team-base --harness claude --model opus --task", console.Output);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class AgentCommandTests : IDisposable
         using var console = new ConsoleScope(width: 300);
         var package = CreatePackage("agent-architect", "Designs agents.", "# Agent Architect\n\nLoad `playbooks/discovery.md` in Phase 1.");
 
-        Invoke("set", "--path", package, "--bookmark", "Factory", "--tool", "claude");
+        Invoke("set", "--path", package, "--bookmark", "Factory", "--harness", "claude");
 
         var installed = AgentService.GetByName("agent-architect")!;
         Assert.Equal(("Designs agents.", "Factory", "claude"), (installed.Description, installed.Bookmark, installed.Runtime!.Tool));
@@ -167,7 +167,7 @@ public sealed class AgentCommandTests : IDisposable
     [InlineData("args-without-runtime")]
     [InlineData("model-without-runtime")]
     [InlineData("invalid-name")]
-    [InlineData("unknown-tool")]
+    [InlineData("unknown-harness")]
     [InlineData("missing-base")]
     public async Task Set_ShouldRejectInvalidOptionsWithoutInstalling(string scenario)
     {
@@ -181,7 +181,7 @@ public sealed class AgentCommandTests : IDisposable
             case "args-without-runtime": handler.Args = "[\"--x\"]"; break;
             case "model-without-runtime": handler.Model = "opus"; break;
             case "invalid-name": handler.Name = "Not Valid"; break;
-            case "unknown-tool": handler.Tool = "unknown-tool"; break;
+            case "unknown-harness": handler.Harness = "unknown-harness"; break;
             case "missing-base": handler.Extends = "missing"; break;
         }
 
@@ -248,11 +248,11 @@ public sealed class AgentCommandTests : IDisposable
     [InlineData("blank-task")]
     [InlineData("no-prompt-in-script")]
     [InlineData("no-name-in-script")]
-    [InlineData("no-tool-in-script")]
+    [InlineData("no-harness-in-script")]
     [InlineData("no-model-in-script")]
-    [InlineData("blank-tool-option")]
+    [InlineData("blank-harness-option")]
     [InlineData("blank-model-option")]
-    [InlineData("unknown-tool-option")]
+    [InlineData("unknown-harness-option")]
     [InlineData("invalid-policy")]
     [InlineData("prompt-in-script")]
     [InlineData("timeout-zero")]
@@ -277,7 +277,7 @@ public sealed class AgentCommandTests : IDisposable
         Set("reviewer", "Prompt", "Hello");
         // Should a scenario get past its checks, the run stops at the missing folder instead of starting the tool.
         SetDefault("Directory", Path.Combine(_storage.Root, "missing"));
-        var handler = new RunAgentHandler { Name = "reviewer", Tool = "claude", Model = "sonnet" };
+        var handler = new RunAgentHandler { Name = "reviewer", Harness = "claude", Model = "sonnet" };
         switch (scenario)
         {
             case "both-prompts": Set("reviewer", "PromptFile", "unused.md"); break;
@@ -285,11 +285,11 @@ public sealed class AgentCommandTests : IDisposable
             case "blank-prompt-file": Set("reviewer", "Prompt", " "); File.WriteAllText(Path.Combine(_storage.Root, "blank.md"), " "); Set("reviewer", "PromptFile", Path.Combine(_storage.Root, "blank.md")); break;
             case "no-prompt-in-script": handler.Name = "portable"; break;
             case "no-name-in-script": handler.Name = null; break;
-            case "no-tool-in-script": handler.Tool = null; break;
+            case "no-harness-in-script": handler.Harness = null; break;
             case "no-model-in-script": handler.Model = null; break;
-            case "blank-tool-option": handler.Tool = " "; break;
+            case "blank-harness-option": handler.Harness = " "; break;
             case "blank-model-option": handler.Model = ""; break;
-            case "unknown-tool-option": handler.Tool = "windsurf"; break;
+            case "unknown-harness-option": handler.Harness = "windsurf"; break;
             case "invalid-policy": SetDefault("Permissions", "always"); break;
             case "prompt-in-script": Set("reviewer", "Permissions", "prompt"); break;
             case "timeout-zero": SetDefault("Timeout", "0"); break;
@@ -321,11 +321,11 @@ public sealed class AgentCommandTests : IDisposable
         SetDefault("Directory", missing);
 
         // The agent's own Timeout wins over the broken default, so the run gets as far as the working directory.
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "reviewer", Tool = "claude", Model = "sonnet" }.ExecuteAsync);
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "reviewer", Harness = "claude", Model = "sonnet" }.ExecuteAsync);
 
         Set("reviewer", "Timeout", " ");
         Assert.Contains("System:Agents:Timeout", (await Assert.ThrowsAsync<ArgumentException>(
-            new RunAgentHandler { Name = "reviewer", Tool = "claude", Model = "sonnet" }.ExecuteAsync)).Message);
+            new RunAgentHandler { Name = "reviewer", Harness = "claude", Model = "sonnet" }.ExecuteAsync)).Message);
     }
 
     [Fact]
@@ -338,8 +338,8 @@ public sealed class AgentCommandTests : IDisposable
         SetDefault("Tool", "copilot");
         Set("reviewer", "Model", "gpt-5");
 
-        // The settings no longer choose anything: the run goes ahead on --tool and --model, and says so.
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "reviewer", Tool = "claude", Model = "sonnet" }.ExecuteAsync);
+        // The settings no longer choose anything: the run goes ahead on --harness and --model, and says so.
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "reviewer", Harness = "claude", Model = "sonnet" }.ExecuteAsync);
         Assert.Contains("Setting 'System:Agents:Tool' is no longer used", console.Output);
         Assert.Contains("Setting 'System:Agents:reviewer:Model' is no longer used", console.Output);
     }
@@ -375,11 +375,11 @@ public sealed class AgentCommandTests : IDisposable
         Set("reviewer", "Directory", Path.Combine(_storage.Root, "missing"));
 
         // A missing working directory fails after the agent is found and before anything launches.
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "reviewer", Tool = "claude", Model = "sonnet" }.ExecuteAsync);
-        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "REVIEWER", Tool = "codex", Model = "default" }.ExecuteAsync);
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "reviewer", Harness = "claude", Model = "sonnet" }.ExecuteAsync);
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler { Name = "REVIEWER", Harness = "codex", Model = "default" }.ExecuteAsync);
         Assert.Contains("'other'", (await Assert.ThrowsAsync<KeyNotFoundException>(new RunAgentHandler
         {
-            Name = "other", Tool = "claude", Model = "sonnet"
+            Name = "other", Harness = "claude", Model = "sonnet"
         }.ExecuteAsync)).Message);
     }
 
@@ -452,7 +452,7 @@ public sealed class AgentCommandTests : IDisposable
         // A missing working directory fails after the task is accepted and before anything launches.
         await Assert.ThrowsAsync<DirectoryNotFoundException>(new RunAgentHandler
         {
-            Name = "reviewer", Task = "Review the 2.4 release branch.", Tool = "claude", Model = "sonnet"
+            Name = "reviewer", Task = "Review the 2.4 release branch.", Harness = "claude", Model = "sonnet"
         }.ExecuteAsync);
     }
 
@@ -482,7 +482,7 @@ public sealed class AgentCommandTests : IDisposable
     [InlineData("both")]
     [InlineData("neither-in-script")]
     [InlineData("unknown-agent")]
-    [InlineData("unknown-tool")]
+    [InlineData("unknown-harness")]
     [InlineData("agent-without-runtime")]
     public async Task ModelList_ShouldRejectInvalidInputBeforeLaunching(string scenario)
     {
@@ -491,10 +491,10 @@ public sealed class AgentCommandTests : IDisposable
         var handler = new AgentModelListHandler();
         switch (scenario)
         {
-            case "both": handler.Tool = "claude"; handler.Name = "portable"; break;
+            case "both": handler.Harness = "claude"; handler.Name = "portable"; break;
             case "neither-in-script": break;
             case "unknown-agent": handler.Name = "missing"; break;
-            case "unknown-tool": handler.Tool = "windsurf"; break;
+            case "unknown-harness": handler.Harness = "windsurf"; break;
             case "agent-without-runtime": handler.Name = "portable"; break;
         }
 

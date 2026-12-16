@@ -11,9 +11,9 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
     /// models that are already on the machine. Downloads are explicit because models are gigabytes in size.
     /// </summary>
     [Command("agents", "AI agent management (run agents with 'byo run agent')")]
-    [Command("model", "Models that AI tools offer agents", Level = 2)]
+    [Command("model", "Models that agent harnesses offer", Level = 2)]
     [Command("download", "Download a model for the built-in local AI tool", Level = 3)]
-    [Parameter("model", "Model ID to download, from 'agents model list --tool local'", false, null)]
+    [Parameter("model", "Model ID to download, from 'agents model list --harness local'", false, null)]
     internal sealed class AgentModelDownloadHandler : BaseCommandHandler
     {
         public string? Model { get; set; }
@@ -34,7 +34,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
                 {
                     if (!UserInterfaceService.IsInteractive)
                     {
-                        throw new ArgumentException($"Supply --model with a model ID from 'byo agents model list --tool {LocalAgent.ToolId}'.");
+                        throw new ArgumentException($"Supply --model with a model ID from 'byo agents model list --harness {LocalAgent.ToolId}'.");
                     }
 
                     var available = (await AgentService.ListLocalModelsAsync(cancellation.Token)).Where(item => !item.IsDownloaded).ToArray();
@@ -72,7 +72,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
                 }
 
                 UserInterfaceService.ShowGreen($"Model '{name}' is downloaded.");
-                UserInterfaceService.ShowGrey($"Use it with 'byo run agent --name <agent> --tool {LocalAgent.ToolId} --model {name}'.");
+                UserInterfaceService.ShowGrey($"Use it with 'byo run agent --name <agent> --harness {LocalAgent.ToolId} --model {name}'.");
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {

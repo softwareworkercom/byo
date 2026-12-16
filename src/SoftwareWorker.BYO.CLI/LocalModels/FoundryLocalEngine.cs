@@ -262,7 +262,7 @@ namespace SoftwareWorker.BYO.CLI.LocalModels
                 throw Translate(exception, "The local model catalog could not be read");
             }
 
-            throw new ArgumentException($"There is no local model '{model}' that supports tools. 'byo agents model list --tool {LocalAgent.ToolId}' lists the models.");
+            throw new ArgumentException($"There is no local model '{model}' that supports tools. 'byo agents model list --harness {LocalAgent.ToolId}' lists the models.");
         }
 
         /// <summary>The GPU build of a model when the GPU is in use and the model has one, else its processor build.</summary>

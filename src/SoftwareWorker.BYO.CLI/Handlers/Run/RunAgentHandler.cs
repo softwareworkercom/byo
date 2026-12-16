@@ -12,23 +12,23 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
 {
     /// <summary>
     /// <c>byo run agent</c>: finds an agent by <c>--name</c> (names are unique) and runs one prompt with it over ACP on
-    /// the AI tool and model that the required <c>--tool</c> and <c>--model</c> options name. Everything else about the
-    /// run comes from the <c>System:Agents:</c> settings. Any other <c>--key value</c> pair is a token value for those
-    /// settings (the <c>--task</c> text itself is sent as written).
+    /// the harness (the AI tool that runs it, such as claude or copilot) and model that the required <c>--harness</c> and
+    /// <c>--model</c> options name. Everything else about the run comes from the <c>System:Agents:</c> settings. Any
+    /// other <c>--key value</c> pair is a token value for those settings (the <c>--task</c> text itself is sent as written).
     /// </summary>
     [AllowDynamicParameters]
     [Command("run", "Run a saved command, workflow, or AI agent")]
     [Command("agent", "Ask an AI agent to do a task", Level = 2)]
     [Parameter("name", "Name of the agent to run", false, null)]
     [Parameter("task", "What to ask the agent to do in this run (defaults to its Prompt or PromptFile setting)", false, null)]
-    [Parameter("tool", "AI tool ID that runs the agent, such as claude or copilot", true, null)]
-    [Parameter("model", "Model ID the tool selects for the run (see 'byo agents model list --tool <tool>'), or 'default' for the tool's own", true, null)]
+    [Parameter("harness", "Harness ID that runs the agent, such as claude or copilot", true, null)]
+    [Parameter("model", "Model ID the harness selects for the run (see 'byo agents model list --harness <harness>'), or 'default' for the harness's own", true, null)]
     internal sealed class RunAgentHandler : BaseCommandHandler
     {
-        /// <summary>The --model value that keeps the tool's own default model, for tools that do not let clients choose one.</summary>
+        /// <summary>The --model value that keeps the harness's own default model, for harnesses that do not let clients choose one.</summary>
         internal const string ToolDefaultModel = "default";
 
-        /// <summary>Run settings that chose the tool and model before --tool and --model were required.</summary>
+        /// <summary>Run settings that chose the harness and model before --harness and --model were required.</summary>
         private static readonly string[] RetiredSettings = ["Tool", "Model"];
 
         /// <summary>
@@ -42,7 +42,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
         /// <summary>The request for the run. Named after the option, so it hides System.Threading.Tasks.Task here.</summary>
         public string? Task { get; set; }
 
-        public string? Tool { get; set; }
+        public string? Harness { get; set; }
         public string? Model { get; set; }
 
         public override async Task ExecuteAsync()
@@ -54,25 +54,25 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 return;
             }
 
-            await RunAgentAsync(agents, Name, Task, Tool, Model);
+            await RunAgentAsync(agents, Name, Task, Harness, Model);
         }
 
         /// <summary>
         /// Finds the agent by <paramref name="name"/> (the --name option), or lets the user browse to it, then asks it to
-        /// do <paramref name="task"/> (the --task option) on <paramref name="toolOption"/> with <paramref name="modelOption"/>
-        /// (the --tool and --model options), with the options in its System:Agents settings. An interactive run asks for
-        /// a missing tool or model; BYO stops a script that leaves either out before the handler runs.
+        /// do <paramref name="task"/> (the --task option) on <paramref name="harnessOption"/> with <paramref name="modelOption"/>
+        /// (the --harness and --model options), with the options in its System:Agents settings. An interactive run asks
+        /// for a missing harness or model; BYO stops a script that leaves either out before the handler runs.
         /// </summary>
-        private static async Task RunAgentAsync(List<Agent> agents, string? name, string? task, string? toolOption, string? modelOption)
+        private static async Task RunAgentAsync(List<Agent> agents, string? name, string? task, string? harnessOption, string? modelOption)
         {
-            if (toolOption != null && string.IsNullOrWhiteSpace(toolOption))
+            if (harnessOption != null && string.IsNullOrWhiteSpace(harnessOption))
             {
-                throw new ArgumentException("--tool cannot be blank. Name an AI tool ID, such as claude or copilot.");
+                throw new ArgumentException("--harness cannot be blank. Name a harness ID, such as claude or copilot.");
             }
 
             if (modelOption != null && string.IsNullOrWhiteSpace(modelOption))
             {
-                throw new ArgumentException("--model cannot be blank. Name a model ID; 'byo agents model list --tool <tool>' lists them.");
+                throw new ArgumentException("--model cannot be blank. Name a model ID; 'byo agents model list --harness <harness>' lists them.");
             }
 
             var selected = FindAgent(agents, name);
@@ -81,12 +81,12 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                 return;
             }
 
-            var tool = toolOption?.Trim() ?? (UserInterfaceService.IsInteractive
-                ? UserInterfaceService.SelectSingleItem("AI tool", AgentService.GetTools(), item => Markup.Escape($"{item.Id} ({item.DisplayName})")).Id
-                : throw new ArgumentException("Supply --tool with the AI tool ID that runs the agent, such as claude or copilot."));
+            var harness = harnessOption?.Trim() ?? (UserInterfaceService.IsInteractive
+                ? UserInterfaceService.SelectSingleItem("Harness", AgentService.GetTools(), item => Markup.Escape($"{item.Id} ({item.DisplayName})")).Id
+                : throw new ArgumentException("Supply --harness with the harness ID that runs the agent, such as claude or copilot."));
             var model = modelOption?.Trim() ?? (UserInterfaceService.IsInteractive
-                ? UserInterfaceService.Ask<string>($"Which model should {tool} use? 'byo agents model list --tool {tool}' lists them.").Trim()
-                : throw new ArgumentException($"Supply --model with the model ID that {tool} selects for the run. 'byo agents model list --tool {tool}' lists them."));
+                ? UserInterfaceService.Ask<string>($"Which model should {harness} use? 'byo agents model list --harness {harness}' lists them.").Trim()
+                : throw new ArgumentException($"Supply --model with the model ID that {harness} selects for the run. 'byo agents model list --harness {harness}' lists them."));
             ArgumentException.ThrowIfNullOrWhiteSpace(model);
 
             var settings = new AgentRunSettings(selected.Name);
@@ -94,7 +94,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             {
                 if (settings.Get(retired) != null)
                 {
-                    UserInterfaceService.ShowWarning($"Setting '{settings.KeyOf(retired)}' is no longer used: every run names its AI tool and model with --tool and --model. Remove the setting.");
+                    UserInterfaceService.ShowWarning($"Setting '{settings.KeyOf(retired)}' is no longer used: every run names its harness and model with --harness and --model. Remove the setting.");
                 }
             }
 
@@ -118,7 +118,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
 
             var budget = ReadBudget(settings);
             var agent = AgentService.Compose(selected.Name);
-            var launcher = ResolveLauncher(agent, tool);
+            var launcher = ResolveLauncher(agent, harness);
             var prompt = await ReadPromptAsync(settings, task);
 
             using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
@@ -164,7 +164,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
                         EndLine();
                         return SelectPermissionAsync(request, permissions, token);
                     }, cancellation.Token, meter,
-                    // BYO approves every operation under allow, so a tool with a mode that works without asking uses it.
+                    // BYO approves every operation under allow, so a harness with a mode that works without asking uses it.
                     autonomous: permissions == "allow");
                 completed = true;
             }
@@ -263,14 +263,15 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
         }
 
         /// <summary>
-        /// The launcher for the tool a run names: the tool's built-in launcher, or the agent's own launcher (its saved
-        /// Command and Args) when its runtime is for that same tool. The saved model is never used; the run names its own.
+        /// The launcher for the harness a run names: the harness's built-in launcher, or the agent's own launcher (its
+        /// saved Command and Args) when its runtime is for that same harness (its Tool). The saved model is never used;
+        /// the run names its own.
         /// </summary>
-        /// <exception cref="ArgumentException">The tool is not in the catalog.</exception>
-        internal static AgentTool ResolveLauncher(ComposedAgent agent, string tool) =>
-            agent.Runtime?.Tool is { } saved && saved.Equals(tool, StringComparison.OrdinalIgnoreCase)
+        /// <exception cref="ArgumentException">The harness is not in the catalog.</exception>
+        internal static AgentTool ResolveLauncher(ComposedAgent agent, string harness) =>
+            agent.Runtime?.Tool is { } saved && saved.Equals(harness, StringComparison.OrdinalIgnoreCase)
                 ? AgentService.ResolveRuntime(agent)
-                : AgentService.ResolveTool(tool);
+                : AgentService.ResolveTool(harness);
 
         /// <summary>
         /// What the run asks the agent to do: the --task request, else the agent's Prompt or PromptFile setting (the

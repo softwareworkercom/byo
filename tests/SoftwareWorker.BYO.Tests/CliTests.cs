@@ -87,14 +87,14 @@ public class CliTests
         // Commands and workflows are found within a bookmark; agent names are unique, so agents are found by name alone.
         var agent = runCommand.Commands.Single(command => command.Name == "agent").Parameters!;
         Assert.DoesNotContain(agent, parameter => parameter.Name == "bookmark");
-        Assert.All(["task", "tool", "model"], name => Assert.Contains(agent, parameter => parameter.Name == name));
-        // Every agent run names its AI tool and model; agents carry no default the run falls back to.
-        Assert.All(["tool", "model"], name => Assert.True(agent.Single(parameter => parameter.Name == name).IsRequired));
+        Assert.All(["task", "harness", "model"], name => Assert.Contains(agent, parameter => parameter.Name == name));
+        // Every agent run names its harness and model; agents carry no default the run falls back to.
+        Assert.All(["harness", "model"], name => Assert.True(agent.Single(parameter => parameter.Name == name).IsRequired));
         foreach (var kind in new[] { "command", "workflow" })
         {
             var parameters = runCommand.Commands.Single(command => command.Name == kind).Parameters!;
             Assert.Contains(parameters, parameter => parameter.Name == "bookmark");
-            Assert.All(["task", "tool", "model"], name => Assert.DoesNotContain(parameters, parameter => parameter.Name == name));
+            Assert.All(["task", "harness", "model"], name => Assert.DoesNotContain(parameters, parameter => parameter.Name == name));
         }
     }
 

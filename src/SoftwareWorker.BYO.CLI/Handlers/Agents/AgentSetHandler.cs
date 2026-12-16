@@ -16,10 +16,10 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
     [Parameter("instructions", "Markdown agent instructions (optional; use this or --file; not with --path)", false, null)]
     [Parameter("file", "UTF-8 file containing Markdown agent instructions (not with --path)", false, null)]
     [Parameter("extends", "Agent whose runtime, instructions, and MCP servers are inherited", false, null)]
-    [Parameter("tool", "AI tool ID the agent is meant for, such as claude or copilot; runs on it use --command and --args", false, null)]
-    [Parameter("command", "ACP executable or adapter that runs the agent on its --tool (never a shell command string)", false, null)]
+    [Parameter("harness", "Harness ID the agent is meant for, such as claude or copilot; runs on it use --command and --args", false, null)]
+    [Parameter("command", "ACP executable or adapter that runs the agent on its --harness (never a shell command string)", false, null)]
     [Parameter("args", "ACP launcher arguments as a JSON string array; replaces default arguments", false, null)]
-    [Parameter("model", "Model ID suggested for the runtime (requires --tool or --command); runs name theirs with --model", false, null)]
+    [Parameter("model", "Model ID suggested for the runtime (requires --harness or --command); runs name theirs with --model", false, null)]
     [Parameter("mcpservers", "Comma-separated MCP server names from 'agents mcp add', or * for every server", false, null)]
     internal sealed class AgentSetHandler : BaseCommandHandler
     {
@@ -30,7 +30,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
         public string? Instructions { get; set; }
         public string? File { get; set; }
         public string? Extends { get; set; }
-        public string? Tool { get; set; }
+        public string? Harness { get; set; }
         public string? Command { get; set; }
         public string? Args { get; set; }
         public string? Model { get; set; }
@@ -39,9 +39,9 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
         public override async Task ExecuteAsync()
         {
             var arguments = ParseArguments(Args);
-            if ((arguments != null || Model != null) && Tool == null && Command == null)
+            if ((arguments != null || Model != null) && Harness == null && Command == null)
             {
-                throw new ArgumentException("--args and --model require --tool or --command, because they belong to the agent's runtime.");
+                throw new ArgumentException("--args and --model require --harness or --command, because they belong to the agent's runtime.");
             }
 
             Agent agent;
@@ -87,7 +87,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
 
             agent.Bookmark = string.IsNullOrWhiteSpace(Bookmark) ? null : Bookmark;
             agent.Extends = Extends;
-            agent.Runtime = Tool == null && Command == null ? null : new AgentRuntime { Tool = Tool, Command = Command, Args = arguments?.ToList(), Model = string.IsNullOrWhiteSpace(Model) ? null : Model };
+            agent.Runtime = Harness == null && Command == null ? null : new AgentRuntime { Tool = Harness, Command = Command, Args = arguments?.ToList(), Model = string.IsNullOrWhiteSpace(Model) ? null : Model };
             agent.McpServers = SplitNames(McpServers);
 
             var existing = AgentService.GetByName(agent.Name);
@@ -131,8 +131,8 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Agents
                 UserInterfaceService.ShowWarning($"The agent cannot run until this is fixed: {exception.Message}");
             }
 
-            // Every run names its tool and model; the saved runtime only suggests them.
-            UserInterfaceService.ShowGrey($"Run it with: byo run agent --name {installed.Name} --tool {runtime?.Tool ?? "<tool>"} --model {runtime?.Model ?? "<model>"} --task '<what to do>'");
+            // Every run names its harness and model; the saved runtime only suggests them.
+            UserInterfaceService.ShowGrey($"Run it with: byo run agent --name {installed.Name} --harness {runtime?.Tool ?? "<harness>"} --model {runtime?.Model ?? "<model>"} --task '<what to do>'");
         }
 
         /// <summary>Parses an --args value: a JSON array of non-null strings, or null when the option was not supplied.</summary>

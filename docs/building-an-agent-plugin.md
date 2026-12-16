@@ -92,7 +92,7 @@ If you also build the CLI from source, a Debug build of it registers your agents
 
 ```bash
 byo agents list
-byo run agent --name ticket-triager --tool claude --model sonnet --task 'Triage the tickets opened today.'
+byo run agent --name ticket-triager --harness claude --model sonnet --task 'Triage the tickets opened today.'
 ```
 
 `byo agents list` shows the agent in the `Support` bookmark with `Plugin: BYO.Plugin.TriageAgents`. `--task` is what the user asks the agent to do in that run; your instructions describe how it works, and the task says what to do now. For scheduled runs, users put a default request in the agent's `Prompt` setting instead. The working directory, permission policy and other run options come from [run settings](agents.md#run-settings), which users set for your agent as for any other. The run needs what the runtime's tool requires installed and signed in on the user's machine. Here that is Claude Code's ACP adapter, `npm install -g @agentclientprotocol/claude-agent-acp`, because Claude Code alone does not speak ACP; [Runtimes](agents.md#runtimes) lists what every tool needs, so tell your users which one your agents use.
@@ -155,7 +155,7 @@ The hub's frontmatter supplies the name and description, and its body the instru
 | `Name` | Required. Lowercase letters, digits and single hyphens. Pick a name unlikely to clash with other plugins, for example with a prefix |
 | `Description` | Required, up to 1024 characters. Shown in listings and given to the model as the agent's role |
 | `Bookmark` | Where the agent appears in the bookmark hierarchy, such as `Support` |
-| `Runtime` | The AI tool that runs it: `Tool` (an ID from [Runtimes](agents.md#runtimes)), optionally `Command` and `Args` for a custom ACP launcher, and `Model` (see [Models](agents.md#models)). Users name the tool and model on every run with `--tool` and `--model`, so a runtime only records what the agent is meant for and keeps its `Command` and `Args` for runs on its own tool. Leave it null for an agent that runs on any tool |
+| `Runtime` | The AI tool that runs it: `Tool` (an ID from [Runtimes](agents.md#runtimes)), optionally `Command` and `Args` for a custom ACP launcher, and `Model` (see [Models](agents.md#models)). Users name the harness and model on every run with `--harness` and `--model`, so a runtime only records what the agent is meant for and keeps its `Command` and `Args` for runs on its own harness. Leave it null for an agent that runs on any tool |
 | `Instructions` | Markdown instructions. Packages take them from the hub |
 | `McpServers` | MCP server names from the user's configuration, or `Agent.All` for every server |
 | `Extends` | Another agent to build on, installed or registered |
@@ -194,6 +194,6 @@ Register agents that belong to the plugin and should track its versions. Install
 - **The agent does not appear in `byo agents list`.** Check that the assembly name starts with `BYO.Plugin.`, that the provider class is public and concrete with a parameterless constructor, and that the plugin references a `BYO.SDK` version with `IAgentProvider`. Look for warnings above the list, which name your plugin when an agent was skipped.
 - **The plugin fails to install.** The install requires at least one command handler or agent provider in the `BYO.Plugin.*` assembly.
 - **`No Hub-and-Spoke agent hub was found`.** The package folder did not reach the install folder. Check the `None` item's `PackagePath`, and that the hub is named after the agent (`agents/<name>/<name>.md`).
-- **`Model '...' is not offered`.** Model IDs belong to a tool; list them with `byo agents model list --tool <id>`.
+- **`Model '...' is not offered`.** Model IDs belong to a harness; list them with `byo agents model list --harness <id>`.
 
 See [AI Agents](agents.md) for runtimes, composition, run settings, and what reaches the agent, and [Building a plugin](building-a-plugin.md) for commands and packaging.

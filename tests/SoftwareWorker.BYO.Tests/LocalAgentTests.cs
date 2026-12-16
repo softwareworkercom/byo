@@ -742,7 +742,7 @@ public sealed class LocalAgentTests : IDisposable
             return await parsed.InvokeAsync();
         }
 
-        Assert.Equal(0, await Byo("agents", "model", "list", "--tool", "local"));
+        Assert.Equal(0, await Byo("agents", "model", "list", "--harness", "local"));
         Assert.Contains("Models offered by Foundry Local", console.Output);
         Assert.Contains("not downloaded, 5.7 GB, CPU, 40K context", console.Output);
 
@@ -756,17 +756,17 @@ public sealed class LocalAgentTests : IDisposable
         await Byo("agents", "model", "download");
         Assert.Contains("Supply --model", console.Output);
 
-        Assert.Equal(0, await Byo("agents", "set", "--name", "local-helper", "--description", "Answers on this machine.", "--tool", "local", "--model", "qwen3-8b"));
+        Assert.Equal(0, await Byo("agents", "set", "--name", "local-helper", "--description", "Answers on this machine.", "--harness", "local", "--model", "qwen3-8b"));
         SettingsService.Update("System:Agents:local-helper:Directory", _workspace);
         SettingsService.Update("System:Agents:Timeout", "30");
 
         // Every run names its tool and model, even for an agent that was saved with them.
         Assert.Equal(1, await Byo("run", "agent", "--name", "local-helper", "--task", "Answer locally."));
-        Assert.Contains("Missing required parameter(s): --tool, --model.", console.Output);
+        Assert.Contains("Missing required parameter(s): --harness, --model.", console.Output);
         Assert.Empty(_engine.Chats);
 
         _engine.Reply(Text("Local answer."), Done(usage: new LocalTokenUsage(1200, 50)));
-        Assert.Equal(0, await Byo("run", "agent", "--name", "local-helper", "--task", "Answer locally.", "--tool", "local", "--model", "qwen3-8b"));
+        Assert.Equal(0, await Byo("run", "agent", "--name", "local-helper", "--task", "Answer locally.", "--harness", "local", "--model", "qwen3-8b"));
         Assert.Contains("Local answer.", console.Output);
         Assert.DoesNotContain("Failed after", console.Output[console.Output.LastIndexOf("Agent added", StringComparison.Ordinal)..]);
         Assert.Equal("qwen3-8b", Assert.Single(_engine.Chats).Model);
@@ -776,7 +776,7 @@ public sealed class LocalAgentTests : IDisposable
         // A cost budget is checked against the local agent's own report: it never costs anything.
         SettingsService.Update("System:Agents:MaxCostUsd", "0.01");
         _engine.Reply(Text("Free."), Done(usage: new LocalTokenUsage(10, 2)));
-        Assert.Equal(0, await Byo("run", "agent", "--name", "local-helper", "--task", "Answer again.", "--tool", "local", "--model", "qwen3-8b"));
+        Assert.Equal(0, await Byo("run", "agent", "--name", "local-helper", "--task", "Answer again.", "--harness", "local", "--model", "qwen3-8b"));
         Assert.DoesNotContain("was not checked", console.Output);
         Assert.DoesNotContain("over its budget", console.Output);
 
@@ -789,7 +789,7 @@ public sealed class LocalAgentTests : IDisposable
             await Task.Delay(Timeout.Infinite, token);
             return [];
         });
-        Assert.Equal(1, await Byo("run", "agent", "--name", "local-helper", "--task", "Read the notes.", "--tool", "local", "--model", "qwen3-8b"));
+        Assert.Equal(1, await Byo("run", "agent", "--name", "local-helper", "--task", "Read the notes.", "--harness", "local", "--model", "qwen3-8b"));
         var stopped = console.Output[(console.Output.LastIndexOf("Free.", StringComparison.Ordinal) + "Free.".Length)..];
         Assert.Contains("Run: 1 turn · 320 tokens (300 in, 20 out) · $0.00 · ", stopped);
         Assert.Contains("BYO stopped the agent: turn 2 began and 'System:Agents:local-helper:MaxTurns' allows 1 turn.", stopped);

@@ -233,7 +233,7 @@ namespace SoftwareWorker.BYO.SDK.Acp
             if (_defaultModel is { } configured)
             {
                 return models.FirstOrDefault(model => model.Id.Equals(configured, StringComparison.OrdinalIgnoreCase))?.Id
-                    ?? throw new InvalidOperationException($"Model '{configured}' from setting '{SystemConstants.SYSTEM_LocalModel}' is not a local model that supports tools. 'byo agents model list --tool {ToolId}' lists them.");
+                    ?? throw new InvalidOperationException($"Model '{configured}' from setting '{SystemConstants.SYSTEM_LocalModel}' is not a local model that supports tools. 'byo agents model list --harness {ToolId}' lists them.");
             }
 
             return (models.Where(model => model.IsDownloaded).OrderByDescending(model => model.DownloadedAt).FirstOrDefault() ?? models[0]).Id;

@@ -2,7 +2,7 @@
 
 An AI agent in BYO is a named, composable definition: an ACP runtime, Markdown instructions, chosen MCP servers, and optionally a base agent it extends. An agent can also be a **Hub-and-Spoke package**: a folder whose hub holds the agent's instructions and whose spokes (playbooks, templates, scripts, tests) the agent reads when the hub tells it to.
 
-You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run agent` finds an agent by its name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Every run names the AI tool and model that run the agent with the required `--tool` and `--model` options; everything else about a run comes from [settings](#run-settings).
+You manage agents with `byo agents` the same way you manage saved commands and workflows, and plugins and other SDK consumers install them with `AgentService`. `byo run agent` finds an agent by its name and asks it to do the task you give with `--task`, through the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/). It supplies exactly the MCP servers and packages the agent is composed from, streams the response, and closes the connection when the turn ends. Every run names the harness (the AI tool that runs the agent, such as Claude Code, Copilot or Codex) and the model with the required `--harness` and `--model` options; everything else about a run comes from [settings](#run-settings).
 
 ## Quick start
 
@@ -10,10 +10,10 @@ BYO does not install AI tools or sign you in to them. Before the first run, inst
 
 ```powershell
 npm install -g @agentclientprotocol/claude-agent-acp
-byo agents model list --tool claude    # checks that the adapter starts and you are signed in
+byo agents model list --harness claude    # checks that the adapter starts and you are signed in
 byo agents mcp add --name github --type http --url https://api.githubcopilot.com/mcp/ --headersecrets '{"Authorization":"Mcp:GitHub:Authorization"}'
-byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --bookmark Factory --tool claude --mcpservers github
-byo run agent --name agent-architect --tool claude --model sonnet --task 'Design an agent that triages support tickets.'
+byo agents set --path 'C:\Projects\Example\.github\agents\agent-architect' --bookmark Factory --harness claude --mcpservers github
+byo run agent --name agent-architect --harness claude --model sonnet --task 'Design an agent that triages support tickets.'
 ```
 
 To run agents on your own machine with no AI tool to install or sign in to, use the built-in `local` tool. See [Local models](#local-models).
@@ -39,10 +39,10 @@ To run agents on your own machine with no AI tool to install or sign in to, use 
 | `--bookmark` | Bookmark hierarchy path that organises the agent, such as `DevOps/Release` |
 | `--instructions` / `--file` | Markdown instructions, inline or from a UTF-8 file. At most one, and not with `--path` |
 | `--extends` | An existing base agent |
-| `--tool` | AI tool ID the agent is meant for. Runs on that tool keep `--command` and `--args`. See [Runtimes](#runtimes) |
+| `--harness` | Harness ID the agent is meant for. Runs on that harness keep `--command` and `--args`. See [Runtimes](#runtimes) |
 | `--command` | ACP executable or adapter that runs the agent, instead of the tool's built-in launcher |
 | `--args` | Launcher arguments as a JSON string array; replaces the default arguments |
-| `--model` | Model ID meant for the agent, which `set` suggests in its run command; requires `--tool` or `--command`. Runs select the model they name with `--model`. See [Models](#models) |
+| `--model` | Model ID meant for the agent, which `set` suggests in its run command; requires `--harness` or `--command`. Runs select the model they name with `--model`. See [Models](#models) |
 | `--mcpservers` | Comma-separated MCP server names, or `*` for every server |
 
 In an interactive terminal, `set` asks for a missing name or description. Replacing an existing agent asks for confirmation and replaces the whole definition: an option you leave out is cleared, not kept. Scripts cannot replace an agent; delete it first. The base agent must already exist. Missing MCP servers are accepted but reported, because the agent cannot run until they exist; `list` reports the same problems. `delete` is interactive, like deleting a command or workflow, and an agent that others extend cannot be deleted until they are deleted or changed. Deleting an agent removes its installed package, never its MCP servers or base agent. Agents that plugins register are listed with their plugin and cannot be deleted; uninstall the plugin to remove them, or set an agent with the same name to override one. See [Building an agent plugin](building-an-agent-plugin.md).
@@ -69,17 +69,17 @@ When a packaged agent runs, BYO tells it where its package is and to read spokes
 ## Running agents
 
 ```powershell
-byo run agent --name agent-architect --tool claude --model sonnet --task 'Design an agent that triages support tickets.'
-byo run agent --name release-reviewer --tool codex --model gpt-5 --task "Review the $branch branch and list the blockers."
+byo run agent --name agent-architect --harness claude --model sonnet --task 'Design an agent that triages support tickets.'
+byo run agent --name release-reviewer --harness codex --model gpt-5 --task "Review the $branch branch and list the blockers."
 byo run agent
 ```
 
-`--name` finds the agent. Names are unique across bookmarks, so `run agent` takes no `--bookmark`. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent names and the `--tool` IDs.
+`--name` finds the agent. Names are unique across bookmarks, so `run agent` takes no `--bookmark`. In an interactive terminal, leave out `--name` to pick an agent through its bookmarks. Scripts must supply `--name`. The interactive shell completes agent names and the `--harness` IDs.
 
-`--tool` and `--model` are required: every run names the AI tool that runs the agent and the model it selects, whatever the agent was saved with. A script that leaves either out fails before anything starts; an interactive run asks for them.
+`--harness` and `--model` are required: every run names the harness that runs the agent and the model it selects, whatever the agent was saved with. A script that leaves either out fails before anything starts; an interactive run asks for them.
 
-- `--tool` names an AI tool from the [runtime list](#runtimes) and starts that tool's built-in launcher. When the agent's own runtime is for the same tool, its `Command` and `Args` are kept, so a custom launcher still works.
-- `--model` names one of the models the tool offers; `byo agents model list --tool <id>` lists them. `--model default` keeps the tool's own default model, for a tool that does not let clients choose one. See [Models](#models).
+- `--harness` names a harness from the [runtime list](#runtimes) and starts that harness's built-in launcher. When the agent's own runtime is for the same harness, its `Command` and `Args` are kept, so a custom launcher still works.
+- `--model` names one of the models the harness offers; `byo agents model list --harness <id>` lists them. `--model default` keeps the harness's own default model, for a harness that does not let clients choose one. See [Models](#models).
 
 While the agent works, BYO streams its reply and shows each tool call on one grey line: `Tool: <title>` once the call's input is known, and `Tool failed: <title>` if it fails. The run ends with the [run meter](#run-meter-and-budgets) line.
 
@@ -91,7 +91,7 @@ Without `--task`, the run uses the agent's `Prompt` or `PromptFile` [run setting
 
 ### Run settings
 
-Besides `--name`, `byo run agent` takes only `--task` and the required `--tool` and `--model`. Everything else about a run is read from `System:Agents:<agent>:<Option>`, then from the shared default `System:Agents:<Option>`, so you can set a default for every agent and override it for one. Blank values count as unset.
+Besides `--name`, `byo run agent` takes only `--task` and the required `--harness` and `--model`. Everything else about a run is read from `System:Agents:<agent>:<Option>`, then from the shared default `System:Agents:<Option>`, so you can set a default for every agent and override it for one. Blank values count as unset.
 
 | Option | Description |
 | --- | --- |
@@ -104,14 +104,14 @@ Besides `--name`, `byo run agent` takes only `--task` and the required `--tool` 
 | `MaxTurns` | Positive whole number: the most turns the agent may take. See [Run meter and budgets](#run-meter-and-budgets) |
 | `MaxCostUsd` | Positive amount of US dollars, such as `2.50`: the most the run may cost, as the agent reports it. See [Run meter and budgets](#run-meter-and-budgets) |
 
-The AI tool and model are not run settings: every run names them with `--tool` and `--model`. A run that still finds the earlier `Tool` or `Model` setting ignores it and warns, naming the key to remove.
+The harness and model are not run settings: every run names them with `--harness` and `--model`. A run that still finds the earlier `Tool` or `Model` setting ignores it and warns, naming the key to remove.
 
 ```powershell
 byo settings set --key System:Agents:Permissions --value deny
 byo settings set --key System:Agents:release-reviewer:PromptFile --value 'C:\Prompts\release-review.md'
 byo settings set --key System:Agents:release-reviewer:Directory --value 'C:\Projects\Example'
 byo settings set --key System:Agents:release-reviewer:MaxCostUsd --value 2.50
-byo run agent --name release-reviewer --tool claude --model sonnet --schedule 1d
+byo run agent --name release-reviewer --harness claude --model sonnet --schedule 1d
 ```
 
 The scheduled run above has no `--task`, so it uses the `PromptFile` setting each day. Settings values go through [token replacement](token-replacement.md), so a `Prompt` setting can use `{{Key}}` tokens from settings, secrets, built-in values, and `--Key value` overrides on the `run` command line, and `{{File:path}}` tokens that insert a file; `--task` text is not replaced. Errors name the setting key that held the bad value. A setting whose value names a secret sends that secret to the agent, so, like a command that uses one, it must be approved with [`byo secrets approve`](secrets.md#secrets-approve).
@@ -164,7 +164,7 @@ When an agent runs, BYO follows its `extends` chain to the root base agent and c
 
 A missing base agent, package hub, or MCP server fails the run with its name, instead of running without it. Circular chains are rejected when installed and when run.
 
-Every run names its AI tool with `--tool`, so an agent with no runtime anywhere in its chain is portable: each teammate runs it on the AI tool they have installed.
+Every run names its harness with `--harness`, so an agent with no runtime anywhere in its chain is portable: each teammate runs it on the harness they have installed.
 
 ### Installing agents from the SDK
 
@@ -199,7 +199,7 @@ AgentService.Install(new Agent
 }, overwrite: true);
 ```
 
-Users then ask them for tasks with `byo run agent --name ticket-triager --tool claude --model sonnet --task 'Triage the new tickets.'`.
+Users then ask them for tasks with `byo run agent --name ticket-triager --harness claude --model sonnet --task 'Triage the new tickets.'`.
 
 | Member | Purpose |
 | --- | --- |
@@ -216,7 +216,7 @@ Installed agents are trusted configuration. Their instructions and package files
 
 ## Runtimes
 
-The `--tool` option of `byo run agent`, and a runtime's `Tool`, name one of these IDs. Each starts the command shown, which BYO talks to over ACP. BYO does not install any of them: install what the third column lists, make sure the command is on `PATH`, and sign in with the tool before the first run. The last row, `local`, is the exception: it is BYO's own ACP agent for [local models](#local-models), so there is nothing to install or sign in to.
+The `--harness` option of `byo run agent`, and a runtime's `Tool`, name one of these harness IDs. Each starts the command shown, which BYO talks to over ACP. BYO does not install any of them: install what the third column lists, make sure the command is on `PATH`, and sign in with the tool before the first run. The last row, `local`, is the exception: it is BYO's own ACP agent for [local models](#local-models), so there is nothing to install or sign in to.
 
 Most tools speak ACP from their own CLI. Claude Code, Codex and Amp do not: BYO reaches them through an **ACP adapter**, a separate program that translates between ACP and the tool, so their rows install the adapter. The `npm` installs need [Node.js](https://nodejs.org/).
 
@@ -242,7 +242,7 @@ Most tools speak ACP from their own CLI. Claude Code, Codex and Amp do not: BYO 
 | `mistral-vibe` | `vibe-acp` | Mistral Vibe, which includes `vibe-acp`: `uv tool install --python 3.14 mistral-vibe` (needs [uv](https://docs.astral.sh/uv/)) |
 | `local` | Built into BYO | Nothing. Download a model with `byo agents model download`. See [Local models](#local-models) |
 
-To check a runtime before using it in an agent, run `byo agents model list --tool <id>`: it starts the command, opens a session and lists the tool's models without sending a prompt. If the shell reports that the command is not recognized, or BYO reports that the agent disconnected while waiting for `initialize`, the command is not installed or not on `PATH`; a failure after that point usually means you are not signed in. Sign in with the tool's own CLI, or name an ACP authentication method with the `Auth` [run setting](#run-settings).
+To check a runtime before using it in an agent, run `byo agents model list --harness <id>`: it starts the command, opens a session and lists the tool's models without sending a prompt. If the shell reports that the command is not recognized, or BYO reports that the agent disconnected while waiting for `initialize`, the command is not installed or not on `PATH`; a failure after that point usually means you are not signed in. Sign in with the tool's own CLI, or name an ACP authentication method with the `Auth` [run setting](#run-settings).
 
 Commands and packages follow the [ACP agent registry](https://agentclientprotocol.com/registry) as of 5 December 2026, and vendor documentation. Availability and platform support depend on the installed version.
 
@@ -253,10 +253,10 @@ A runtime's `Command` replaces the tool's launcher with one executable (a path o
 The `local` tool is BYO's own ACP agent. It is part of BYO: there is no AI tool, adapter or server to install, and no account to sign in to. It runs models inside the BYO process on Microsoft's [Foundry Local](https://learn.microsoft.com/azure/foundry-local/) runtime, which ships inside `byo`. The prompt, the agent's instructions and the files the agent reads stay on your machine. BYO uses the network only to read the model catalog and to download a model, and what an MCP server receives is up to that server.
 
 ```powershell
-byo agents model list --tool local            # the models you can download, and the ones you have
+byo agents model list --harness local            # the models you can download, and the ones you have
 byo agents model download --model qwen3-4b    # once; about 3 GB
-byo agents set --name local-helper --description 'Answers on this machine.' --tool local --model qwen3-4b
-byo run agent --name local-helper --tool local --model qwen3-4b --task 'Summarise README.md in five lines.'
+byo agents set --name local-helper --description 'Answers on this machine.' --harness local --model qwen3-4b
+byo run agent --name local-helper --harness local --model qwen3-4b --task 'Summarise README.md in five lines.'
 ```
 
 Models come from the Foundry Local model catalog. BYO lists the chat models that support tools, because an agent needs tools to read files and use MCP servers; each row shows whether the model is downloaded, its size, and its context window. A model ID is the catalog's alias, such as `qwen3-4b` or `phi-4-mini`. Name one with `--model` when you run an agent, as for any other tool, or use `--model default` for the `System:Local:Model` setting below; see [Models](#models).
@@ -296,20 +296,20 @@ Things to know about local models:
 Each AI tool decides which models it offers, so model IDs are specific to a tool. List them by asking the tool:
 
 ```powershell
-byo agents model list --tool claude
+byo agents model list --harness claude
 byo agents model list --name release-reviewer
 ```
 
-`--tool` asks a tool from the [runtime list](#runtimes). `--name` asks the agent's saved runtime, with its `Auth` and `Directory` [run settings](#run-settings); it fails for an agent without one. In an interactive terminal, leave out both to pick a tool. The command starts the tool, opens an ACP session, prints each model's ID, name and description, marks the tool's default, and closes the session; it sends no prompt. The tool must be installed and signed in, as for a run; see [Runtimes](#runtimes) for what each tool needs.
+`--harness` asks a harness from the [runtime list](#runtimes). `--name` asks the agent's saved runtime, with its `Auth` and `Directory` [run settings](#run-settings); it fails for an agent without one. In an interactive terminal, leave out both to pick a harness. The command starts the harness, opens an ACP session, prints each model's ID, name and description, marks the harness's default, and closes the session; it sends no prompt. The tool must be installed and signed in, as for a run; see [Runtimes](#runtimes) for what each tool needs.
 
-Every run names its model with the required `--model`, next to the `--tool` it belongs to:
+Every run names its model with the required `--model`, next to the `--harness` it belongs to:
 
 ```powershell
-byo run agent --name release-reviewer --tool claude --model haiku --task 'Summarise the release notes.'
-byo run agent --name release-reviewer --tool copilot --model default --task 'Summarise the release notes.'
+byo run agent --name release-reviewer --harness claude --model haiku --task 'Summarise the release notes.'
+byo run agent --name release-reviewer --harness copilot --model default --task 'Summarise the release notes.'
 ```
 
-A model saved with the agent's runtime (`byo agents set --tool claude --model sonnet`) only records what the agent is meant for: `set` prints it in the run command it suggests, and runs never fall back to it. `--model default` keeps the tool's own default model, which is the only choice for a tool that does not let clients choose a model.
+A model saved with the agent's runtime (`byo agents set --harness claude --model sonnet`) only records what the agent is meant for: `set` prints it in the run command it suggests, and runs never fall back to it. `--model default` keeps the harness's own default model, which is the only choice for a harness that does not let clients choose a model.
 
 BYO selects the model on the session before sending the prompt, using ACP session config options (the option with category `model`), or the `models` field and `session/set_model` request of agents built on the earlier protocol. The run fails before the prompt is sent when the tool does not offer the model, listing the models it does offer, or when the tool does not let clients choose a model at all. A model the tool already uses by default is not set again.
 

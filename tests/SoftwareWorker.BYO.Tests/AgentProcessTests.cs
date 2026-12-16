@@ -107,7 +107,7 @@ public sealed class AgentProcessTests : IDisposable
         // --task is the request for this run, so it replaces the PromptFile setting, which stays the default for runs without one.
         // The agent's runtime is for copilot, so naming copilot keeps the agent's own launcher (the fixture).
         var agentRun = CommandsRouter.BuildRootCommand().Parse(["run", "agent", "--name", "release-reviewer", "--task", "Review task-delta.",
-            "--tool", "copilot", "--model", "fast-model"]);
+            "--harness", "copilot", "--model", "fast-model"]);
         Assert.Empty(agentRun.Errors);
         Assert.Equal(0, await agentRun.InvokeAsync());
         var agentOutput = console.Output;
