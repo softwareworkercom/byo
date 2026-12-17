@@ -67,12 +67,16 @@ public sealed class FilesCommandTests : IDisposable
     public async Task FilesSet_ShouldSaveARelativeFileOptionAsAFullPath_ResolvedAgainstTheCurrentDirectory()
     {
         using var console = new ConsoleScope();
-        var path = WriteFile("relative.txt", "relative");
+        WriteFile("relative.txt", "relative");
         var originalDirectory = Environment.CurrentDirectory;
+        string expectedPath;
 
         try
         {
             Environment.CurrentDirectory = _testStorageDirectory;
+            // On macOS the temp directory lives behind a symlink (/var -> /private/var), and the saved
+            // path is built from the resolved current directory, so compare against that resolved form.
+            expectedPath = Path.Combine(Environment.CurrentDirectory, "relative.txt");
             await new FilesSetCommand { Key = "Demo:Relative", File = "relative.txt" }.ExecuteAsync();
         }
         finally
@@ -80,7 +84,7 @@ public sealed class FilesCommandTests : IDisposable
             Environment.CurrentDirectory = originalDirectory;
         }
 
-        Assert.Equal(path, FilesService.GetPath("Demo:Relative"));
+        Assert.Equal(expectedPath, FilesService.GetPath("Demo:Relative"));
     }
 
     [Fact]
