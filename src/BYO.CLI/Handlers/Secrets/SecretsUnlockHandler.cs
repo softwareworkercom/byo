@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
 using System.Globalization;
 
-namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
+namespace BYO.SDK.Handlers.Secrets
 {
     /// <summary>
     /// <c>byo configuration secrets unlock</c>: a person gives the passphrase, and BYO's secrets broker holds the sealed key for some

@@ -3,7 +3,7 @@ using ModelContextProtocol.Server;
 using System.IO.Pipelines;
 using System.Threading.Channels;
 
-namespace SoftwareWorker.BYO.SDK.Acp
+namespace BYO.SDK.Acp
 {
     /// <summary>
     /// Connects an ACP client to an agent that runs inside this process. The two talk over in-memory streams with the

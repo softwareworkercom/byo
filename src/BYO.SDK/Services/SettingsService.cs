@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Helpers;
+using BYO.SDK.Constants;
+using BYO.SDK.Helpers;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public static class SettingsService
     {

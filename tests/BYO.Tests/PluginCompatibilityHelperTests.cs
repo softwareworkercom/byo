@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Helpers;
+using BYO.CLI.Engine;
+using BYO.CLI.Helpers;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public class PluginCompatibilityHelperTests
 {

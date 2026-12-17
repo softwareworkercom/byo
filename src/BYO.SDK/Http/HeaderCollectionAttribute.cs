@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Http
+namespace BYO.SDK.Http
 {
     /// <summary>
     /// Adds every entry of an <see cref="IDictionary{TKey, TValue}"/> parameter as a request header.

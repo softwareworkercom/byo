@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.Integrations.JIRA.Constants
+namespace BYO.Integrations.JIRA.Constants
 {
     public class IssueTypeConstants
     {

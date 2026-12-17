@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Commands
+namespace BYO.CLI.Handlers.Commands
 {
     [Command("bookmarks", "Saved commands, organised in bookmarks")]
     [Command("delete", "Delete a saved command", Level = 2)]

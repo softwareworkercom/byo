@@ -59,8 +59,8 @@ See the [storage format](export.md#mcp-servers) for the configuration schema.
 Store the complete authentication header value in Secrets, for example through a pipeline `InputAsSecret` step with storage key `Mcp:Example:Authorization`, or with `SecretsService.Update` from your own secure input flow. Configure the server from your handler or edit `mcp.json`:
 
 ```csharp
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
 
 McpService.Update("example", new McpServerConfiguration
 {

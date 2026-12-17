@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Resilience
+namespace BYO.SDK.Resilience
 {
     /// <summary>
     /// Thrown by <see cref="AsyncTimeoutPolicy{T}"/> when the action is cancelled because the timeout elapsed.

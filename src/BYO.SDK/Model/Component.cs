@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Model
+namespace BYO.SDK.Model
 {
     /// <summary>
     /// Represents a component with its associated metadata.

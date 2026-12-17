@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Vault;
+using BYO.SDK.Secrets;
+using BYO.SDK.Vault;
 using System.Security.Cryptography;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Keeps the key that encrypts secrets in the operating system vault, and nowhere else. When the vault cannot be read

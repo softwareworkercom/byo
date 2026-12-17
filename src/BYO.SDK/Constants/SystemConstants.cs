@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Constants
+namespace BYO.SDK.Constants
 {
     /// <summary>
     /// Contains constant keys for system configuration entries.

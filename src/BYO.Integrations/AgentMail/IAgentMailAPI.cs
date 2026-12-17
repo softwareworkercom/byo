@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.AgentMail.Model;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.AgentMail.Model;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.AgentMail
+namespace BYO.Integrations.AgentMail
 {
     /// <summary>
     /// AgentMail API v0 - https://docs.agentmail.to/

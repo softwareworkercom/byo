@@ -1,12 +1,12 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.SDK.Model.Enums;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Helpers;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
+using BYO.SDK.Model.Enums;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
+namespace BYO.CLI.Handlers.Workflows
 {
     [Command("pipelines", "Pipeline management")]
     [Command("set", "Create a new pipeline with interactive steps", Level = 2)]

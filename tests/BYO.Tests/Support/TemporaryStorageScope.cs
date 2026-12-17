@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.SDK.Vault;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
+using BYO.SDK.Vault;
 
-namespace SoftwareWorker.BYO.Tests.Support;
+namespace BYO.Tests.Support;
 
 /// <summary>
 /// Points every storage-backed service (settings, secrets, commands, workflows) at files inside a temporary

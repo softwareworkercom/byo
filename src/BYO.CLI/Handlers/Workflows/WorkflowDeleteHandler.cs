@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
+namespace BYO.CLI.Handlers.Workflows
 {
     [Command("pipelines", "Pipeline management")]
     [Command("delete", "Delete a pipeline", Level = 2)]

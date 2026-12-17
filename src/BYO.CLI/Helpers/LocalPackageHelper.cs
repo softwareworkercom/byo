@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 
-namespace SoftwareWorker.BYO.CLI.Helpers
+namespace BYO.CLI.Helpers
 {
     /// <summary>
     /// Reads locally published NuGet packages (<c>.nupkg</c> files) from a folder that

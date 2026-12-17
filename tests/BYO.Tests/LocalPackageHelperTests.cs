@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.CLI.Helpers;
-using SoftwareWorker.BYO.CLI.Integrations.NuGet;
+using BYO.CLI.Helpers;
+using BYO.CLI.Integrations.NuGet;
 using System.IO.Compression;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class LocalPackageHelperTests : IDisposable
 {

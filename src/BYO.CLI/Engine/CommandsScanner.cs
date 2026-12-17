@@ -1,17 +1,17 @@
-using SoftwareWorker.BYO.SDK.Abstractions;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.CLI.Helpers;
-using SoftwareWorker.BYO.CLI.Service;
+using BYO.SDK.Abstractions;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
+using BYO.SDK;
+using BYO.CLI.Helpers;
+using BYO.CLI.Service;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace SoftwareWorker.BYO.CLI.Engine
+namespace BYO.CLI.Engine
 {
     /// <summary>
     /// Builds CliCommands structure from handler classes decorated with attributes

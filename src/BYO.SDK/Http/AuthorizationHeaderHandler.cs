@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
 
-namespace SoftwareWorker.BYO.SDK.Http
+namespace BYO.SDK.Http
 {
     /// <summary>
     /// Applies <see cref="RestSettings.AuthorizationHeaderValueGetter"/> to outgoing requests.

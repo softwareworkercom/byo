@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.AzureDevOps.Model
+namespace BYO.Integrations.AzureDevOps.Model
 {
     /// <summary>A comment in a work item's discussion.</summary>
     public class AzureDevOpsWorkItemComment

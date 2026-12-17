@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Handlers.Settings;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.CLI.Handlers.Settings;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.Tests.Support;
 using System.CommandLine;
 using System.CommandLine.Completions;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class CommandsBuilderTests
 {
@@ -155,7 +155,7 @@ public sealed class CommandsBuilderTests
         Assert.False(startInfo.UseShellExecute);
         Assert.Equal(Environment.CurrentDirectory, startInfo.WorkingDirectory);
 
-        // When tests run under the dotnet muxer ("dotnet SoftwareWorker.BYO.Tests.dll"), the entry
+        // When tests run under the dotnet muxer ("dotnet BYO.Tests.dll"), the entry
         // assembly is expected as the first argument so the relaunched process loads the right code.
         var entryPoint = Environment.GetCommandLineArgs().FirstOrDefault() ?? string.Empty;
         var expectedArguments = new List<string>();

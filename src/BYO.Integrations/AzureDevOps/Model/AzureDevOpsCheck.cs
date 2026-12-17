@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.AzureDevOps.Model
+namespace BYO.Integrations.AzureDevOps.Model
 {
     public class AzureDevOpsCheck
     {

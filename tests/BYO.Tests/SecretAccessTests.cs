@@ -1,12 +1,12 @@
-using SoftwareWorker.BYO.SDK.Handlers.Secrets;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK.Handlers.Secrets;
+using BYO.SDK.Model;
+using BYO.SDK.Model.Enums;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// Who may have a secret's value. Anything can cause a secret to be used; only a person can have one shown, and a

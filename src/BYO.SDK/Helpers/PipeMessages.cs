@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     /// <summary>
     /// The messages BYO's own processes exchange over a named pipe: one JSON object per line, in each direction.

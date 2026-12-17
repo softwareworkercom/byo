@@ -14,7 +14,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<InternalsVisibleTo Include="SoftwareWorker.BYO.Tests" />
+		<InternalsVisibleTo Include="BYO.Tests" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -25,7 +25,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\SoftwareWorker.BYO.SDK\SoftwareWorker.BYO.SDK.csproj" />
+		<ProjectReference Include="..\BYO.SDK\BYO.SDK.csproj" />
 	</ItemGroup>
 
 </Project>

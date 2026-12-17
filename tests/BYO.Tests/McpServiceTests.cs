@@ -1,14 +1,14 @@
 using ModelContextProtocol.Protocol;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK.Constants;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class McpServiceTests : IDisposable
 {

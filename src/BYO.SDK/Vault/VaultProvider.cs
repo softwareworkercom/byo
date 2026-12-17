@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace SoftwareWorker.BYO.SDK.Vault
+namespace BYO.SDK.Vault
 {
     internal sealed class VaultProvider
     {

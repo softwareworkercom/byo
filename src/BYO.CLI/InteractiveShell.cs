@@ -1,13 +1,13 @@
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Constants;
+using BYO.SDK.Helpers;
+using BYO.CLI.Engine;
+using BYO.CLI.Service;
+using BYO.SDK.Services;
 using Spectre.Console;
 using System.CommandLine;
 using System.Diagnostics;
 
-namespace SoftwareWorker.BYO.CLI.Shell
+namespace BYO.CLI.Shell
 {
     /// <summary>
     /// Read-eval-print loop for BYO commands with autocompletion, syntax highlighting and history.

@@ -1,15 +1,15 @@
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Secrets;
+using BYO.SDK.Acp;
+using BYO.SDK.Constants;
+using BYO.SDK.Model;
+using BYO.SDK.Secrets;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Running composed agents over the Agent Client Protocol (ACP): resolving the launcher from the tool catalog, then

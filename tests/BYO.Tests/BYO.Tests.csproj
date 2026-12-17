@@ -23,9 +23,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\SoftwareWorker.BYO.CLI\SoftwareWorker.BYO.CLI.csproj" />
-    <ProjectReference Include="..\..\src\SoftwareWorker.BYO.Integrations\SoftwareWorker.BYO.Integrations.csproj" />
-    <ProjectReference Include="..\..\src\SoftwareWorker.BYO.SDK\SoftwareWorker.BYO.SDK.csproj" />
+    <ProjectReference Include="..\..\src\BYO.CLI\BYO.CLI.csproj" />
+    <ProjectReference Include="..\..\src\BYO.Integrations\BYO.Integrations.csproj" />
+    <ProjectReference Include="..\..\src\BYO.SDK\BYO.SDK.csproj" />
   </ItemGroup>
 
   <ItemGroup>

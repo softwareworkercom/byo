@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Why a secret's value is wanted. BYO decides who may have the value from it: an AI agent can cause a secret to be

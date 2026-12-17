@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SoftwareWorker.BYO.SDK.Vault
+namespace BYO.SDK.Vault
 {
     internal class WindowsVault : IVault
     {

@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.Integrations.Toggl.Model;
+using BYO.SDK.Http;
+using BYO.Integrations.Toggl.Model;
 
-namespace SoftwareWorker.BYO.Integrations.Toggl
+namespace BYO.Integrations.Toggl
 {
     /// <summary>
     /// Toggl Track API v9 - https://developers.track.toggl.com/docs/

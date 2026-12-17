@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.AzureDevOps.Model
+namespace BYO.Integrations.AzureDevOps.Model
 {
     /// <summary>One answer of a work item's comments: the comments it holds and how many the discussion has in all.</summary>
     public class AzureDevOpsWorkItemComments

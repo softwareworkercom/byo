@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Vault;
+using BYO.CLI.Engine;
+using BYO.SDK.Constants;
+using BYO.SDK.Secrets;
+using BYO.SDK.Vault;
 using System.Runtime.CompilerServices;
 
-namespace SoftwareWorker.BYO.Tests.Support;
+namespace BYO.Tests.Support;
 
 /// <summary>
 /// Keeps the test run independent from the plugins installed in the developer's profile.

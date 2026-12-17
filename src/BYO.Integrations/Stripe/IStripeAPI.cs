@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.Integrations.Stripe.Model;
+using BYO.SDK.Http;
+using BYO.Integrations.Stripe.Model;
 
-namespace SoftwareWorker.BYO.Integrations.Stripe
+namespace BYO.Integrations.Stripe
 {
     /// <summary>
     /// Stripe REST API v1 - https://stripe.com/docs/api

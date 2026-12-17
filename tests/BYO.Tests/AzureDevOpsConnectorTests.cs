@@ -1,12 +1,12 @@
-using SoftwareWorker.BYO.Integrations.AzureDevOps;
-using SoftwareWorker.BYO.Integrations.AzureDevOps.Model;
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.Integrations.AzureDevOps;
+using BYO.Integrations.AzureDevOps.Model;
+using BYO.SDK.Http;
+using BYO.Tests.Support;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class AzureDevOpsConnectorTests
 {

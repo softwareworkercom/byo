@@ -1,10 +1,10 @@
 using System.CommandLine;
-using SoftwareWorker.BYO.CLI.Helpers;
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.CLI.Shell;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.CLI.Helpers;
+using BYO.CLI.Service;
+using BYO.CLI.Shell;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.CLI.Engine
+namespace BYO.CLI.Engine
 {
     public class CommandsRouter
     {

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.Auth0.Model
+namespace BYO.Integrations.Auth0.Model
 {
     public class Auth0Log
     {

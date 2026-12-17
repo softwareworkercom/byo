@@ -1,11 +1,11 @@
 using Spectre.Console;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Helpers;
+using BYO.SDK.Constants;
+using BYO.SDK.Helpers;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public static class TokenService
     {

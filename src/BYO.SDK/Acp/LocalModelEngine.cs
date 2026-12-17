@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.SDK.Acp
+namespace BYO.SDK.Acp
 {
     /// <summary>
     /// The model runtime behind BYO's built-in local agent: it lists and downloads models and runs them inside the

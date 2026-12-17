@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Resilience
+namespace BYO.SDK.Resilience
 {
     public enum CircuitState
     {

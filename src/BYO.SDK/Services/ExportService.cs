@@ -1,7 +1,7 @@
 using System.Data;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public static class ExportService
     {

@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Model.Enums
+namespace BYO.SDK.Model.Enums
 {
     public enum EnvironmentEnum
     {

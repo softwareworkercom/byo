@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Http
+namespace BYO.SDK.Http
 {
     /// <summary>
     /// Overrides the name a parameter is bound to in the path placeholders and the query string.

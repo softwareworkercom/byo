@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
+namespace BYO.SDK.Handlers.Secrets
 {
     /// <summary>
     /// <c>byo configuration secrets seal</c>: moves the key that decrypts secrets out of the operating system vault, where any

@@ -4,7 +4,7 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace SoftwareWorker.BYO.SDK.Secrets
+namespace BYO.SDK.Secrets
 {
     /// <summary>
     /// Checks which program is at the other end of a named pipe. The secrets broker answers, and is believed, only

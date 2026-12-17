@@ -168,11 +168,11 @@ Every run names its harness with `--harness`, so an agent with no runtime anywhe
 
 ### Installing agents from the SDK
 
-Plugins and other SDK consumers install agents with `AgentService`, in `SoftwareWorker.BYO.SDK.Services`. To ship agents with a plugin so they are available as soon as it is installed, register them with an `IAgentProvider` instead; see [Building an agent plugin](building-an-agent-plugin.md). For example, a plugin's setup command can register the MCP server it needs, then install a Hub-and-Spoke package it ships, or a plain agent:
+Plugins and other SDK consumers install agents with `AgentService`, in `BYO.SDK.Services`. To ship agents with a plugin so they are available as soon as it is installed, register them with an `IAgentProvider` instead; see [Building an agent plugin](building-an-agent-plugin.md). For example, a plugin's setup command can register the MCP server it needs, then install a Hub-and-Spoke package it ships, or a plain agent:
 
 ```csharp
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
 
 McpService.Update("tickets", new McpServerConfiguration
 {

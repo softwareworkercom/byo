@@ -1,6 +1,6 @@
 using ModelContextProtocol.Client;
 
-namespace SoftwareWorker.BYO.SDK.Acp
+namespace BYO.SDK.Acp
 {
     internal static class AcpTransport
     {

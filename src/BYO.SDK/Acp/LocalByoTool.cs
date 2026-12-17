@@ -1,12 +1,12 @@
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Secrets;
+using BYO.SDK.Helpers;
+using BYO.SDK.Secrets;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace SoftwareWorker.BYO.SDK.Acp
+namespace BYO.SDK.Acp
 {
     /// <summary>
     /// The built-in local agent's <c>byo</c> tool, which runs one BYO CLI command for the model, as Claude or Copilot run

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.Raindrop.Model.Response
+namespace BYO.Integrations.Raindrop.Model.Response
 {
     public class RaindropListResponse
     {

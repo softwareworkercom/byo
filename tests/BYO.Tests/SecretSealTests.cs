@@ -1,13 +1,13 @@
-using SoftwareWorker.BYO.CLI.Handlers.Plugins;
-using SoftwareWorker.BYO.SDK.Handlers.Secrets;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.SDK.Vault;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Handlers.Plugins;
+using BYO.SDK.Handlers.Secrets;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
+using BYO.SDK.Vault;
+using BYO.Tests.Support;
 using System.IO.Pipes;
 using System.Security.Cryptography;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// Sealed secrets: the key leaves the operating system vault for a file encrypted under a passphrase, and only BYO's

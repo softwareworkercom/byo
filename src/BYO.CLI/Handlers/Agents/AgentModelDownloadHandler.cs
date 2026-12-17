@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Acp;
+using BYO.SDK.Services;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Agents
+namespace BYO.CLI.Handlers.Agents
 {
     /// <summary>
     /// <c>byo agents model download</c>: downloads a model for the built-in <c>local</c> AI tool, which runs only

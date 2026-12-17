@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     /// <summary>The agent name format: a lowercase slug, the same rule Claude Code subagents and Agent Skills use.</summary>
     internal static class AgentNameHelper

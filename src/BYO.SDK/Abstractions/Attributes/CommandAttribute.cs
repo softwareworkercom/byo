@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Abstractions.Attributes
+namespace BYO.SDK.Abstractions.Attributes
 {
     /// <summary>
     /// Marks a command handler with one level of its command. Repeat it with <see cref="Level"/> 2, 3, 4 and 5 for a

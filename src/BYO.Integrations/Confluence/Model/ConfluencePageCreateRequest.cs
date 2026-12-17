@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.Confluence.Model
+namespace BYO.Integrations.Confluence.Model
 {
     public class ConfluencePageCreateRequest
     {

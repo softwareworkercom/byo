@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// A secret was asked for in a way BYO does not allow: its value was to be shown to an AI agent or a script, it was

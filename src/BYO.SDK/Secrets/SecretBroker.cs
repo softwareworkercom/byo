@@ -1,5 +1,5 @@
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Helpers;
+using BYO.SDK.Services;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.SDK.Secrets
+namespace BYO.SDK.Secrets
 {
     /// <summary>
     /// BYO's secrets broker: a background <c>byo</c> process that holds the sealed key in memory after a person unlocks

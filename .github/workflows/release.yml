@@ -16,7 +16,7 @@ permissions:
   contents: write # required to create GitHub Releases and upload assets
 
 env:
-  CLI_PROJECT: src/SoftwareWorker.BYO.CLI/SoftwareWorker.BYO.CLI.csproj
+  CLI_PROJECT: src/BYO.CLI/BYO.CLI.csproj
   BIN_NAME: byo
 
 jobs:

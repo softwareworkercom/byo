@@ -20,13 +20,13 @@ Use this helper when your SDK integration already produces `DataTable` results a
 ## Namespace
 
 ```csharp
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 ```
 
 ## Basic example
 
 ```csharp
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 using System.Data;
 
 var table = new DataTable("customers")

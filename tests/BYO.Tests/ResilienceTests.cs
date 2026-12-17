@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 using Microsoft.Extensions.Time.Testing;
-using SoftwareWorker.BYO.SDK.Resilience;
+using BYO.SDK.Resilience;
 using System.Diagnostics;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class ResilienceTests
 {

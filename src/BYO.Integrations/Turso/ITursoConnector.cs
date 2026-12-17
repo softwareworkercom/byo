@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.Integrations.Turso;
+namespace BYO.Integrations.Turso;
 
 /// <summary>
 /// Interface for Turso database connector supporting CRUD operations.

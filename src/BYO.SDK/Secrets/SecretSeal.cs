@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.SDK.Secrets
+namespace BYO.SDK.Secrets
 {
     /// <summary>
     /// The seal file, <c>~/byo/seal.json</c>. While it exists, the key that decrypts secrets is no longer in the

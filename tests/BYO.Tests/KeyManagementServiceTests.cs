@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.SDK.Vault;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK.Services;
+using BYO.SDK.Vault;
+using BYO.Tests.Support;
 using System.Security.Cryptography;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// The encryption key lives only in the operating system vault: a vault that fails is an error, never a reason to

@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Services;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Commands
+namespace BYO.CLI.Handlers.Commands
 {
     [Command("bookmarks", "Saved commands, organised in bookmarks")]
     [Command("list", "List all saved commands", Level = 2)]

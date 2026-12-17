@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.GitHub.GraphQL
+namespace BYO.Integrations.GitHub.GraphQL
 {
     public class GitHubGraphQLError
     {

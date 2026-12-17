@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.LocalModels;
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.CLI.Engine;
+using BYO.CLI.LocalModels;
+using BYO.CLI.Service;
+using BYO.SDK.Acp;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
 using System.Text;
 
 if (args is [AcpStdioBridge.Argument])

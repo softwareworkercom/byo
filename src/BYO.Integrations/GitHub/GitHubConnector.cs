@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.GitHub.GraphQL;
-using SoftwareWorker.BYO.Integrations.GitHub.Model;
-using SoftwareWorker.BYO.Integrations.Helpers;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.SDK.Services;
+using BYO.Integrations.GitHub.GraphQL;
+using BYO.Integrations.GitHub.Model;
+using BYO.Integrations.Helpers;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.GitHub
+namespace BYO.Integrations.GitHub
 {
     public class GitHubConnector
     {

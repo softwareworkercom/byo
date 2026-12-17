@@ -21,7 +21,7 @@ This guide builds `BYO.Plugin.TriageAgents`, which ships a ticket triage agent, 
 
 ## How it works
 
-1. Your plugin contains a public class that implements `SoftwareWorker.BYO.SDK.Abstractions.IAgentProvider` and has a parameterless constructor.
+1. Your plugin contains a public class that implements `BYO.SDK.Abstractions.IAgentProvider` and has a parameterless constructor.
 2. Every `byo` command scans installed `BYO.Plugin.*` assemblies for command handlers. The same scan finds your provider; no registration call, manifest or attribute is needed.
 3. The first time a command needs agents, BYO calls `GetAgents()` once and validates what it returns.
 4. Your agents then behave like installed ones: `byo agents list` shows them with their plugin, `byo run agent` runs them, and `byo agents model list --name` asks their runtime for models.
@@ -45,8 +45,8 @@ dotnet add package BYO.SDK --version 0.50.0
 Replace the generated `Class1.cs` with a provider:
 
 ```csharp
-using SoftwareWorker.BYO.SDK.Abstractions;
-using SoftwareWorker.BYO.SDK.Model;
+using BYO.SDK.Abstractions;
+using BYO.SDK.Model;
 
 namespace BYO.Plugin.TriageAgents;
 
@@ -127,9 +127,9 @@ Copy it next to the assembly, and into the same folder of the package:
 Read the package from beside the assembly:
 
 ```csharp
-using SoftwareWorker.BYO.SDK.Abstractions;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
 
 namespace BYO.Plugin.TriageAgents;
 

@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.Tests.Support;
+namespace BYO.Tests.Support;
 
 // These handlers deliberately carry no [Command] attribute, so the command scanner never
 // picks them up as real CLI commands; the command builder tests wire them in by type name.

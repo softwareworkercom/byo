@@ -1,6 +1,6 @@
-using SoftwareWorker.BYO.SDK.Resilience;
+using BYO.SDK.Resilience;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public static class ResilienceService
     {

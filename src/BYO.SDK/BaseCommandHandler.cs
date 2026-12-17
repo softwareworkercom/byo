@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Services;
 using System.Reflection;
 
-namespace SoftwareWorker.BYO.SDK
+namespace BYO.SDK
 {
     /// <summary>
     /// Base class for command handlers that provides automatic parameter binding.

@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace SoftwareWorker.BYO.SDK.Http
+namespace BYO.SDK.Http
 {
     /// <summary>
     /// Thrown when an API call returns a non-success status code. Deliberately not an

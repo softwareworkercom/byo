@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Resilience
+namespace BYO.SDK.Resilience
 {
     /// <summary>
     /// Stops calling a failing dependency. After <c>exceptionsAllowedBeforeBreaking</c> consecutive handled exceptions the

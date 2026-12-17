@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.JIRA.Model
+namespace BYO.Integrations.JIRA.Model
 {
     /// <summary>
     /// An issue with its fields as Jira sent them, by their Jira field ids (<c>summary</c>, <c>status</c>,

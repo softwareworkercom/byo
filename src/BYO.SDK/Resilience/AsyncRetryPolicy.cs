@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Resilience
+namespace BYO.SDK.Resilience
 {
     /// <summary>
     /// Re-executes the action when it throws a handled exception, up to <c>retryCount</c> more times, waiting

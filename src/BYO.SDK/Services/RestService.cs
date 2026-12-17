@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.SDK.Http;
 using System.Reflection;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Creates implementations of declarative API interfaces, whose methods describe HTTP endpoints with

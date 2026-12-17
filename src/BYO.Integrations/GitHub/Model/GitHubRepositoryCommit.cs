@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.GitHub.Model
+namespace BYO.Integrations.GitHub.Model
 {
     /// <summary>
     /// A commit as returned by <c>GET /repos/{owner}/{repo}/commits</c>.

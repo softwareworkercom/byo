@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace SoftwareWorker.BYO.SDK.Acp
+namespace BYO.SDK.Acp
 {
     /// <summary>
     /// Measures one agent run from what the agent reports over ACP: its turns, the tokens it used, what it cost, and

@@ -1,7 +1,7 @@
 using Spectre.Console;
 using System.Text.Encodings.Web;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Remembers the secret values decrypted during this process and masks them in anything the CLI shows or logs, so

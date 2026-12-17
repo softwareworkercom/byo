@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Agents
+namespace BYO.CLI.Handlers.Agents
 {
     [Command("agents", "AI agent management (run agents with 'byo run agent')")]
     [Command("delete", "Delete an AI agent", Level = 2)]

@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Run
+namespace BYO.CLI.Handlers.Run
 {
     /// <summary>
     /// How <c>byo run bookmark</c>, <c>byo run pipeline</c> and <c>byo run agent</c> let the user browse to an item when

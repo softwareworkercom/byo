@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.Bitwarden.Model
+namespace BYO.Integrations.Bitwarden.Model
 {
     public class BitwardenProject
     {

@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.Integrations.JIRA.Model
+namespace BYO.Integrations.JIRA.Model
 {
     public class JiraRelease
     {

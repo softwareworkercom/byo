@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Http;
+using BYO.SDK.Services;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class HttpTests
 {

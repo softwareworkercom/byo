@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.Auth0.Model;
-using SoftwareWorker.BYO.Integrations.Helpers;
+using BYO.SDK.Services;
+using BYO.Integrations.Auth0.Model;
+using BYO.Integrations.Helpers;
 
-namespace SoftwareWorker.BYO.Integrations.Auth0
+namespace BYO.Integrations.Auth0
 {
     public class Auth0Connector
     {

@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
 
-namespace SoftwareWorker.BYO.Tests.Support;
+namespace BYO.Tests.Support;
 
 // These handlers are abstract so the command scanner's assembly scan, which only takes concrete handlers, never registers
 // them as real CLI commands; the command level tests pass them to CommandsScanner.BuildCommandTree directly.

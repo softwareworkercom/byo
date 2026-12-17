@@ -1,6 +1,6 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Abstractions.Attributes;
 
-namespace SoftwareWorker.BYO.CLI.Engine
+namespace BYO.CLI.Engine
 {
     /// <summary>
     /// One level of the command tree that <see cref="CommandsScanner"/> builds from the <see cref="CommandAttribute"/>s of

@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.CLI.Shell
+namespace BYO.CLI.Shell
 {
     /// <summary>
     /// The console operations the line editor needs, so it can be driven by scripted keys in tests.

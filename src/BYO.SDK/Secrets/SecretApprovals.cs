@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace SoftwareWorker.BYO.SDK.Secrets
+namespace BYO.SDK.Secrets
 {
     /// <summary>
     /// The texts a person has approved to receive secrets, in <c>~/byo/approvals.json</c>: a saved command, a workflow

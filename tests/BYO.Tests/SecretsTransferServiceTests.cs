@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.CLI.Service;
+using BYO.CLI.Service;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class SecretsTransferServiceTests
 {

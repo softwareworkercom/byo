@@ -1,14 +1,14 @@
-using SoftwareWorker.BYO.SDK.Abstractions;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.CLI.Helpers;
-using SoftwareWorker.BYO.CLI.Integrations.NuGet;
-using SoftwareWorker.BYO.SDK;
+using BYO.SDK.Abstractions;
+using BYO.SDK.Constants;
+using BYO.CLI.Helpers;
+using BYO.CLI.Integrations.NuGet;
+using BYO.SDK;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Xml.Linq;
 
-namespace SoftwareWorker.BYO.CLI.Service
+namespace BYO.CLI.Service
 {
     /// <summary>
     /// Encapsulates all logic for installing a BYO CLI plugin package from any configured package
@@ -257,12 +257,6 @@ namespace SoftwareWorker.BYO.CLI.Service
 
             foreach (var (id, version) in ReadPackageDependencies(extractedDirectory))
             {
-                if (id.StartsWith("SoftwareWorker.BYO.", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Provided by the host CLI itself - the plugin must not bring its own copy.
-                    continue;
-                }
-
                 if (!visitedPackageIds.Add(id.ToLowerInvariant()))
                 {
                     continue;

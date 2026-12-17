@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     /// <summary>
     /// How to start another copy of the BYO CLI, for one of its private jobs, such as the MCP relay or the secrets

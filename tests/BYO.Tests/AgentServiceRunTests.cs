@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK.Acp;
+using BYO.SDK.Model;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// Running agents in the SDK's <see cref="AgentService"/>: resolving launchers from the tool catalog, building the

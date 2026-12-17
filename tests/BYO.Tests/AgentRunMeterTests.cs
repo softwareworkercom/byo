@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Acp;
+using BYO.SDK.Acp;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// The run meter reads each number where ACP agents report it, counts turns for agents that do not, and checks the

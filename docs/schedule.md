@@ -56,6 +56,6 @@ For background schedules, use the identifier printed at startup:
 
 - **Windows:** Find the `BYO-Schedule-...` task in Task Scheduler, disable it, end its running instance, then delete it.
 - **Linux:** The unit is the printed identifier in lowercase plus `.service`. Run `systemctl --user disable --now <unit>`, remove its definition from `${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/`, and run `systemctl --user daemon-reload`. Output from recovered workers is available through `journalctl --user -u <unit>`.
-- **macOS:** The label is `com.softwareworker.byo.` followed by the printed identifier in lowercase. Remove `~/Library/LaunchAgents/<label>.plist`, then run `launchctl bootout "gui/$(id -u)/<label>"`. Recovered worker output is written to `~/Library/Logs/BYO/<label>.out.log` and `<label>.err.log`.
+- **macOS:** The label is `com.byocli.` followed by the printed identifier in lowercase. Remove `~/Library/LaunchAgents/<label>.plist`, then run `launchctl bootout "gui/$(id -u)/<label>"`. Recovered worker output is written to `~/Library/Logs/BYO/<label>.out.log` and `<label>.err.log`.
 
 Also stop the original process if it is still running. Removing a recovery definition alone does not stop an already-running process.

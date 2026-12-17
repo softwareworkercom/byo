@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
+namespace BYO.CLI.Integrations.NuGet
 {
     /// <summary>
     /// A place plugin packages are fetched from: a folder of <c>.nupkg</c> files or a NuGet V3 feed.

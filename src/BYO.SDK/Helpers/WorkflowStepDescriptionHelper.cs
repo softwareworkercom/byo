@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Model.Enums;
+using BYO.SDK.Model;
+using BYO.SDK.Model.Enums;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     /// <summary>
     /// Builds a human-readable, markup-formatted description of a workflow step's configured selections.

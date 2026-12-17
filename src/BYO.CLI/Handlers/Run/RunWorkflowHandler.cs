@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Run
+namespace BYO.CLI.Handlers.Run
 {
     /// <summary>
     /// <c>byo run pipeline</c>: finds a pipeline by <c>--folder</c> and <c>--name</c>, or lets the user browse to it,

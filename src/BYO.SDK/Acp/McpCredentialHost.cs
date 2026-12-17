@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Secrets;
+using BYO.SDK.Helpers;
+using BYO.SDK.Secrets;
 using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.SDK.Acp
+namespace BYO.SDK.Acp
 {
     /// <summary>
     /// What stands between one agent run and the credentials of its MCP servers. The agent is handed only references

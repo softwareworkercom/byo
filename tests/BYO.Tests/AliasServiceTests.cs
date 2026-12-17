@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Service;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class AliasServiceTests : IDisposable
 {

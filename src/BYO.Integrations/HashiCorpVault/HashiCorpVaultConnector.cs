@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.HashiCorpVault.Model;
-using SoftwareWorker.BYO.Integrations.Helpers;
+using BYO.SDK.Services;
+using BYO.Integrations.HashiCorpVault.Model;
+using BYO.Integrations.Helpers;
 
-namespace SoftwareWorker.BYO.Integrations.HashiCorpVault
+namespace BYO.Integrations.HashiCorpVault
 {
     public class HashiCorpVaultConnector
     {

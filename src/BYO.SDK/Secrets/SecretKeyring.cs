@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SoftwareWorker.BYO.SDK.Secrets
+namespace BYO.SDK.Secrets
 {
     /// <summary>
     /// What can encrypt and decrypt secrets, and check that a person approved a text. Which one is in use decides where

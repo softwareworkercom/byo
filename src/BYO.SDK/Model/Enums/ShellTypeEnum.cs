@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Model.Enums
+namespace BYO.SDK.Model.Enums
 {
     /// <summary>
     /// Supported shell types for command execution.

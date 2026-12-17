@@ -1,13 +1,13 @@
-using SoftwareWorker.BYO.CLI.Helpers;
-using SoftwareWorker.BYO.CLI.Integrations.NuGet;
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.CLI.Helpers;
+using BYO.CLI.Integrations.NuGet;
+using BYO.CLI.Service;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
 using System.IO.Compression;
 using System.Net;
 using System.Text;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public class PluginSourceTests
 {

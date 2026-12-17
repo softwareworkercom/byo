@@ -1,16 +1,16 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Handlers.Agents;
-using SoftwareWorker.BYO.CLI.Handlers.Run;
-using SoftwareWorker.BYO.CLI.Shell;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.CLI.Handlers.Agents;
+using BYO.CLI.Handlers.Run;
+using BYO.CLI.Shell;
+using BYO.SDK.Acp;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.CommandLine;
 using System.CommandLine.Completions;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>Managing agents with <c>byo agents</c> and running them with <c>byo run agent</c>.</summary>
 public sealed class AgentCommandTests : IDisposable

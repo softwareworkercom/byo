@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Files
+namespace BYO.CLI.Handlers.Files
 {
     [Command("configuration", "Settings, secrets, saved files and the shell alias")]
     [Command("files", "Saved text files operations", Level = 2)]

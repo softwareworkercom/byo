@@ -1,12 +1,12 @@
-using SoftwareWorker.BYO.Integrations.AgentMail;
-using SoftwareWorker.BYO.Integrations.Bitwarden;
-using SoftwareWorker.BYO.Integrations.Confluence;
-using SoftwareWorker.BYO.Integrations.HashiCorpVault;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.Integrations.AgentMail;
+using BYO.Integrations.Bitwarden;
+using BYO.Integrations.Confluence;
+using BYO.Integrations.HashiCorpVault;
+using BYO.Tests.Support;
 using System.Text;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// Connectors build their own HTTP client, so they are exercised against a loopback server that

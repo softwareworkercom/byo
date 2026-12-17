@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.Integrations.GitHub.Model
+namespace BYO.Integrations.GitHub.Model
 {
     public class GitHubAuthor
     {

@@ -46,9 +46,9 @@ The `BYO.Plugin.` prefix is required: it is how `byo` tells plugin assemblies ap
 Replace the generated `Class1.cs` with a handler. The attributes declare the command and its parameters, and the SDK binds `--city` and `--units` to the matching properties before `ExecuteAsync` runs:
 
 ```csharp
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Services;
 
 namespace BYO.Plugin.Weather.Handlers
 {
@@ -115,7 +115,7 @@ With the stand-in method above it prints `Sydney: 22°C, clear`. The command app
 At startup `byo` scans its own assembly and every assembly under `~/byo/plugins/bin`. A Debug build of the CLI scans your [local plugin builds](#testing-local-builds-with-a-debug-cli) instead of `~/byo/plugins/bin`. It collects every type that:
 
 - is a concrete class (not abstract, not an interface), **and**
-- derives from `SoftwareWorker.BYO.SDK.BaseCommandHandler`, **and**
+- derives from `BYO.SDK.BaseCommandHandler`, **and**
 - is decorated with `[Command]`.
 
 Each plugin is loaded into its own `AssemblyLoadContext` so its dependencies stay isolated from the CLI's. Only the plugin's own entry assembly is scanned for handlers, which is why the assembly name must start with `BYO.Plugin.` — see [Packaging and distribution](#packaging-and-distribution).
@@ -256,7 +256,7 @@ UserInterfaceService.WriteRaw(diagram);   // any other text that must not be ref
 
 ## Services available to handlers
 
-These live in `SoftwareWorker.BYO.SDK.Services` and are the same services the built-in commands use:
+These live in `BYO.SDK.Services` and are the same services the built-in commands use:
 
 | Service | Use it for |
 | --- | --- |
@@ -320,7 +320,7 @@ By default the Debug CLI looks in the `plugins` folder next to your `byo` checko
 
 ```
 workspace/
-├── byo/                                   # the CLI: build and run src/SoftwareWorker.BYO.CLI in Debug
+├── byo/                                   # the CLI: build and run src/BYO.CLI in Debug
 └── plugins/
     ├── byo-plugin-weather/
     │   ├── BYO.Plugin.Weather.csproj
@@ -332,13 +332,13 @@ Build the plugin in Debug, then run the CLI's Debug build:
 
 ```bash
 dotnet build plugins/byo-plugin-weather
-dotnet run --project byo/src/SoftwareWorker.BYO.CLI -- weather forecast --city Sydney
+dotnet run --project byo/src/BYO.CLI -- weather forecast --city Sydney
 ```
 
 To use another folder, set `ByoLocalPluginsDirectory` when you build the CLI. The folder is written into the Debug CLI assembly at build time, so rebuild the CLI after changing it:
 
 ```bash
-dotnet build byo/src/SoftwareWorker.BYO.CLI -p:ByoLocalPluginsDirectory=/path/to/my-plugins
+dotnet build byo/src/BYO.CLI -p:ByoLocalPluginsDirectory=/path/to/my-plugins
 ```
 
 The Debug CLI treats each folder directly inside the plugins folder as one plugin:
@@ -358,7 +358,7 @@ A few things to keep in mind:
 
 ## Troubleshooting
 
-**`Could not load type 'SoftwareWorker.BYO.SDK.BaseCommandHandler'`, or your commands are missing from `--help`.**
+**`Could not load type 'BYO.SDK.BaseCommandHandler'`, or your commands are missing from `--help`.**
 
 The plugin was compiled against a different `BYO.SDK` version than the CLI is running, and the types no longer line up. `byo` reports this as a warning at startup and skips the plugin rather than failing. Rebuild the plugin against the SDK version matching your CLI (`byo --version`) and reinstall it.
 
@@ -378,6 +378,6 @@ The property name must match the `[Parameter]` name and be publicly writable. If
 
 The SDK no longer prompts for parameters, and `[Parameter]` no longer takes an `isPromptable` argument. Remove the argument and ask for the value in `ExecuteAsync` — see [Interactive and non-interactive behavior](#interactive-and-non-interactive-behavior).
 
-**Every command fails with `Method not found: 'Void SoftwareWorker.BYO.SDK.Abstractions.Attributes.ParameterAttribute..ctor(...)'`.**
+**Every command fails with `Method not found: 'Void BYO.SDK.Abstractions.Attributes.ParameterAttribute..ctor(...)'`.**
 
 An installed plugin was built against an older SDK whose `[Parameter]` constructor took the `isPromptable` argument. Rebuild it against the SDK version matching your CLI and reinstall it. Until then no `byo` command can start, `byo plugins uninstall` included, so delete the plugin's folder under `~/byo/plugins/bin` to get the CLI working again.

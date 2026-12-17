@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.AgentMail.Model;
-using SoftwareWorker.BYO.Integrations.Helpers;
+using BYO.SDK.Services;
+using BYO.Integrations.AgentMail.Model;
+using BYO.Integrations.Helpers;
 
-namespace SoftwareWorker.BYO.Integrations.AgentMail
+namespace BYO.Integrations.AgentMail
 {
     public class AgentMailConnector
     {

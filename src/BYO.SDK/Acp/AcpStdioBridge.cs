@@ -1,12 +1,12 @@
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using SoftwareWorker.BYO.SDK.Helpers;
+using BYO.SDK.Helpers;
 using System.IO.Pipes;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.SDK.Acp
+namespace BYO.SDK.Acp
 {
     /// <summary>
     /// A private relay between an agent and a local (stdio) MCP server. The agent starts the relay, and the relay

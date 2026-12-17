@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.Integrations.Raindrop.Model.Request;
-using SoftwareWorker.BYO.Integrations.Raindrop.Model.Response;
+using BYO.SDK.Http;
+using BYO.Integrations.Raindrop.Model.Request;
+using BYO.Integrations.Raindrop.Model.Response;
 
-namespace SoftwareWorker.BYO.Integrations.Raindrop
+namespace BYO.Integrations.Raindrop
 {
     /// <summary>
     /// Raindrop.io REST API v1 - https://developer.raindrop.io/

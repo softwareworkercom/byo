@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.MicrosoftGraph.Model;
+using BYO.SDK.Services;
+using BYO.Integrations.MicrosoftGraph.Model;
 
-namespace SoftwareWorker.BYO.Integrations.MicrosoftGraph
+namespace BYO.Integrations.MicrosoftGraph
 {
     public class MicrosoftGraphConnector
     {

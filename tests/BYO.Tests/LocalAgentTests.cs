@@ -1,12 +1,12 @@
 using ModelContextProtocol.Protocol;
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Handlers.Run;
-using SoftwareWorker.BYO.CLI.LocalModels;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.CLI.Handlers.Run;
+using BYO.CLI.LocalModels;
+using BYO.SDK.Acp;
+using BYO.SDK.Constants;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
@@ -14,7 +14,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// The built-in <c>local</c> AI tool: BYO's own ACP agent, run in process on a scripted stand-in for the model

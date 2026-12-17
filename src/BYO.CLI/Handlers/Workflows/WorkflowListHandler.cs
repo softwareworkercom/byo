@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Helpers;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Workflows
+namespace BYO.CLI.Handlers.Workflows
 {
     [Command("pipelines", "Pipeline management")]
     [Command("list", "List all pipelines", Level = 2)]

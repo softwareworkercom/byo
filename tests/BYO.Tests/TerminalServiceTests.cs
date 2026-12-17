@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK.Model.Enums;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Diagnostics;
 using System.Reflection;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class TerminalServiceTests
 {

@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.AzureDevOps.Model;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.AzureDevOps.Model;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.AzureDevOps
+namespace BYO.Integrations.AzureDevOps
 {
     /// <summary>
     /// https://learn.microsoft.com/en-us/rest/api/azure/devops/

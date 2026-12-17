@@ -86,7 +86,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 ## Brand Commitments
 
 - **Name:** BYO CLI. The binary and the command are `byo` (lowercase).
-- **Company:** Software Worker (`byocli` on GitHub and NuGet). Author: Leandro Monaco.
+- **Company:** byocli, the same name on GitHub and NuGet. Author: Leandro Monaco.
 - **Domain:** `www.byocli.com`. No live site exists yet, so nothing visual carries over.
 - **Existing assets:** [docs/Images/byo-package-icon.png](docs/Images/byo-package-icon.png), the "BYO CLI" logo (cyan and white on black, set by the user on 2026-12-17), is the only committed brand mark. It replaced the navy and green `byo-logo.png` and `byo-icon.png`. The site uses a copy of it as the favicon, the nav bar logo and the social preview image; it is the NuGet icon of all three projects and, as `icon.png` in each plugin repository, of every plugin package.
 - **Voice, as written today:** direct, second-person, benefit-first, and short. "Your tools. Your workflows. Your CLI." "Never lose a command again." "Secrets stay local." Developer-to-developer, not marketing-to-buyer. The visual direction and the landing page scope are pinned below.
@@ -98,7 +98,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 **Real and citable**
 
 - Live GitHub repository activity at `github.com/byocli/byo` — stars, issues, and discussions. The README already surfaces these as shields. Counts must be read live or linked, never hardcoded as a claim.
-- The repository itself: MIT license, CI/publish/release workflows, 15 shipped SDK integrations, plugin submodules for Jira, Confluence, Google Calendar, MS Teams, SoftwareWorker, and a tester plugin.
+- The repository itself: MIT license, CI/publish/release workflows, 15 shipped SDK integrations, plugin submodules for Jira, Confluence, Google Calendar, MS Teams, and a tester plugin.
 - The documentation in [docs/](docs/), including a complete [getting-started walkthrough](docs/getting-started.md) against the public data.gov.au CKAN API — a real, runnable example, not an invented one.
 
 **Absent — must not be fabricated**

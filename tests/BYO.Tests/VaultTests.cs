@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Vault;
+using BYO.SDK.Vault;
 using System.ComponentModel;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 [SupportedOSPlatform("windows")]
 public sealed class VaultTests

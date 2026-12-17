@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareWorker.BYO.SDK.Vault
+namespace BYO.SDK.Vault
 {
     internal class LinuxVault : IVault
     {

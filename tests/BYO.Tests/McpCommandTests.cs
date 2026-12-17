@@ -1,13 +1,13 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Handlers.Agents;
-using SoftwareWorker.BYO.CLI.Shell;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.CLI.Handlers.Agents;
+using BYO.CLI.Shell;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.CommandLine;
 using System.CommandLine.Completions;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class McpCommandTests : IDisposable
 {

@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Secrets
+namespace BYO.SDK.Secrets
 {
     /// <summary>
     /// Tells whether an AI agent started this process. It is a fast refusal with a clear message, not a boundary: an

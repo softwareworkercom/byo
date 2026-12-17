@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.Stripe.Model;
+using BYO.SDK.Services;
+using BYO.Integrations.Stripe.Model;
 
-namespace SoftwareWorker.BYO.Integrations.Stripe
+namespace BYO.Integrations.Stripe
 {
     public class StripeConnector
     {

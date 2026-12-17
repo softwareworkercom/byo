@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Model.Enums;
+using BYO.SDK.Model;
+using BYO.SDK.Model.Enums;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public static class WorkflowExecutionService
     {

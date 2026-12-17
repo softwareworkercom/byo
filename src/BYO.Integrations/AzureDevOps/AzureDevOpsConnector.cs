@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.AzureDevOps.Model;
-using SoftwareWorker.BYO.Integrations.Helpers;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.SDK.Services;
+using BYO.Integrations.AzureDevOps.Model;
+using BYO.Integrations.Helpers;
+using BYO.SDK.Http;
 using System.Text;
 
-namespace SoftwareWorker.BYO.Integrations.AzureDevOps
+namespace BYO.Integrations.AzureDevOps
 {
     public class AzureDevOpsConnector
     {

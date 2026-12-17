@@ -1,12 +1,12 @@
-using SoftwareWorker.BYO.Integrations.Helpers;
-using SoftwareWorker.BYO.Integrations.JIRA.JsonConverters;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.Integrations.Helpers;
+using BYO.Integrations.JIRA.JsonConverters;
+using BYO.Tests.Support;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class IntegrationsHelpersTests
 {

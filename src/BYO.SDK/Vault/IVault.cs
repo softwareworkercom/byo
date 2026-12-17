@@ -1,4 +1,4 @@
-﻿namespace SoftwareWorker.BYO.SDK.Vault
+﻿namespace BYO.SDK.Vault
 {
     /// <summary>
     /// The operating system's credential store. Every member throws when the store cannot be reached or refuses the

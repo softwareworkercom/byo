@@ -1,13 +1,13 @@
 using Microsoft.Mxc.Sdk.V1;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.SDK.Secrets;
+using BYO.SDK.Constants;
+using BYO.SDK.Model.Enums;
+using BYO.SDK.Secrets;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Process = System.Diagnostics.Process;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public static class TerminalService
     {

@@ -1,6 +1,6 @@
-using SoftwareWorker.BYO.CLI.Helpers;
+using BYO.CLI.Helpers;
 
-namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
+namespace BYO.CLI.Integrations.NuGet
 {
     /// <summary>
     /// A folder of <c>.nupkg</c> files used as a package source, typically the output of <c>dotnet pack</c>.

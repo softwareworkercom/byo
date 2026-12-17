@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Resilience
+namespace BYO.SDK.Resilience
 {
     /// <summary>
     /// Optimistic timeout: the token passed to the action is cancelled once the timeout elapses, and an

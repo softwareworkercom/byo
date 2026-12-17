@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.Stripe.Model
+namespace BYO.Integrations.Stripe.Model
 {
     public class StripeCharge
     {

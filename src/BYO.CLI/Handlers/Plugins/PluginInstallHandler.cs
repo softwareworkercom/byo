@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.CLI.Service;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
+using BYO.CLI.Service;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
+namespace BYO.CLI.Handlers.Plugins
 {
     [Command("plugins", "Custom plugin management")]
     [Command("install", "Install a BYO CLI plugin from the configured package sources", Level = 2)]

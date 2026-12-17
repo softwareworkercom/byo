@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.JIRA.JsonConverters
+namespace BYO.Integrations.JIRA.JsonConverters
 {
     internal class DoubleConverter : JsonConverter<double?>
     {

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.AgentMail.Model
+namespace BYO.Integrations.AgentMail.Model
 {
     public class AgentMailMessage
     {

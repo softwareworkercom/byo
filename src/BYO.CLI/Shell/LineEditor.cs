@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace SoftwareWorker.BYO.CLI.Shell
+namespace BYO.CLI.Shell
 {
     internal enum ShellReadStatus
     {

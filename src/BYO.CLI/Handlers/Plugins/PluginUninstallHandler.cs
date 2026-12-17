@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
+namespace BYO.CLI.Handlers.Plugins
 {
     [Command("plugins", "Custom plugin management")]
     [Command("uninstall", "Uninstall BYO CLI Plugin", Level = 2)]

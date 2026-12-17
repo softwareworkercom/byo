@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace SoftwareWorker.BYO.CLI.Shell
+namespace BYO.CLI.Shell
 {
     /// <summary>
     /// Command history of the interactive shell, persisted one entry per line.

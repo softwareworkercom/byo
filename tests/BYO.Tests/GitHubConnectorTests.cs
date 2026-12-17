@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.Integrations.GitHub;
-using SoftwareWorker.BYO.Integrations.GitHub.Model;
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.Integrations.GitHub;
+using BYO.Integrations.GitHub.Model;
+using BYO.SDK.Http;
+using BYO.Tests.Support;
 using System.Net;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class GitHubConnectorTests
 {

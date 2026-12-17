@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace SoftwareWorker.BYO.Tests.Support;
+namespace BYO.Tests.Support;
 
 internal sealed record RecordedRequest(string Method, string PathAndQuery, string? Authorization, string? ContentType, string Body);
 

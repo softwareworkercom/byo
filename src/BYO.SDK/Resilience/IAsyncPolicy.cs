@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Resilience
+namespace BYO.SDK.Resilience
 {
     /// <summary>
     /// A resilience strategy (retry, circuit breaker, timeout, ...) that executes an asynchronous action.

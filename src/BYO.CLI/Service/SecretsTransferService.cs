@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.CLI.Service
+namespace BYO.CLI.Service
 {
     /// <summary>
     /// Packs secrets into a transfer file for another computer, and unpacks one.

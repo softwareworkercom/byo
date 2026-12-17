@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Secrets;
+using BYO.SDK.Secrets;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public class EncryptionService
     {

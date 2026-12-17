@@ -1,13 +1,13 @@
-using SoftwareWorker.BYO.SDK.Abstractions;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Model;
+using BYO.SDK.Abstractions;
+using BYO.SDK.Acp;
+using BYO.SDK.Constants;
+using BYO.SDK.Helpers;
+using BYO.SDK.Model;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Installs, reads, and composes AI agents. Definitions are stored in <c>~/byo/agents.json</c>, and Hub-and-Spoke

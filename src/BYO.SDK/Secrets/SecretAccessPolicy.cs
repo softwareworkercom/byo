@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.SDK.Secrets
+namespace BYO.SDK.Secrets
 {
     /// <summary>A text waiting for a person to approve it to receive secrets.</summary>
     /// <param name="Text">The exact text that is approved.</param>

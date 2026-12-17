@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Model;
+using BYO.SDK.Constants;
+using BYO.SDK.Model;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public static class WorkflowService
     {

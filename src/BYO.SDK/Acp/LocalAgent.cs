@@ -1,11 +1,11 @@
 using ModelContextProtocol.Protocol;
-using SoftwareWorker.BYO.SDK.Constants;
+using BYO.SDK.Constants;
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace SoftwareWorker.BYO.SDK.Acp
+namespace BYO.SDK.Acp
 {
     /// <summary>
     /// BYO's own ACP agent, which answers prompts with a model that runs inside the BYO process, on an

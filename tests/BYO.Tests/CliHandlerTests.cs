@@ -1,22 +1,22 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Handlers.Alias;
-using SoftwareWorker.BYO.CLI.Handlers.Commands;
-using SoftwareWorker.BYO.CLI.Handlers.Plugins;
-using SoftwareWorker.BYO.CLI.Handlers.Run;
-using SoftwareWorker.BYO.CLI.Handlers.Settings;
-using SoftwareWorker.BYO.CLI.Handlers.Workflows;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Handlers.Secrets;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.CLI.Handlers.Alias;
+using BYO.CLI.Handlers.Commands;
+using BYO.CLI.Handlers.Plugins;
+using BYO.CLI.Handlers.Run;
+using BYO.CLI.Handlers.Settings;
+using BYO.CLI.Handlers.Workflows;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Constants;
+using BYO.SDK.Handlers.Secrets;
+using BYO.SDK.Model;
+using BYO.SDK.Model.Enums;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// Runs the built-in command handlers against temporary storage, driving their prompts through a test console.

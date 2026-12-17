@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.CLI.Service;
+using BYO.CLI.Service;
 using System.Diagnostics;
 using System.Xml.Linq;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class UnixScheduledCommandServiceTests
 {
@@ -185,7 +185,7 @@ public sealed class UnixScheduledCommandServiceTests
     public async Task RegisterAndStopMac_ShouldBootstrapAndRemoveBeforeBootout(bool alreadyLoaded)
     {
         var home = CreateHome();
-        var label = "com.softwareworker.byo.byo-schedule-test";
+        var label = "com.byocli.byo-schedule-test";
         var target = "gui/501/" + label;
         var path = Path.Combine(home, "Library", "LaunchAgents", label + ".plist");
         var calls = new List<string>();
@@ -239,7 +239,7 @@ public sealed class UnixScheduledCommandServiceTests
         try
         {
             var path = isMacOS
-                ? Path.Combine(home, "Library", "LaunchAgents", "com.softwareworker.byo.byo-schedule-test.plist")
+                ? Path.Combine(home, "Library", "LaunchAgents", "com.byocli.byo-schedule-test.plist")
                 : Path.Combine(home, ".config", "systemd", "user", "byo-schedule-test.service");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await File.WriteAllTextAsync(path, "existing recovery definition");

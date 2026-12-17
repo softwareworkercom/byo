@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Model;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.Tests.Support;
+namespace BYO.Tests.Support;
 
 /// <summary>
 /// Stands in for the person who approves the texts that receive secrets, for tests about something else. The approval

@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.CLI.Helpers
+namespace BYO.CLI.Helpers
 {
     /// <summary>
     /// Compares and selects NuGet-style version strings without depending on the NuGet client libraries.

@@ -1,14 +1,14 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Constants;
+using BYO.CLI.Service;
+using BYO.CLI.Engine;
+using BYO.Tests.Support;
 using System.CommandLine;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public class CliTests
 {
@@ -698,7 +698,7 @@ public class CliTests
 
         var result = loadMethod!.Invoke(instance, [new AssemblyName("BYO.SDK")]);
         Assert.NotNull(result);
-        Assert.Equal(typeof(SoftwareWorker.BYO.SDK.BaseCommandHandler).Assembly, result);
+        Assert.Equal(typeof(BYO.SDK.BaseCommandHandler).Assembly, result);
     }
 
     [Theory]

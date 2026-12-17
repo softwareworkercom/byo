@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Helpers;
+using BYO.SDK.Helpers;
 using System.CommandLine;
 
-namespace SoftwareWorker.BYO.CLI.Shell
+namespace BYO.CLI.Shell
 {
     internal enum ShellTokenKind
     {

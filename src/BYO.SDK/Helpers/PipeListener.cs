@@ -1,6 +1,6 @@
 using System.IO.Pipes;
 
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     /// <summary>
     /// The server end of a named pipe that only the current user can open, taking one client at a time. It keeps

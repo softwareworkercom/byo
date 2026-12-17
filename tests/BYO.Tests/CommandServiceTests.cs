@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.SDK.Model.Enums;
+using BYO.CLI.Engine;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
+using BYO.SDK.Model.Enums;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class CommandServiceTests : IDisposable
 {

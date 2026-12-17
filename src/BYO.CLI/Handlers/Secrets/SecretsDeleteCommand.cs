@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
+namespace BYO.SDK.Handlers.Secrets
 {
     [Command("configuration", "Settings, secrets, saved files and the shell alias")]
     [Command("secrets", "Encrypted secrets operations", Level = 2)]

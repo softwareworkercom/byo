@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.Integrations.JIRA.Model;
-using SoftwareWorker.BYO.Integrations.JIRA.Model.Request;
-using SoftwareWorker.BYO.Integrations.JIRA.Model.Response;
+using BYO.SDK.Http;
+using BYO.Integrations.JIRA.Model;
+using BYO.Integrations.JIRA.Model.Request;
+using BYO.Integrations.JIRA.Model.Response;
 
-namespace SoftwareWorker.BYO.Integrations.JIRA
+namespace BYO.Integrations.JIRA
 {
     /// <summary>
     /// https://developer.atlassian.com/cloud/jira/platform/rest/v3/intro/

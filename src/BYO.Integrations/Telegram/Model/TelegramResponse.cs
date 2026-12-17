@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.Telegram.Model
+namespace BYO.Integrations.Telegram.Model
 {
     public class TelegramResponse<T>
     {

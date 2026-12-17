@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
 
-namespace SoftwareWorker.BYO.CLI.Service;
+namespace BYO.CLI.Service;
 
 internal sealed class UnixScheduledCommandService(
     bool isMacOS,
@@ -16,7 +16,7 @@ internal sealed class UnixScheduledCommandService(
         if (isMacOS)
         {
             var uid = await GetUserIdAsync();
-            var label = "com.softwareworker.byo." + taskName.ToLowerInvariant();
+            var label = "com.byocli." + taskName.ToLowerInvariant();
             var domain = "gui/" + uid;
             var target = domain + "/" + label;
             var path = Path.Combine(homeDirectory, "Library", "LaunchAgents", label + ".plist");
@@ -71,7 +71,7 @@ internal sealed class UnixScheduledCommandService(
     {
         if (isMacOS)
         {
-            var label = "com.softwareworker.byo." + taskName.ToLowerInvariant();
+            var label = "com.byocli." + taskName.ToLowerInvariant();
             var path = Path.Combine(homeDirectory, "Library", "LaunchAgents", label + ".plist");
             return CreateMacStopAction(path, "gui/" + await GetUserIdAsync() + "/" + label);
         }

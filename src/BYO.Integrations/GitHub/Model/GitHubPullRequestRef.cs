@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.GitHub.Model
+namespace BYO.Integrations.GitHub.Model
 {
     /// <summary>
     /// One side of a pull request: the <c>head</c> (source) or <c>base</c> (target) branch.

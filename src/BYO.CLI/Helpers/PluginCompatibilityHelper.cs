@@ -1,8 +1,8 @@
 using System.Reflection;
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.SDK;
+using BYO.CLI.Engine;
+using BYO.SDK;
 
-namespace SoftwareWorker.BYO.CLI.Helpers
+namespace BYO.CLI.Helpers
 {
     public static class PluginCompatibilityHelper
     {

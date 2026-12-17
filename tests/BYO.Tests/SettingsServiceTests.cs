@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class SettingsServiceTests : IDisposable
 {

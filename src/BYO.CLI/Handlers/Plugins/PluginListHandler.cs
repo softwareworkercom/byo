@@ -1,13 +1,13 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.CLI.Integrations.NuGet;
-using SoftwareWorker.BYO.CLI.Service;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
+using BYO.CLI.Integrations.NuGet;
+using BYO.CLI.Service;
 using Spectre.Console;
 using System.Globalization;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
+namespace BYO.CLI.Handlers.Plugins
 {
     [Command("plugins", "Custom plugin management")]
     [Command("list", "List the BYO CLI plugins available in the configured package sources", Level = 2)]

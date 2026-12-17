@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.Raindrop.Model
+namespace BYO.Integrations.Raindrop.Model
 {
     public class RaindropTag
     {

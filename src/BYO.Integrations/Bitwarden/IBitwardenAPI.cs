@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.Bitwarden.Model;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.Bitwarden.Model;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.Bitwarden
+namespace BYO.Integrations.Bitwarden
 {
     /// <summary>
     /// Bitwarden Secrets Manager API - https://bitwarden.com/help/secrets-manager-sdk/

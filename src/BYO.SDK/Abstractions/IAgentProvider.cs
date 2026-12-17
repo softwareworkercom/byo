@@ -1,6 +1,6 @@
-using SoftwareWorker.BYO.SDK.Model;
+using BYO.SDK.Model;
 
-namespace SoftwareWorker.BYO.SDK.Abstractions
+namespace BYO.SDK.Abstractions
 {
     /// <summary>
     /// Registers a plugin's AI agents with BYO. Implement it on a public class with a parameterless constructor in a

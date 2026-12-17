@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Http
+namespace BYO.SDK.Http
 {
     public enum BodySerializationMethod
     {

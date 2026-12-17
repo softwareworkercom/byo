@@ -1,6 +1,6 @@
-using SoftwareWorker.BYO.SDK.Model.Enums;
+using BYO.SDK.Model.Enums;
 
-namespace SoftwareWorker.BYO.SDK.Model
+namespace BYO.SDK.Model
 {
     public class ShellCommand
     {

@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.CLI.Helpers;
+using BYO.CLI.Helpers;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.CLI.Integrations.NuGet
+namespace BYO.CLI.Integrations.NuGet
 {
     /// <summary>
     /// A NuGet V3 feed addressed by its service index, for example <c>https://api.nuget.org/v3/index.json</c>.

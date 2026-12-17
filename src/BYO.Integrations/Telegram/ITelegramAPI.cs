@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.Integrations.Telegram.Model;
+using BYO.SDK.Http;
+using BYO.Integrations.Telegram.Model;
 
-namespace SoftwareWorker.BYO.Integrations.Telegram
+namespace BYO.Integrations.Telegram
 {
     /// <summary>
     /// Telegram Bot API - https://core.telegram.org/bots/api

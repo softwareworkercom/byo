@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Model
+namespace BYO.SDK.Model
 {
     public enum McpTransportType
     {

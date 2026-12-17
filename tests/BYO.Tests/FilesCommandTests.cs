@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.CLI.Handlers.Files;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Handlers.Files;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class FilesCommandTests : IDisposable
 {

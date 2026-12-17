@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Storage.Interfaces;
+namespace BYO.SDK.Storage.Interfaces;
 
 public interface IStorage<T>
 {

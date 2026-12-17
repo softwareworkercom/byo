@@ -1,17 +1,17 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Services;
 using System.CommandLine;
 using System.CommandLine.Completions;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using SoftwareWorker.BYO.CLI.Helpers;
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.SDK;
+using BYO.CLI.Helpers;
+using BYO.CLI.Service;
+using BYO.SDK;
 using System.Runtime.InteropServices;
 
 
-namespace SoftwareWorker.BYO.CLI.Engine
+namespace BYO.CLI.Engine
 {
     public class CommandsBuilder
     {

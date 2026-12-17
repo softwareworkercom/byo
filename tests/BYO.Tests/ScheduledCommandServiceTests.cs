@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.CLI.Service;
+using BYO.CLI.Service;
 using System.Diagnostics;
 using System.Xml.Linq;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class ScheduledCommandServiceTests
 {

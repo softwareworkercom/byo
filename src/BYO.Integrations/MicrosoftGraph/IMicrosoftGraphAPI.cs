@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Http;
-using SoftwareWorker.BYO.Integrations.MicrosoftGraph.Model;
+using BYO.SDK.Http;
+using BYO.Integrations.MicrosoftGraph.Model;
 
-namespace SoftwareWorker.BYO.Integrations.MicrosoftGraph
+namespace BYO.Integrations.MicrosoftGraph
 {
     /// <summary>
     /// Microsoft Graph API v1.0

@@ -1,5 +1,5 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.CLI.Engine;
+using BYO.SDK.Services;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 
-namespace SoftwareWorker.BYO.CLI.Service;
+namespace BYO.CLI.Service;
 
 internal static class ScheduledCommandService
 {

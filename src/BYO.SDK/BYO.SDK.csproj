@@ -15,7 +15,7 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="byo" />
-		<InternalsVisibleTo Include="SoftwareWorker.BYO.Tests" />
+		<InternalsVisibleTo Include="BYO.Tests" />
 	</ItemGroup>
 
 	<ItemGroup>

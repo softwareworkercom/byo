@@ -17,7 +17,7 @@
 		<Title>BYO CLI</Title>
 		<Description>Automate the known. Master the unknown. One automation platform combining deterministic execution and AI-powered reasoning to handle the entire spectrum of business processes.</Description>
 		<Authors>Leandro Monaco</Authors>
-		<Company>Software Worker</Company>
+		<Company>byocli</Company>
        <PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageProjectUrl>https://www.byocli.com</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/byocli/byo</RepositoryUrl>
@@ -35,7 +35,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<InternalsVisibleTo Include="SoftwareWorker.BYO.Tests" />
+		<InternalsVisibleTo Include="BYO.Tests" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -77,7 +77,7 @@
 
 	<!-- Always build against the current SDK sources so CI/local builds resolve the same code. -->
 	<ItemGroup>
-		<ProjectReference Include="..\SoftwareWorker.BYO.SDK\SoftwareWorker.BYO.SDK.csproj" />
+		<ProjectReference Include="..\BYO.SDK\BYO.SDK.csproj" />
 	</ItemGroup>
 
 		<ItemGroup>

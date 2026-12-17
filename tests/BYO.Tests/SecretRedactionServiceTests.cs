@@ -1,6 +1,6 @@
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class SecretRedactionServiceTests
 {

@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.GitHub.Model;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.GitHub.Model;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.GitHub
+namespace BYO.Integrations.GitHub
 {
     /// <summary>
     /// https://docs.github.com/en/rest

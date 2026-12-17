@@ -1,6 +1,6 @@
-using SoftwareWorker.BYO.SDK.Vault;
+using BYO.SDK.Vault;
 
-namespace SoftwareWorker.BYO.Tests.Support;
+namespace BYO.Tests.Support;
 
 /// <summary>
 /// A vault that lives in memory, so tests do not need the operating system's credential store: a CI runner has no

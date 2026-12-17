@@ -1,13 +1,13 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.SDK.Acp;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class AgentProcessTests : IDisposable
 {

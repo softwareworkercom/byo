@@ -16,14 +16,14 @@ The connector abstracts the low-level Turso HTTP API calls and provides a simple
 
 ## Installation
 
-The connector is part of the `SoftwareWorker.BYO.Integrations` project. No additional packages are required.
+The connector is part of the `BYO.Integrations` project. No additional packages are required.
 
 ## Usage
 
 ### Creating a Connector Instance
 
 ```csharp
-using SoftwareWorker.BYO.Integrations.Turso;
+using BYO.Integrations.Turso;
 
 // Initialize the connector with your Turso credentials
 var connector = new TursoConnector(
@@ -235,4 +235,4 @@ The connector includes comprehensive integration tests in `TursoIntegrationTests
 
 ## License
 
-This connector is part of the SoftwareWorker platform and follows the same license.
+This connector is part of the BYO CLI platform and follows the same license.

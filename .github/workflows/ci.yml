@@ -73,7 +73,7 @@ jobs:
 
       # The test project is a Microsoft.Testing.Platform app, so it is run directly under the collector.
       - name: Test with coverage
-        run: dotnet-coverage collect --output coverage/coverage.cobertura.xml --output-format cobertura -- dotnet tests/SoftwareWorker.BYO.Tests/bin/Release/net10.0/SoftwareWorker.BYO.Tests.dll
+        run: dotnet-coverage collect --output coverage/coverage.cobertura.xml --output-format cobertura -- dotnet tests/BYO.Tests/bin/Release/net10.0/BYO.Tests.dll
 
       - name: Summarize coverage
         shell: pwsh

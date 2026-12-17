@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.Bitwarden.Model;
-using SoftwareWorker.BYO.Integrations.Helpers;
+using BYO.SDK.Services;
+using BYO.Integrations.Bitwarden.Model;
+using BYO.Integrations.Helpers;
 
-namespace SoftwareWorker.BYO.Integrations.Bitwarden
+namespace BYO.Integrations.Bitwarden
 {
     public class BitwardenConnector
     {

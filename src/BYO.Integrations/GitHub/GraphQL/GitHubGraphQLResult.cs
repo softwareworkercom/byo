@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.GitHub.GraphQL
+namespace BYO.Integrations.GitHub.GraphQL
 {
     /// <summary>
     /// What the GraphQL API answers a query with: its data, in the shape the query asked for, and the errors of the

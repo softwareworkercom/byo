@@ -10,9 +10,6 @@
 [submodule "plugins/byo-plugin-google-calendar"]
 	path = plugins/byo-plugin-google-calendar
 	url = git@github.com:byocli/byo-plugin-google-calendar.git
-[submodule "plugins/byo-plugin-softwareworker"]
-	path = plugins/byo-plugin-softwareworker
-	url = git@github.com:byocli/byo-plugin-softwareworker.git
 [submodule "plugins/byo-plugin-msteams"]
 	path = plugins/byo-plugin-msteams
 	url = git@github.com:byocli/byo-plugin-msteams.git

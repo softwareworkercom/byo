@@ -1,14 +1,14 @@
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Acp;
+using BYO.SDK.Constants;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
 using System.Globalization;
 using System.Text.Json;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Run
+namespace BYO.CLI.Handlers.Run
 {
     /// <summary>
     /// <c>byo run agent</c>: finds an agent by <c>--name</c> (names are unique) and runs one prompt with it over ACP on

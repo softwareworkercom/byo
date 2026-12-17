@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     /// <summary>
     /// A token of an interactive shell input line.

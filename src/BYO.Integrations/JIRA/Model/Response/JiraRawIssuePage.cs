@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.JIRA.Model.Response
+namespace BYO.Integrations.JIRA.Model.Response
 {
     /// <summary>One page of a JQL search read as <see cref="JiraRawIssue"/>s.</summary>
     public class JiraRawIssuePage

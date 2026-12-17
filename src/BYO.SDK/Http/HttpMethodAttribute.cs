@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Http
+namespace BYO.SDK.Http
 {
     /// <summary>
     /// Declares the HTTP verb and path of an API interface method. The path is relative to the client's

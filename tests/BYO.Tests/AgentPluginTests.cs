@@ -1,15 +1,15 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Handlers.Agents;
-using SoftwareWorker.BYO.CLI.Handlers.Run;
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.SDK.Abstractions;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.CLI.Handlers.Agents;
+using BYO.CLI.Handlers.Run;
+using BYO.CLI.Service;
+using BYO.SDK.Abstractions;
+using BYO.SDK.Constants;
+using BYO.SDK.Model;
+using BYO.SDK.Model.Enums;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>Agents that plugins register through <see cref="IAgentProvider"/>.</summary>
 public sealed class AgentPluginTests : IDisposable
@@ -191,9 +191,9 @@ public sealed class AgentPluginTests : IDisposable
                 </Project>
                 """);
             File.WriteAllText(Path.Combine(project, "TriageAgents.cs"), """
-                using SoftwareWorker.BYO.SDK.Abstractions;
-                using SoftwareWorker.BYO.SDK.Model;
-                using SoftwareWorker.BYO.SDK.Services;
+                using BYO.SDK.Abstractions;
+                using BYO.SDK.Model;
+                using BYO.SDK.Services;
 
                 namespace BYO.Plugin.TriageAgents;
 
@@ -217,7 +217,7 @@ public sealed class AgentPluginTests : IDisposable
             SystemConstants.PLUGINS_BINARIES_DIRECTORY = Path.Combine(root, "plugins", "bin");
             SystemConstants.PLUGINS_PACKAGES_DIRECTORY = Path.Combine(root, "plugins", "packages");
             var result = await PluginInstallationService.InstallPluginAsync("BYO.Plugin.TriageAgents", null,
-                [new SoftwareWorker.BYO.CLI.Integrations.NuGet.LocalFolderPackageSource("test", feed)]);
+                [new BYO.CLI.Integrations.NuGet.LocalFolderPackageSource("test", feed)]);
 
             Assert.True(result.Success, result.ErrorMessage);
             Assert.Contains("BYO.Plugin.TriageAgents.TriageAgents (agent provider)", result.Handlers);

@@ -1,12 +1,12 @@
 using Microsoft.Win32;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 
-namespace SoftwareWorker.BYO.CLI.Service
+namespace BYO.CLI.Service
 {
     public static class AliasService
     {

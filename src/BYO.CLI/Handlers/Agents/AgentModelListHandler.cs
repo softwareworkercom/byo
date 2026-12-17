@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.CLI.Handlers.Run;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.CLI.Handlers.Run;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Model;
+using BYO.SDK.Services;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Agents
+namespace BYO.CLI.Handlers.Agents
 {
     [Command("agents", "AI agent management (run agents with 'byo run agent')")]
     [Command("model", "Models that agent harnesses offer", Level = 2)]

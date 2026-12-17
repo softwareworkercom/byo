@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.JIRA.Model.Response
+namespace BYO.Integrations.JIRA.Model.Response
 {
     public class JiraComponentResponse
     {

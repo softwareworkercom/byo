@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.Tests.Support;
 using System.CommandLine;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// A handler declares its command with one [Command] per level, up to five levels deep.

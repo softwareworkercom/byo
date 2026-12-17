@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.Helpers;
-using SoftwareWorker.BYO.Integrations.Toggl.Model;
+using BYO.SDK.Services;
+using BYO.Integrations.Helpers;
+using BYO.Integrations.Toggl.Model;
 
-namespace SoftwareWorker.BYO.Integrations.Toggl
+namespace BYO.Integrations.Toggl
 {
     public class TogglConnector
     {

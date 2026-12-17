@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.Auth0.Model;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.Auth0.Model;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.Auth0
+namespace BYO.Integrations.Auth0
 {
     /// <summary>
     /// https://auth0.com/docs/api/management/v2

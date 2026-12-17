@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Run
+namespace BYO.CLI.Handlers.Run
 {
     /// <summary>
     /// <c>byo run bookmark</c>: finds a saved command by <c>--folder</c> and <c>--name</c>, or lets the user browse to
@@ -47,8 +47,8 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Run
             await Task.CompletedTask;
         }
 
-        private static SoftwareWorker.BYO.SDK.Model.ShellCommand? FindCommand(
-            List<SoftwareWorker.BYO.SDK.Model.ShellCommand> commands, string? name, string? bookmark)
+        private static BYO.SDK.Model.ShellCommand? FindCommand(
+            List<BYO.SDK.Model.ShellCommand> commands, string? name, string? bookmark)
         {
             if (string.IsNullOrWhiteSpace(name))
             {

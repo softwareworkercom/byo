@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK.Helpers;
+using BYO.SDK.Model.Enums;
+using BYO.Tests.Support;
 using System.Data;
 using System.IO.Compression;
 using System.Xml;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class FileHelperTests : IDisposable
 {

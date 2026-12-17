@@ -1,6 +1,6 @@
-using SoftwareWorker.BYO.SDK.Constants;
+using BYO.SDK.Constants;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Text files saved under a key, the way settings and secrets are, so token replacement inserts a file's contents

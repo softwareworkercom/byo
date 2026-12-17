@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Model.Enums;
+using BYO.Tests.Support;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class BaseCommandHandlerTests
 {

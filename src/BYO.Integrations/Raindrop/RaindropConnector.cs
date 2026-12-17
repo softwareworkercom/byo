@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.Helpers;
-using SoftwareWorker.BYO.Integrations.Raindrop.Model;
-using SoftwareWorker.BYO.Integrations.Raindrop.Model.Request;
+using BYO.SDK.Services;
+using BYO.Integrations.Helpers;
+using BYO.Integrations.Raindrop.Model;
+using BYO.Integrations.Raindrop.Model.Request;
 
-namespace SoftwareWorker.BYO.Integrations.Raindrop
+namespace BYO.Integrations.Raindrop
 {
     public class RaindropConnector
     {

@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.HashiCorpVault.Model;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.HashiCorpVault.Model;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.HashiCorpVault
+namespace BYO.Integrations.HashiCorpVault
 {
     /// <summary>
     /// https://developer.hashicorp.com/vault/api-docs

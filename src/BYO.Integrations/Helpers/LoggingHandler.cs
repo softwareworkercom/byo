@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Integrations.Helpers
+namespace BYO.Integrations.Helpers
 {
     internal sealed class LoggingHandler : DelegatingHandler
     {

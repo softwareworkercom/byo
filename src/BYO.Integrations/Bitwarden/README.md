@@ -70,7 +70,7 @@ export BITWARDEN__ORGANIZATIONID="your-organization-id"
 ### Basic Setup
 
 ```csharp
-using SoftwareWorker.BYO.Integrations.Bitwarden;
+using BYO.Integrations.Bitwarden;
 
 // Initialize connector
 var apiUrl = "https://api.bitwarden.com";
@@ -229,7 +229,7 @@ The connector uses resilience patterns with automatic retry logic. All API calls
 
 ## Testing
 
-Integration tests are available in `SoftwareWorker.BYO.Integrations.Test`. To run tests:
+Integration tests are available in `BYO.Integrations.Test`. To run tests:
 
 1. Configure Bitwarden credentials in user secrets (see Configuration section)
 2. Run the tests:
@@ -266,4 +266,4 @@ var connector = new BitwardenConnector(
 
 ## License
 
-This connector is part of the SoftwareWorker platform and follows the same license.
+This connector is part of the BYO CLI platform and follows the same license.

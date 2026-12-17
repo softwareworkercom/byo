@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Reflection;
 
-namespace SoftwareWorker.BYO.Integrations.Turso;
+namespace BYO.Integrations.Turso;
 
 /// <summary>
 /// Connector for performing CRUD operations on Turso database tables.

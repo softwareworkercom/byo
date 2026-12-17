@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.SDK.Services;
+using BYO.SDK.Http;
 using System.Net;
 using System.Text;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class RestServiceTests
 {

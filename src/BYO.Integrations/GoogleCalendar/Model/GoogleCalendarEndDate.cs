@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.Integrations.GoogleCalendar.Model
+namespace BYO.Integrations.GoogleCalendar.Model
 {
     public class GoogleCalendarEndDate
     {

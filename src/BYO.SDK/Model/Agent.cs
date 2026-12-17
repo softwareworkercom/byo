@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.SDK.Model
+namespace BYO.SDK.Model
 {
     /// <summary>
     /// A named AI agent installed in BYO and run with <c>byo run agent --name &lt;name&gt;</c>. An agent is

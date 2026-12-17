@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Secrets;
+using BYO.SDK.Constants;
+using BYO.SDK.Secrets;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Encrypted secrets. A caller can have a secret used without being able to show it: every read states what the

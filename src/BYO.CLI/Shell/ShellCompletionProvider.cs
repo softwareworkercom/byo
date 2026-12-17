@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Helpers;
+using BYO.SDK.Services;
 using System.CommandLine;
 using System.CommandLine.Completions;
 
-namespace SoftwareWorker.BYO.CLI.Shell
+namespace BYO.CLI.Shell
 {
     internal enum ShellCompletionKind
     {
@@ -242,7 +242,7 @@ namespace SoftwareWorker.BYO.CLI.Shell
             return Complete(names);
         }
 
-        private static IReadOnlyList<SoftwareWorker.BYO.SDK.Model.Agent> GetAgentsForCompletion()
+        private static IReadOnlyList<BYO.SDK.Model.Agent> GetAgentsForCompletion()
         {
             try
             {

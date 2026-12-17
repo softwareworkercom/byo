@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.Confluence.Model;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.Confluence.Model;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.Confluence
+namespace BYO.Integrations.Confluence
 {
     /// <summary>
     /// https://docs.atlassian.com/confluence/REST/latest/

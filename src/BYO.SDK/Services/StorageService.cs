@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Helpers;
+using BYO.SDK.Helpers;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public class StorageService
     {

@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.SDK.Model;
+using BYO.SDK.Model.Enums;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// Edge cases of the settings, secrets, command and workflow services not covered by their main test classes.

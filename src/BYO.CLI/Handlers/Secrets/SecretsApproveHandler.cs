@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK.Model;
-using SoftwareWorker.BYO.SDK.Model.Enums;
-using SoftwareWorker.BYO.SDK.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK.Model;
+using BYO.SDK.Model.Enums;
+using BYO.SDK.Secrets;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.SDK.Handlers.Secrets
+namespace BYO.SDK.Handlers.Secrets
 {
     /// <summary>
     /// <c>byo configuration secrets approve</c>: a person approves the texts that may receive secrets: saved commands,

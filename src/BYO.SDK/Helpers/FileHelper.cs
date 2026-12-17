@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 using System.Data;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Xml;
 
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     public static class FileHelper
     {

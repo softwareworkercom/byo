@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.CLI.Engine;
-using SoftwareWorker.BYO.CLI.Service;
-using SoftwareWorker.BYO.SDK.Handlers.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Tests.Support;
+using BYO.CLI.Engine;
+using BYO.CLI.Service;
+using BYO.SDK.Handlers.Secrets;
+using BYO.SDK.Services;
+using BYO.Tests.Support;
 using System.Text.RegularExpressions;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 /// <summary>
 /// 'byo configuration secrets export' and 'byo configuration secrets import' move secrets from one computer to another in a file that only the

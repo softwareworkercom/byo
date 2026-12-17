@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.GoogleCalendar.Model;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.GoogleCalendar.Model;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.GoogleCalendar
+namespace BYO.Integrations.GoogleCalendar
 {
     /// <summary>
     /// https://developers.google.com/calendar/api/v3/reference

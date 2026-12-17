@@ -1,11 +1,11 @@
 using ModelContextProtocol.Client;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Helpers;
-using SoftwareWorker.BYO.SDK.Model;
+using BYO.SDK.Constants;
+using BYO.SDK.Helpers;
+using BYO.SDK.Model;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     public static class McpService
     {

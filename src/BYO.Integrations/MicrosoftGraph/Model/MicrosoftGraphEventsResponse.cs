@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.MicrosoftGraph.Model
+namespace BYO.Integrations.MicrosoftGraph.Model
 {
     public class MicrosoftGraphEventsResponse
     {

@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Resilience
+namespace BYO.SDK.Resilience
 {
     /// <summary>
     /// Thrown by <see cref="AsyncCircuitBreakerPolicy{T}"/> while the circuit is open. The inner exception is the last handled failure.

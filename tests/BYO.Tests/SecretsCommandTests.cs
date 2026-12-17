@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.SDK.Handlers.Secrets;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Handlers.Secrets;
+using BYO.SDK.Services;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class SecretsCommandTests : IDisposable
 {

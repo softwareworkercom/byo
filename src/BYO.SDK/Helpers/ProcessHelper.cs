@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Services;
 using System.Diagnostics;
 using System.Security.Principal;
 
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     public static class ProcessHelper
     {

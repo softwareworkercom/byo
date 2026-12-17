@@ -1,14 +1,14 @@
 using Microsoft.AI.Foundry.Local;
 using Microsoft.Extensions.Logging.Abstractions;
-using SoftwareWorker.BYO.SDK.Acp;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Acp;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
-namespace SoftwareWorker.BYO.CLI.LocalModels
+namespace BYO.CLI.LocalModels
 {
     /// <summary>
     /// The model engine of the built-in <c>local</c> AI tool: Microsoft's Foundry Local runtime, loaded into the BYO

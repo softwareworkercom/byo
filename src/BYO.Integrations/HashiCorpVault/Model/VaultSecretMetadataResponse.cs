@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.HashiCorpVault.Model
+namespace BYO.Integrations.HashiCorpVault.Model
 {
     public class VaultSecretMetadataResponse
     {

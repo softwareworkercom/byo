@@ -1,7 +1,7 @@
-using SoftwareWorker.BYO.Integrations.GitHub.GraphQL;
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.Integrations.GitHub.GraphQL;
+using BYO.SDK.Http;
 
-namespace SoftwareWorker.BYO.Integrations.GitHub
+namespace BYO.Integrations.GitHub
 {
     /// <summary>
     /// https://docs.github.com/en/graphql

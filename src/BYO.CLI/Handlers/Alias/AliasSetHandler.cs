@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.CLI.Service;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Services;
+using BYO.SDK.Constants;
+using BYO.CLI.Service;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Alias
+namespace BYO.CLI.Handlers.Alias
 {
     [Command("configuration", "Settings, secrets, saved files and the shell alias")]
     [Command("alias", "Shell alias management", Level = 2)]

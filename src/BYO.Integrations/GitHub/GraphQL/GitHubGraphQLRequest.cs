@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.Integrations.GitHub.GraphQL
+namespace BYO.Integrations.GitHub.GraphQL
 {
     public class GitHubGraphQLRequest
     {

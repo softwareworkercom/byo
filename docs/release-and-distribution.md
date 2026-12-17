@@ -95,11 +95,11 @@ without them.
 ```
 byo/
 ├── src/
-│   ├── SoftwareWorker.BYO.CLI/          # CLI project (self-contained publish; not packable)
-│   ├── SoftwareWorker.BYO.SDK/          # BYO.SDK NuGet package referenced by plugins
-│   └── SoftwareWorker.BYO.Integrations/ # BYO.Integrations NuGet package (API connectors)
+│   ├── BYO.CLI/          # CLI project (self-contained publish; not packable)
+│   ├── BYO.SDK/          # BYO.SDK NuGet package referenced by plugins
+│   └── BYO.Integrations/ # BYO.Integrations NuGet package (API connectors)
 ├── tests/
-│   └── SoftwareWorker.BYO.Tests/
+│   └── BYO.Tests/
 ├── installers/
 │   ├── install.sh                       # macOS / Linux installer
 │   └── install.ps1                      # Windows installer
@@ -121,7 +121,7 @@ byo/
 Test a single RID locally without touching the workflow:
 
 ```bash
-dotnet publish src/SoftwareWorker.BYO.CLI/SoftwareWorker.BYO.CLI.csproj \
+dotnet publish src/BYO.CLI/BYO.CLI.csproj \
   --configuration Release \
   --runtime linux-x64 \
   --self-contained true \
@@ -144,7 +144,7 @@ CI):
 
 ```bash
 for rid in win-x64 linux-x64 linux-arm64 osx-x64 osx-arm64; do
-  dotnet publish src/SoftwareWorker.BYO.CLI/SoftwareWorker.BYO.CLI.csproj \
+  dotnet publish src/BYO.CLI/BYO.CLI.csproj \
     -c Release -r "$rid" --self-contained true \
     -p:PublishSingleFile=true -p:PublishTrimmed=false \
     -p:AssemblyName=byo -p:PackAsTool=false -p:Version=0.0.0-local \
@@ -294,7 +294,7 @@ The installer downloads, verifies SHA256, expands the archive, updates the
 ### winget (future)
 
 Once releases stabilize, publish a manifest to `microsoft/winget-pkgs` under
-`SoftwareWorker.Byo`. Until then, `install.ps1` is the recommended path.
+`Byocli.Byo`. Until then, `install.ps1` is the recommended path.
 
 ### Upgrade
 

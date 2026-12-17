@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.SDK.Http;
 using System.Collections;
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
 
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Implementation behind the interfaces created by <see cref="RestService"/>. Each call becomes a request:

@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Services
+namespace BYO.SDK.Services
 {
     /// <summary>
     /// Provides hierarchical folder navigation for selecting commands and workflows.

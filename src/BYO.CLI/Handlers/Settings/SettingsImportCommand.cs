@@ -1,10 +1,10 @@
-using SoftwareWorker.BYO.SDK.Abstractions.Attributes;
-using SoftwareWorker.BYO.SDK;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.SDK.Abstractions.Attributes;
+using BYO.SDK;
+using BYO.SDK.Services;
 using System.Text.Json;
 using Spectre.Console;
 
-namespace SoftwareWorker.BYO.CLI.Handlers.Settings
+namespace BYO.CLI.Handlers.Settings
 {
     [Command("configuration", "Settings, secrets, saved files and the shell alias")]
     [Command("settings", "Settings operations", Level = 2)]

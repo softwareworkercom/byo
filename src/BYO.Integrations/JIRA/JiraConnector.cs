@@ -1,11 +1,11 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.Helpers;
-using SoftwareWorker.BYO.Integrations.JIRA.Model;
-using SoftwareWorker.BYO.Integrations.JIRA.Model.Request;
-using SoftwareWorker.BYO.Integrations.JIRA.Model.Response;
+using BYO.SDK.Services;
+using BYO.Integrations.Helpers;
+using BYO.Integrations.JIRA.Model;
+using BYO.Integrations.JIRA.Model.Request;
+using BYO.Integrations.JIRA.Model.Response;
 using System.Text;
 
-namespace SoftwareWorker.BYO.Integrations.JIRA
+namespace BYO.Integrations.JIRA
 {
     public class JiraConnector
     {
@@ -71,7 +71,7 @@ namespace SoftwareWorker.BYO.Integrations.JIRA
 
         /// <summary>
         /// Reads one issue with the fields asked for, by their Jira field ids (custom fields included), as Jira sent
-        /// them; null reads Jira's default set. Throws <see cref="SoftwareWorker.BYO.SDK.Http.ApiException"/> (404) when
+        /// them; null reads Jira's default set. Throws <see cref="BYO.SDK.Http.ApiException"/> (404) when
         /// Jira has no such issue or the account cannot see it.
         /// </summary>
         public async Task<JiraRawIssue> GetRawIssueAsync(string issueIdOrKey, IEnumerable<string>? fields = null)

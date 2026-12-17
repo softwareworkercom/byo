@@ -1,4 +1,4 @@
-namespace SoftwareWorker.BYO.SDK.Helpers
+namespace BYO.SDK.Helpers
 {
     public static class DateTimeHelper
     {

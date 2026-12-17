@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.CLI.Integrations.NuGet;
-using SoftwareWorker.BYO.SDK.Constants;
-using SoftwareWorker.BYO.SDK.Services;
+using BYO.CLI.Integrations.NuGet;
+using BYO.SDK.Constants;
+using BYO.SDK.Services;
 using System.Net;
 
-namespace SoftwareWorker.BYO.CLI.Service
+namespace BYO.CLI.Service
 {
     /// <summary>
     /// Builds the ordered list of package sources that plugins are looked up in: the sources configured

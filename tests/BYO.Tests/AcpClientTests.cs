@@ -1,10 +1,10 @@
 using ModelContextProtocol.Protocol;
-using SoftwareWorker.BYO.SDK.Acp;
+using BYO.SDK.Acp;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
 
-namespace SoftwareWorker.BYO.Tests;
+namespace BYO.Tests;
 
 public sealed class AcpClientTests
 {

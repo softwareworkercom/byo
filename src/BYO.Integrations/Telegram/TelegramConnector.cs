@@ -1,8 +1,8 @@
-using SoftwareWorker.BYO.SDK.Services;
-using SoftwareWorker.BYO.Integrations.Helpers;
-using SoftwareWorker.BYO.Integrations.Telegram.Model;
+using BYO.SDK.Services;
+using BYO.Integrations.Helpers;
+using BYO.Integrations.Telegram.Model;
 
-namespace SoftwareWorker.BYO.Integrations.Telegram
+namespace BYO.Integrations.Telegram
 {
     public class TelegramConnector
     {

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.Integrations.GitHub.Model
+namespace BYO.Integrations.GitHub.Model
 {
     /// <summary>What to change on an issue; whatever is left null stays as it is.</summary>
     public class GitHubIssueUpdateRequest

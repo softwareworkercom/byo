@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SoftwareWorker.BYO.SDK.Http
+namespace BYO.SDK.Http
 {
     public sealed class RestSettings
     {

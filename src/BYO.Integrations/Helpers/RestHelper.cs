@@ -1,9 +1,9 @@
-using SoftwareWorker.BYO.SDK.Http;
+using BYO.SDK.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
-namespace SoftwareWorker.BYO.Integrations.Helpers
+namespace BYO.Integrations.Helpers
 {
     internal static class RestHelper
     {
