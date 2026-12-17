@@ -4,11 +4,9 @@ We are currently looking for testers on **Linux** and **macOS**. If you can help
 
 # BYO CLI
 
-### Automate the known. Master the unknown.
+### Your tools. Your workflows. Your CLI.
 
-**Precision where it matters. Intelligence where it counts.**
-
-One automation platform combining deterministic execution and AI-powered reasoning to handle the entire spectrum of business processes.
+Save the commands you trust, chain them into pipelines, hand the rest to the AI tool you already use, and call the whole thing by your own name.
 
 [![CI](https://github.com/softwareworkercom/byo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/softwareworkercom/byo/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-blueviolet)](https://dotnet.microsoft.com/)
@@ -22,27 +20,49 @@ One automation platform combining deterministic execution and AI-powered reasoni
 
 ---
 
-## Precision where it matters
+## Your tools
 
-Run the processes you already know exactly as written, every time: by name, as a pipeline, on a schedule or in the background.
+BYO works with what you already have instead of replacing it.
 
-- **Never lose a command again.** Save the exact [commands](docs/bookmarks.md) that worked, and run them by name whenever you need them.
+- **Your shell.** Each [saved command](docs/bookmarks.md) runs in the shell you choose for it: Windows PowerShell, PowerShell 7, Cmd, WSL or MXC.
+- **Your AI coding tool.** [AI agents](docs/agents.md) run on Claude Code, GitHub Copilot, Codex, Gemini CLI and [more](docs/agents.md#runtimes), over the [Agent Client Protocol](https://agentclientprotocol.com/), with the sign-in you already have.
+- **Your local model.** The built-in `local` tool runs agents on [local models](docs/agents.md#local-models) inside BYO itself, with nothing else to install or sign in to.
+- **Your MCP servers.** Combine instructions, [MCP servers](docs/mcp.md) and other agents into an agent, or install a Hub-and-Spoke package. An agent reaches exactly the servers you give it, and credentials come from your encrypted secrets, never the prompt.
+- **Your package feeds.** Install [plugins](docs/plugins.md) from NuGet.org, from your own feeds such as Azure Artifacts or GitHub Packages, or from a local folder.
+- **Your machine.** Commands, settings and secrets stay in your home folder, secrets [encrypted at rest](docs/secrets.md). No account, no sync service, no hosted backend.
+
+## Your workflows
+
+Save what you already do by hand, run it by name, and hand the steps no script covers to an AI agent.
+
+- **Never lose a command again.** Save the exact [commands](docs/bookmarks.md) that worked and run them by name. No more digging through notes, Slack messages or shell history to remember flags and scripts.
 - **Automate the boring stuff.** Turn repetitive setup, deployment and debugging steps into [pipelines](docs/pipelines.md) that run in a single invocation.
+- **Hand off the rest.** When a step can't be scripted, tell an [AI agent](docs/agents.md) what to do in your own words and it works out the steps. Your permission policy decides whether each operation asks you first, is denied or is allowed.
 - **Runs on its own.** Repeat a command, pipeline or agent [on a schedule](docs/schedule.md), or run it [in the background](docs/async.md).
-- **Secrets stay local.** Sensitive values are [encrypted at rest](docs/secrets.md) on your machine and filled in when a command runs. No account, no sync service, no hosted backend.
-- **Less context switching.** No more digging through notes, Slack messages, or shell history to remember flags and scripts.
+- **Runs like everything else.** Agents sit in your bookmarks next to your commands and pipelines, and run by name like them.
+- **Secrets stay local.** Sensitive values are [encrypted at rest](docs/secrets.md) on your machine and filled in when a command runs.
 
-## Intelligence where it counts
+## Your CLI
 
-When a task can't be scripted in advance, hand it to an [AI agent](docs/agents.md) that reasons through it, with the AI tool you already use.
+Give it your own name, add your own commands and agents, and let the SDK do the plumbing.
 
-- **Ask in plain language.** Tell an agent what to do in your own words, and it works out the steps.
-- **Your AI tools.** Agents run on tools you already use, such as Claude Code, GitHub Copilot, Codex and Gemini CLI, over the [Agent Client Protocol](https://agentclientprotocol.com/).
-- **Or your own machine.** The built-in `local` tool runs agents on [local models](docs/agents.md#local-models) inside BYO itself, with nothing else to install or sign in to.
-- **Assemble your own.** Combine instructions, [MCP servers](docs/mcp.md) and other agents into an agent, or install a Hub-and-Spoke package.
-- **Only what you give it.** An agent reaches exactly the MCP servers it is built from. Credentials come from your encrypted secrets, never the prompt.
-- **You stay in control.** Your permission policy decides whether each operation asks you first, is denied or is allowed.
-- **Runs like everything else.** Find agents in your bookmarks, run them by name, and schedule them alongside your commands and pipelines.
+- **Your name.** An [alias](docs/alias.md) gives the CLI your product's or team's name, in every shell it finds on your machine.
+- **Your commands.** [Plugins](#building-a-plugin) add your own command groups and agents, so your software is ready for developers, automation and AI agents alike.
+
+Building a production-ready CLI from scratch means repeatedly solving the same problems:
+
+- Authentication
+- Configuration
+- Secrets
+- Command parsing
+- Validation
+- Logging
+- Error handling
+- Output formatting
+- Updates
+- Platform support
+
+The BYO SDK takes care of the infrastructure so you can focus on what actually matters: **your software's capabilities.** The `byo` CLI is itself built with the SDK, and is the reference for what you get.
 
 ## AI is only as reliable as its tools
 
@@ -60,26 +80,9 @@ Anthropic's engineering team describes those two costs, and the same remedy of o
 
 The CLI isn't going away. It's evolving.
 
-## Build the capability, not the plumbing
+## Automate the known. Master the unknown.
 
-Bring your own software to the platform with [plugins](#building-a-plugin) that add commands and agents. Building a production-ready CLI from scratch means repeatedly solving the same problems:
-
-- Authentication
-- Configuration
-- Secrets
-- Command parsing
-- Validation
-- Logging
-- Error handling
-- Output formatting
-- Updates
-- Platform support
-
-The BYO SDK takes care of the infrastructure so you can focus on what actually matters: **your software's capabilities.** The `byo` CLI is itself built with the SDK, and is the reference for what you get.
-
-## One platform. The whole spectrum.
-
-Every process sits somewhere between fully known and entirely new. Run the known exactly as written, hand the rest to an agent that reasons through it, and keep your commands, settings and secrets on your own machine.
+One automation platform combining deterministic execution and AI-powered reasoning to handle the entire spectrum of business processes. Every process sits somewhere between fully known and entirely new: run the known exactly as written, hand the rest to an agent that reasons through it, and keep your commands, settings and secrets on your own machine.
 
 *Precision where it matters. Intelligence where it counts.*
 

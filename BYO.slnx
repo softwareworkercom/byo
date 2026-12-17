@@ -15,9 +15,7 @@
     <File Path="docs/workflows.md" />
     <File Path="README.md" />
   </Folder>
-  <Folder Name="/docs/Images/">
-    <File Path="docs/Images/byo-logo.png" />
-  </Folder>
+  <Folder Name="/docs/Images/" />
   <Folder Name="/installers/">
     <File Path="installers/install.ps1" />
     <File Path="installers/install.sh" />

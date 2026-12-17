@@ -1,39 +1,40 @@
-/* byocli.com: a product page with one idea per band. White ground, grey bands, one black
-   get-started band; Inter for type, Geist Mono for the install command and the docs; one
-   accent, the brand navy, on buttons and links; the brand green only in the logo and as the
-   prompt of the install command. */
+/* byocli.com: a product page with one idea per band, always dark. Black ground, near-black
+   bands, raised dark-grey tiles and fields; Inter for type, Geist Mono for the install command
+   and the docs; one accent, the logo's cyan, on anything that acts. */
 
 :root {
-  --bg: #ffffff;
-  --bg-alt: #f5f5f7;
-  --bg-chip: #f0f0f3;
-  --bg-dark: #000000;
-  --bg-dark-panel: #1d1d1f;
-  --fg: #1d1d1f;
-  --fg-secondary: #6e6e73;
+  --bg: #000000;
+  --bg-alt: #121214;
+  --bg-raised: #1d1d1f;
+  --bg-raised-hover: #242427;
+  --bg-field: #2c2c2e;
+  --bg-dark: #1d1d1f;
+  --bg-dark-panel: #000000;
+  --fg: #f5f5f7;
+  --fg-secondary: #a1a1a6;
+  --fg-quiet: #d2d2d7;
   --fg-on-dark: #f5f5f7;
   --fg-on-dark-secondary: #a1a1a6;
-  --hairline: #d2d2d7;
-  --hairline-soft: rgba(0, 0, 0, 0.08);
+  --hairline: #3a3a3c;
+  --hairline-soft: rgba(255, 255, 255, 0.1);
   --hairline-dark: #424245;
-  --accent: #203b58;
-  --accent-hover: #2b4d72;
-  --focus: rgba(32, 59, 88, 0.6);
-  --green: #87bc54;
+  --accent: #00dad0;
+  --accent-hover: #4ae5dd;
+  --on-accent: #000000;
+  --focus: rgba(0, 218, 208, 0.6);
   --window-bar: #202020;
   --radius-pill: 980px;
   --radius-tile: 28px;
   --radius-chip: 12px;
   --radius-window: 14px;
   --radius-frame: 8px;
-  --shadow-window: 0 30px 60px -24px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.2);
   --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
   --content: 980px;
   --content-wide: 1200px;
   --gutter: 22px;
-  color-scheme: light;
+  color-scheme: dark;
   accent-color: var(--accent);
 }
 
@@ -64,7 +65,7 @@ body {
 
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 :focus-visible {
@@ -126,7 +127,7 @@ pre {
   z-index: 100;
   padding: 10px 16px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-radius: var(--radius-pill);
   font-weight: 500;
 }
@@ -187,7 +188,7 @@ pre {
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font: 500 1.0625rem/1 var(--font-sans);
   letter-spacing: -0.012em;
   text-decoration: none;
@@ -208,15 +209,6 @@ pre {
   min-height: 30px;
   padding: 0 12px;
   font-size: 0.8125rem;
-}
-
-.btn-light {
-  background: #fff;
-  color: var(--fg);
-}
-
-.btn-light:hover {
-  background: #e8e8ed;
 }
 
 .link {
@@ -240,10 +232,6 @@ pre {
   transform: translateX(2px);
 }
 
-.on-dark .link {
-  color: var(--fg-on-dark);
-}
-
 /* Nav. -------------------------------------------------------------------------------------- */
 
 .nav {
@@ -251,7 +239,7 @@ pre {
   top: 0;
   z-index: 50;
   height: 48px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(0, 0, 0, 0.72);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--hairline-soft);
@@ -321,10 +309,15 @@ pre {
   scroll-margin-top: 48px;
 }
 
+/* On a black ground tone alone barely separates two near-blacks, so the alternate band also
+   takes a soft hairline at each edge. */
 .band-alt {
   background: var(--bg-alt);
+  border-block: 1px solid var(--hairline-soft);
 }
 
+/* The one band unlike the others: getting started sits on the raised grey, with its controls
+   as black fields, the way a terminal sits on a desk. */
 .band-dark {
   background: var(--bg-dark);
   color: var(--fg-on-dark);
@@ -333,10 +326,6 @@ pre {
 .band-dark .subhead,
 .band-dark .caption {
   color: var(--fg-on-dark-secondary);
-}
-
-.band-dark :focus-visible {
-  outline-color: rgba(255, 255, 255, 0.7);
 }
 
 .section-head {
@@ -418,15 +407,15 @@ pre {
   color: var(--fg);
 }
 
-/* The one dark object on the page: a PowerShell window on Windows that stands for the CLI, and is one. */
+/* The one lit object on the page: a PowerShell window on Windows that stands for the CLI, and is one.
+   On the black ground it needs no shadow; its blue screen and a light edge set it apart. */
 .flow-cli {
   width: min(100%, 640px);
   margin-top: 28px;
   background: var(--ps-bg);
   color: var(--ps-fg);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-frame);
-  box-shadow: var(--shadow-window);
 }
 
 .flow-cli::before,
@@ -756,7 +745,7 @@ pre {
   align-items: stretch;
   gap: 12px;
   padding: clamp(28px, 3vw, 40px);
-  background: var(--bg);
+  background: var(--bg-raised);
   border-radius: var(--radius-tile);
   min-width: 0;
 }
@@ -800,17 +789,12 @@ pre {
   margin-top: 8px;
 }
 
-/* Tiles on a white band take the grey field so they still read as tiles. */
-.tile-grey {
-  background: var(--bg-alt);
-}
-
-/* A command chip: one real command in a quiet grey field. Used on the docs index and the start page. */
+/* A command chip: one real command in a raised field. Used on the docs index and the start page. */
 .cmd {
   display: block;
   margin: 0;
   padding: 14px 18px;
-  background: var(--bg-chip);
+  background: var(--bg-raised);
   color: var(--fg);
   border-radius: var(--radius-chip);
   font-size: 0.875rem;
@@ -819,11 +803,6 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: break-word;
   letter-spacing: 0;
-}
-
-/* On a grey band the chip turns white so it still reads as a field. */
-.band-alt .cmd {
-  background: var(--bg);
 }
 
 /* A multi-line code block in the same field: lines stay whole and scroll sideways if they must. */
@@ -967,7 +946,7 @@ pre {
 
 .seg button[aria-selected='true'] {
   background: var(--fg-on-dark);
-  color: var(--fg);
+  color: var(--bg);
 }
 
 .cmdpanel {
@@ -999,7 +978,7 @@ pre {
 }
 
 .cmdpanel .prompt {
-  color: var(--green);
+  color: var(--fg-on-dark-secondary);
   user-select: none;
 }
 
@@ -1052,7 +1031,7 @@ pre {
   display: inline-block;
   padding-block: 5px;
   margin-block: -5px;
-  color: var(--hairline-dark);
+  color: var(--fg-quiet);
 }
 
 /* Docs: the reference-manual register. --------------------------------------------------------- */
@@ -1102,7 +1081,7 @@ pre {
 
 .rail a:hover {
   text-decoration: none;
-  background: var(--bg-alt);
+  background: var(--bg-raised);
   opacity: 1;
 }
 
@@ -1169,7 +1148,7 @@ pre {
 
 .prose code {
   font-size: 0.875em;
-  background: var(--bg-alt);
+  background: var(--bg-raised);
   padding: 0.12em 0.4em;
   border-radius: 6px;
   letter-spacing: 0;
@@ -1185,7 +1164,7 @@ pre {
 .prose pre {
   margin: 1.2em 0;
   padding: 20px 22px;
-  background: var(--bg-alt);
+  background: var(--bg-raised);
   color: var(--fg);
   border-radius: var(--radius-chip);
   font-size: 0.875rem;
@@ -1204,7 +1183,7 @@ pre {
 .prose blockquote {
   margin: 1.4em 0;
   padding: 16px 20px;
-  background: var(--bg-alt);
+  background: var(--bg-raised);
   border-radius: var(--radius-chip);
   color: var(--fg);
 }
@@ -1330,7 +1309,7 @@ pre {
 }
 
 .track-card:hover {
-  background: #ececf0;
+  background: var(--bg-raised-hover);
   text-decoration: none;
 }
 
@@ -1443,14 +1422,15 @@ pre {
 .track-card code {
   font-size: 0.9em;
   color: var(--fg);
-  background: var(--bg-chip);
+  background: var(--bg-raised);
   padding: 0.1em 0.4em;
   border-radius: 6px;
   letter-spacing: 0;
 }
 
-.band-alt .step code {
-  background: var(--bg);
+/* Inside a raised track card, code takes the next field up so it still reads as code. */
+.track-card code {
+  background: var(--bg-field);
 }
 
 .step .cmd code {

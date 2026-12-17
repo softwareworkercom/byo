@@ -19,7 +19,7 @@ Node 22.12 or later is required.
 - **Documentation pages** are rendered from the repository's own `../docs/*.md` files by the content collection in `src/content.config.ts`. Edit the markdown in `docs/`, not a copy. Links between docs written as `name.md` are rewritten to `<base>/docs/name/` at build time by `src/lib/rehype-docs-links.mjs`.
 - **Reading order and rail labels** for the docs live in `src/lib/docs-nav.ts`. Add a new doc there to put it on the rail; pages not listed still build and are reachable by URL.
 - **The landing page** is `src/pages/index.astro`. Its example commands are the ones from the documentation.
-- **Brand marks** in `public/` are copies of `docs/Images/byo-icon.png` and `docs/Images/byo-logo.png`.
+- **The brand mark** in `public/` is a copy of `docs/Images/byo-package-icon.png`, the "BYO CLI" logo. It is the favicon, the touch icon, the logo in the nav bar and the social preview image.
 
 ## Deployment
 

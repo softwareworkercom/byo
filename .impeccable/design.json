@@ -1,102 +1,12 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-06T06:06:47Z",
+  "generatedAt": "2026-12-17T01:44:10Z",
   "title": "Design System: BYO CLI",
   "extensions": {
     "colorMeta": {
-      "navy": {
-        "role": "primary",
-        "displayName": "Brand Navy",
-        "canonical": "#203b58",
-        "tonalRamp": [
-          "oklch(15% 0.035 250)",
-          "oklch(26% 0.05 250)",
-          "oklch(33% 0.055 250)",
-          "oklch(50% 0.06 250)",
-          "oklch(61% 0.06 250)",
-          "oklch(72% 0.05 250)",
-          "oklch(84% 0.03 250)",
-          "oklch(95% 0.01 250)"
-        ]
-      },
-      "navy-hover": {
-        "role": "primary",
-        "displayName": "Navy Hover",
-        "canonical": "#2b4d72",
-        "tonalRamp": [
-          "oklch(15% 0.035 250)",
-          "oklch(26% 0.05 250)",
-          "oklch(40% 0.06 250)",
-          "oklch(50% 0.06 250)",
-          "oklch(61% 0.06 250)",
-          "oklch(72% 0.05 250)",
-          "oklch(84% 0.03 250)",
-          "oklch(95% 0.01 250)"
-        ]
-      },
-      "navy-halo": {
-        "role": "primary",
-        "displayName": "Navy Halo",
-        "canonical": "rgba(32, 59, 88, 0.6)",
-        "tonalRamp": [
-          "oklch(15% 0.035 250)",
-          "oklch(26% 0.05 250)",
-          "oklch(38% 0.055 250)",
-          "oklch(50% 0.06 250)",
-          "oklch(61% 0.06 250)",
-          "oklch(72% 0.05 250)",
-          "oklch(84% 0.03 250)",
-          "oklch(95% 0.01 250)"
-        ]
-      },
-      "halo-on-dark": {
-        "role": "primary",
-        "displayName": "Halo on Dark",
-        "canonical": "rgba(255, 255, 255, 0.7)",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(26% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(72% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(100% 0 0)"
-        ]
-      },
-      "white": {
+      "ground": {
         "role": "neutral",
-        "displayName": "White",
-        "canonical": "#ffffff",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(26% 0 0)",
-          "oklch(38% 0 0)",
-          "oklch(50% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(72% 0 0)",
-          "oklch(84% 0 0)",
-          "oklch(100% 0 0)"
-        ]
-      },
-      "band-grey": {
-        "role": "neutral",
-        "displayName": "Band Grey",
-        "canonical": "#f5f5f7",
-        "tonalRamp": [
-          "oklch(15% 0.003 270)",
-          "oklch(26% 0.003 270)",
-          "oklch(38% 0.003 270)",
-          "oklch(50% 0.003 270)",
-          "oklch(61% 0.003 270)",
-          "oklch(72% 0.003 270)",
-          "oklch(84% 0.003 270)",
-          "oklch(97% 0.003 270)"
-        ]
-      },
-      "band-black": {
-        "role": "neutral",
-        "displayName": "Band Black",
+        "displayName": "Ground",
         "canonical": "#000000",
         "tonalRamp": [
           "oklch(0% 0 0)",
@@ -109,100 +19,160 @@
           "oklch(95% 0 0)"
         ]
       },
-      "dark-panel": {
+      "band-alt": {
         "role": "neutral",
-        "displayName": "Dark Panel",
+        "displayName": "Band Alt",
+        "canonical": "#121214",
+        "tonalRamp": [
+          "oklch(17.5% 0.004 286)",
+          "oklch(26% 0.004 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(95% 0.004 286)"
+        ]
+      },
+      "band-raised": {
+        "role": "neutral",
+        "displayName": "Band Raised",
         "canonical": "#1d1d1f",
         "tonalRamp": [
-          "oklch(15% 0.003 270)",
-          "oklch(22% 0.003 270)",
-          "oklch(38% 0.003 270)",
-          "oklch(50% 0.003 270)",
-          "oklch(61% 0.003 270)",
-          "oklch(72% 0.003 270)",
-          "oklch(84% 0.003 270)",
-          "oklch(95% 0.003 270)"
+          "oklch(15% 0.004 286)",
+          "oklch(21.8% 0.004 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(95% 0.004 286)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#1d1d1f",
+        "tonalRamp": [
+          "oklch(15% 0.004 286)",
+          "oklch(21.8% 0.004 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(95% 0.004 286)"
+        ]
+      },
+      "raised-hover": {
+        "role": "neutral",
+        "displayName": "Raised Hover",
+        "canonical": "#242427",
+        "tonalRamp": [
+          "oklch(15% 0.004 286)",
+          "oklch(24.5% 0.005 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(95% 0.004 286)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field",
+        "canonical": "#2c2c2e",
+        "tonalRamp": [
+          "oklch(15% 0.004 286)",
+          "oklch(28% 0.004 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(95% 0.004 286)"
+        ]
+      },
+      "black-field": {
+        "role": "neutral",
+        "displayName": "Black Field",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "oklch(0% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#1d1d1f",
+        "canonical": "#f5f5f7",
         "tonalRamp": [
-          "oklch(15% 0.003 270)",
-          "oklch(22% 0.003 270)",
-          "oklch(38% 0.003 270)",
-          "oklch(50% 0.003 270)",
-          "oklch(61% 0.003 270)",
-          "oklch(72% 0.003 270)",
-          "oklch(84% 0.003 270)",
-          "oklch(95% 0.003 270)"
+          "oklch(15% 0.004 286)",
+          "oklch(26% 0.004 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(97% 0.002 286)"
         ]
       },
       "ink-secondary": {
         "role": "neutral",
         "displayName": "Ink Secondary",
-        "canonical": "#6e6e73",
-        "tonalRamp": [
-          "oklch(15% 0.004 270)",
-          "oklch(26% 0.004 270)",
-          "oklch(38% 0.004 270)",
-          "oklch(53% 0.006 270)",
-          "oklch(61% 0.004 270)",
-          "oklch(72% 0.004 270)",
-          "oklch(84% 0.004 270)",
-          "oklch(95% 0.004 270)"
-        ]
-      },
-      "ink-on-dark": {
-        "role": "neutral",
-        "displayName": "Ink on Dark",
-        "canonical": "#f5f5f7",
-        "tonalRamp": [
-          "oklch(15% 0.003 270)",
-          "oklch(26% 0.003 270)",
-          "oklch(38% 0.003 270)",
-          "oklch(50% 0.003 270)",
-          "oklch(61% 0.003 270)",
-          "oklch(72% 0.003 270)",
-          "oklch(84% 0.003 270)",
-          "oklch(97% 0.003 270)"
-        ]
-      },
-      "ink-on-dark-secondary": {
-        "role": "neutral",
-        "displayName": "Ink on Dark Secondary",
         "canonical": "#a1a1a6",
         "tonalRamp": [
-          "oklch(15% 0.004 270)",
-          "oklch(26% 0.004 270)",
-          "oklch(38% 0.004 270)",
-          "oklch(50% 0.004 270)",
-          "oklch(61% 0.004 270)",
-          "oklch(72% 0.005 270)",
-          "oklch(84% 0.004 270)",
-          "oklch(95% 0.004 270)"
+          "oklch(15% 0.004 286)",
+          "oklch(26% 0.004 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(71% 0.006 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(95% 0.004 286)"
+        ]
+      },
+      "ink-quiet": {
+        "role": "neutral",
+        "displayName": "Ink Quiet",
+        "canonical": "#d2d2d7",
+        "tonalRamp": [
+          "oklch(15% 0.004 286)",
+          "oklch(26% 0.004 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(87% 0.006 286)",
+          "oklch(95% 0.004 286)"
         ]
       },
       "hairline": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "#d2d2d7",
+        "canonical": "#3a3a3c",
         "tonalRamp": [
-          "oklch(15% 0.004 270)",
-          "oklch(26% 0.004 270)",
-          "oklch(38% 0.004 270)",
-          "oklch(50% 0.004 270)",
-          "oklch(61% 0.004 270)",
-          "oklch(72% 0.004 270)",
-          "oklch(86% 0.006 270)",
-          "oklch(95% 0.004 270)"
+          "oklch(15% 0.004 286)",
+          "oklch(26% 0.004 286)",
+          "oklch(34% 0.004 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(95% 0.004 286)"
         ]
       },
       "hairline-soft": {
         "role": "neutral",
         "displayName": "Hairline Soft",
-        "canonical": "rgba(0, 0, 0, 0.08)",
+        "canonical": "rgba(255, 255, 255, 0.1)",
         "tonalRamp": [
           "oklch(15% 0 0)",
           "oklch(26% 0 0)",
@@ -211,7 +181,7 @@
           "oklch(61% 0 0)",
           "oklch(72% 0 0)",
           "oklch(84% 0 0)",
-          "oklch(93% 0 0)"
+          "oklch(100% 0 0 / 0.1)"
         ]
       },
       "hairline-dark": {
@@ -219,110 +189,110 @@
         "displayName": "Hairline Dark",
         "canonical": "#424245",
         "tonalRamp": [
-          "oklch(15% 0.004 270)",
-          "oklch(26% 0.004 270)",
-          "oklch(36% 0.005 270)",
-          "oklch(50% 0.004 270)",
-          "oklch(61% 0.004 270)",
-          "oklch(72% 0.004 270)",
-          "oklch(84% 0.004 270)",
-          "oklch(95% 0.004 270)"
+          "oklch(15% 0.004 286)",
+          "oklch(26% 0.004 286)",
+          "oklch(37% 0.005 286)",
+          "oklch(50% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.004 286)",
+          "oklch(95% 0.004 286)"
         ]
       },
-      "chip-field": {
-        "role": "neutral",
-        "displayName": "Chip Field",
-        "canonical": "#f0f0f3",
+      "cyan": {
+        "role": "primary",
+        "displayName": "Logo Cyan",
+        "canonical": "#00dad0",
         "tonalRamp": [
-          "oklch(15% 0.003 270)",
-          "oklch(26% 0.003 270)",
-          "oklch(38% 0.003 270)",
-          "oklch(50% 0.003 270)",
-          "oklch(61% 0.003 270)",
-          "oklch(72% 0.003 270)",
-          "oklch(84% 0.003 270)",
-          "oklch(95.5% 0.004 270)"
+          "oklch(15% 0.13 183)",
+          "oklch(26% 0.13 183)",
+          "oklch(38% 0.13 183)",
+          "oklch(50% 0.13 183)",
+          "oklch(61% 0.13 183)",
+          "oklch(80% 0.14 183)",
+          "oklch(84% 0.13 183)",
+          "oklch(95% 0.13 183)"
         ]
       },
-      "light-button-hover": {
-        "role": "neutral",
-        "displayName": "Light Button Hover",
-        "canonical": "#e8e8ed",
+      "cyan-hover": {
+        "role": "primary",
+        "displayName": "Cyan Hover",
+        "canonical": "#4ae5dd",
         "tonalRamp": [
-          "oklch(15% 0.004 270)",
-          "oklch(26% 0.004 270)",
-          "oklch(38% 0.004 270)",
-          "oklch(50% 0.004 270)",
-          "oklch(61% 0.004 270)",
-          "oklch(72% 0.004 270)",
-          "oklch(84% 0.004 270)",
-          "oklch(93% 0.005 270)"
+          "oklch(15% 0.12 183)",
+          "oklch(26% 0.12 183)",
+          "oklch(38% 0.12 183)",
+          "oklch(50% 0.12 183)",
+          "oklch(61% 0.12 183)",
+          "oklch(72% 0.12 183)",
+          "oklch(84% 0.12 183)",
+          "oklch(95% 0.12 183)"
         ]
       },
-      "window-bar": {
-        "role": "neutral",
-        "displayName": "Window Bar",
-        "canonical": "#2c2c2e",
+      "on-cyan": {
+        "role": "primary",
+        "displayName": "On Cyan",
+        "canonical": "#000000",
         "tonalRamp": [
-          "oklch(15% 0.003 270)",
-          "oklch(27% 0.003 270)",
-          "oklch(38% 0.003 270)",
-          "oklch(50% 0.003 270)",
-          "oklch(61% 0.003 270)",
-          "oklch(72% 0.003 270)",
-          "oklch(84% 0.003 270)",
-          "oklch(95% 0.003 270)"
+          "oklch(0% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
         ]
       },
-      "light-red": {
-        "role": "neutral",
-        "displayName": "Traffic Light Red",
-        "canonical": "#ff5f57",
+      "cyan-halo": {
+        "role": "primary",
+        "displayName": "Cyan Halo",
+        "canonical": "rgba(0, 218, 208, 0.6)",
         "tonalRamp": [
-          "oklch(15% 0.06 25)",
-          "oklch(26% 0.1 25)",
-          "oklch(38% 0.14 25)",
-          "oklch(50% 0.18 25)",
-          "oklch(68% 0.2 25)",
-          "oklch(72% 0.16 25)",
-          "oklch(84% 0.1 25)",
-          "oklch(95% 0.03 25)"
-        ]
-      },
-      "light-yellow": {
-        "role": "neutral",
-        "displayName": "Traffic Light Yellow",
-        "canonical": "#febc2e",
-        "tonalRamp": [
-          "oklch(15% 0.04 80)",
-          "oklch(26% 0.07 80)",
-          "oklch(38% 0.1 80)",
-          "oklch(50% 0.13 80)",
-          "oklch(61% 0.15 80)",
-          "oklch(83% 0.17 80)",
-          "oklch(84% 0.12 80)",
-          "oklch(95% 0.05 80)"
-        ]
-      },
-      "light-green": {
-        "role": "neutral",
-        "displayName": "Traffic Light Green",
-        "canonical": "#28c840",
-        "tonalRamp": [
-          "oklch(15% 0.05 145)",
-          "oklch(26% 0.09 145)",
-          "oklch(38% 0.13 145)",
-          "oklch(50% 0.17 145)",
-          "oklch(72% 0.22 145)",
-          "oklch(72% 0.16 145)",
-          "oklch(84% 0.12 145)",
-          "oklch(95% 0.05 145)"
+          "oklch(15% 0.13 183)",
+          "oklch(26% 0.13 183)",
+          "oklch(38% 0.13 183)",
+          "oklch(50% 0.13 183)",
+          "oklch(61% 0.13 183)",
+          "oklch(80% 0.14 183 / 0.6)",
+          "oklch(84% 0.13 183)",
+          "oklch(95% 0.13 183)"
         ]
       },
       "nav-frost": {
         "role": "neutral",
         "displayName": "Nav Frost",
-        "canonical": "rgba(255, 255, 255, 0.72)",
+        "canonical": "rgba(0, 0, 0, 0.72)",
+        "tonalRamp": [
+          "oklch(0% 0 0 / 0.72)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "window-bar": {
+        "role": "neutral",
+        "displayName": "Window Bar",
+        "canonical": "#202020",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(23% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "window-edge": {
+        "role": "neutral",
+        "displayName": "Window Edge",
+        "canonical": "rgba(255, 255, 255, 0.16)",
         "tonalRamp": [
           "oklch(15% 0 0)",
           "oklch(26% 0 0)",
@@ -331,61 +301,76 @@
           "oklch(61% 0 0)",
           "oklch(72% 0 0)",
           "oklch(84% 0 0)",
-          "oklch(100% 0 0)"
+          "oklch(100% 0 0 / 0.16)"
         ]
       },
-      "brand-green": {
+      "console-blue": {
         "role": "neutral",
-        "displayName": "Brand Green",
-        "canonical": "#87bc54",
+        "displayName": "Console Blue",
+        "canonical": "#012456",
         "tonalRamp": [
-          "oklch(15% 0.05 130)",
-          "oklch(26% 0.08 130)",
-          "oklch(38% 0.11 130)",
-          "oklch(50% 0.14 130)",
-          "oklch(61% 0.16 130)",
-          "oklch(72% 0.16 130)",
-          "oklch(84% 0.12 130)",
-          "oklch(95% 0.05 130)"
+          "oklch(15% 0.1 260)",
+          "oklch(27% 0.1 260)",
+          "oklch(38% 0.1 260)",
+          "oklch(50% 0.1 260)",
+          "oklch(61% 0.1 260)",
+          "oklch(72% 0.1 260)",
+          "oklch(84% 0.1 260)",
+          "oklch(95% 0.1 260)"
+        ]
+      },
+      "console-text": {
+        "role": "neutral",
+        "displayName": "Console Text",
+        "canonical": "#cccccc",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(50% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(85% 0 0)",
+          "oklch(95% 0 0)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "The hero headline only, centred, max 20ch, sentence case with a full stop; two short sentences set one to a line."
+        "purpose": "The hero headline only, centred, max 20ch: \"Your tools. Your workflows. Your CLI.\" one sentence to a line."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "The one headline each section band carries; max 18ch in the statement band. Also the docs index h1 and the not-found page h1."
+        "purpose": "The one headline each band carries; max 18ch in the statement band. Also the docs index, start page and not-found h1."
       },
       "subhead": {
         "displayName": "Subhead",
-        "purpose": "The explanation under a display or headline, max 48ch, in ink-secondary, three lines or fewer on desktop."
+        "purpose": "The explanation under a display or headline, max 48ch, in ink-secondary."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Bento tile headings and the terms of a term list."
+        "purpose": "Bento tile headings, track card titles and the terms of a term list."
       },
       "article-title": {
         "displayName": "Article Title",
-        "purpose": "The h1 of every documentation article, over a hairline."
+        "purpose": "The h1 of every documentation article, over a hairline; also each start-page track head."
       },
-      "frame-title": {
-        "displayName": "Frame Title",
-        "purpose": "\"Your CLI\" inside the flow figure's window frame, in ink-on-dark."
+      "step-title": {
+        "displayName": "Step Title",
+        "purpose": "Start-page step titles and the \"Where to next.\" heading."
       },
-      "frame-sub": {
-        "displayName": "Frame Sub",
-        "purpose": "\"Built with the BYO SDK\" under the frame title, in ink-on-dark-secondary, 6px below."
+      "window-title": {
+        "displayName": "Window Title",
+        "purpose": "\"Your CLI\" in the hero window title bar, white, after the terminal glyph."
       },
       "statement": {
         "displayName": "Statement",
-        "purpose": "The statement band paragraph at max 46ch and the note under the qualities at max 58ch, in ink-secondary; the note's lead sentence is ink at 600."
+        "purpose": "The statement band paragraph at max 46ch and the note after the term list at max 58ch, in ink-secondary; the note lead is ink at 600."
       },
       "closing": {
         "displayName": "Closing",
-        "purpose": "One centred sentence at subhead size and 600 weight in ink that ends a band after a list."
+        "purpose": "One centred sentence at subhead size and 600 in ink that ends a band after a list."
       },
       "body": {
         "displayName": "Body",
@@ -397,11 +382,11 @@
       },
       "pill": {
         "displayName": "Pill",
-        "purpose": "The words in the pill list; also docs index descriptions, the article foot and prose tables."
+        "purpose": "The words in the pill list; also docs index descriptions, the article foot, prose tables, start-page meta and check lines."
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Install notes; footer copy is 0.75rem at 400 in the same colour."
+        "purpose": "The flow figure caption and install notes; footer copy is 0.75rem at 400 in the same colour."
       },
       "label": {
         "displayName": "Label",
@@ -409,7 +394,7 @@
       },
       "button": {
         "displayName": "Button",
-        "purpose": "Pill button labels at 500."
+        "purpose": "Pill button labels at 500, black on cyan."
       },
       "button-small": {
         "displayName": "Small Button",
@@ -417,7 +402,7 @@
       },
       "nav": {
         "displayName": "Nav",
-        "purpose": "Nav links at 0.82 opacity and docs rail links at 0.85 opacity (the rail tightens tracking to -0.006em)."
+        "purpose": "Nav links at 0.82 opacity and docs rail links at 0.85 opacity."
       },
       "tab": {
         "displayName": "Tab",
@@ -425,30 +410,28 @@
       },
       "command": {
         "displayName": "Command",
-        "purpose": "The one mono size: the install command panel, the command chip on the docs index, docs code blocks. Inline code in prose is 0.875em."
+        "purpose": "The one mono size: install command panel, command chips, docs code blocks."
+      },
+      "console": {
+        "displayName": "Console",
+        "purpose": "The shell replay inside the hero window only."
       }
     },
-    "shadows": [
-      {
-        "name": "shadow-window",
-        "value": "0 30px 60px -24px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.2)",
-        "purpose": "The flow figure's window frame, the one dark object on the page, and nothing else."
-      }
-    ],
+    "shadows": [],
     "motion": [
       {
         "name": "ease",
         "value": "cubic-bezier(0.25, 0.1, 0.25, 1)",
-        "purpose": "The only easing; every transition and the flow figure's appearance use it."
+        "purpose": "The only easing; every transition and the flow figure appearance use it."
       },
       {
         "name": "appear",
         "value": "opacity 0 to 1 over 0.45s var(--ease) forwards; delay calc(var(--i, 0) * 0.15s + 0.15s), --i 0 to 5 top to bottom; finished at about 1.3s",
-        "purpose": "The one authored motion: the flow figure's nodes appear top to bottom in the order the pitch is read. Only .flow .node and .flow-out."
+        "purpose": "The one authored motion: the flow figure nodes appear top to bottom. Only .flow .node and .flow-out."
       },
       {
         "name": "hover",
-        "value": "background-color 0.2s, transform 0.2s (buttons); transform 0.2s (link chevron, 2px right); opacity 0.2s (nav links); background-color 0.2s, color 0.2s (segmented tabs)",
+        "value": "background-color 0.2s, transform 0.2s (buttons); transform 0.2s (link chevron, 2px right); opacity 0.2s (nav links); background-color 0.2s (track card); background-color 0.2s, color 0.2s (segmented tabs)",
         "purpose": "The whole hover vocabulary."
       },
       {
@@ -457,31 +440,31 @@
         "purpose": "Button press."
       },
       {
-        "name": "reduced-motion",
-        "value": "@media (prefers-reduced-motion: reduce): .flow .node, .flow-out animation none, opacity 1; .btn, .link svg, .seg button, .nav-links a transition none; scroll-behavior auto",
-        "purpose": "Shows the finished flow figure at once and removes every transition."
+        "name": "shell-replay",
+        "value": "scripted typing and output with pauses after each command; caret blink 1.06s steps(1, end), steady while typing; pauses off screen or in a hidden tab; loops",
+        "purpose": "The hero window replays the interactive shell like a video."
       },
       {
-        "name": "shell-output",
-        "value": "0.25s ease, stagger min(45ms, 500ms / lines)",
-        "purpose": "Demo shell output lines fade in as the CLI would print them; none under prefers-reduced-motion."
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce): flow figure present at once; replay shows the whole session in a scrollable screen, no caret blink; .btn, .link svg, .seg button, .nav-links a transition none; scroll-behavior auto",
+        "purpose": "Shows the finished figure and session at once and removes transitions."
       }
     ],
     "breakpoints": [
       {
         "name": "tablet",
         "value": "1068px",
-        "purpose": "Containers drop to 692px and 980px; bento to two columns with .span-2 and .span-3 at span 1 and .span-4, .span-6 and the last box tile at span 2; term list to two columns; docs rail to 200px."
+        "purpose": "Containers drop to 692px and 980px; bento to two columns (last tile full width); term list to two columns; docs rail 200px."
       },
       {
         "name": "phone",
         "value": "734px",
-        "purpose": "Gutter 16px; nav links 18px apart with Build a plugin hidden; bento and term list to one column; tiles 20px radius; flow pills 38px at 0.875rem with 0 12px padding; flow gap 8px; command panel stacks at 16px padding; docs rail becomes a horizontal strip."
+        "purpose": "Gutter 16px; nav links 18px apart with Build a plugin hidden; flow pills 38px; shell screen 232px at 0.75rem, caption buttons 40px; bento and term list one column; tiles 20px radius; command panel stacks; step circles 28px; docs rail becomes a horizontal strip."
       },
       {
         "name": "narrow-phone",
         "value": "374px",
-        "purpose": "Flow figure branch pills become a centred wrapping flex row at 8px gaps with the bar and branch drops hidden; nav gaps tighten to 12px and 14px so the brand stays on one line."
+        "purpose": "Branch pills wrap with the bar and drops hidden; nav gaps 12px and 14px so the brand stays on one line."
       }
     ],
     "layout": {
@@ -496,27 +479,29 @@
       "sectionHeadMax": "760px",
       "sectionLink": "centred text link, margin-top clamp(32px, 4vw, 48px)",
       "actions": "flex wrap, centred, gap 16px 28px, margin-top 32px; hero and 404",
-      "hero": "padding clamp(40px, 4.5vw, 72px) / clamp(64px, 8vw, 112px); flow figure margin-top clamp(40px, 4vw, 56px); frame min(100%, 560px); branch row min(100%, 640px), 3 columns, gap 12px; connectors 28px, stem 20px",
-      "bento": "repeat(6, minmax(0, 1fr)) gap 16px; spans 3, 3, 2, 2, 2; .bento-box .tile > .tile-links margin-top auto",
+      "bands": "black ground; .band-alt #121214 with border-block 1px rgba(255, 255, 255, 0.1); .band-dark #1d1d1f (get started only) with black fields",
+      "landingOrder": "hero; Your tools. (term list, alt); Your workflows. (bento, ground); Your CLI. (pill list, alt); AI is only as reliable as its tools. (term list, note, closing, ground); Automate the known. Master the unknown. (statement, alt); Get started in seconds. (raised)",
+      "hero": "padding clamp(36px, 4vw, 72px) / clamp(64px, 8vw, 112px); subhead 20px; actions 32px; flow margin-top clamp(32px, 3.5vw, 56px); window min(100%, 640px); branch row min(100%, 640px), 3 columns, gap 12px; connectors 28px, stem 20px; caption 20px below, max 48ch",
+      "shell": "32px window bar, 46px caption buttons; 288px screen, padding 6px 12px 8px, Consolas 0.875rem/1.4; 232px at 0.75rem under 734px",
+      "bento": "repeat(6, minmax(0, 1fr)) gap 16px; spans 3, 3, 2, 2, 2; link row margin-top auto",
       "termList": "repeat(3, minmax(0, 1fr)) gap 40px 48px",
       "note": "max-width 58ch, margin-top clamp(40px, 5vw, 56px)",
       "closing": "margin-top clamp(40px, 5vw, 64px)",
       "pillList": "flex wrap, gap 8px, max-width 780px",
       "docs": "240px minmax(0, 1fr) gap clamp(32px, 5vw, 72px); article max 640px; rail sticky top 72px",
-      "nav": "48px sticky; backdrop-filter saturate(180%) blur(20px); links inline-flex min-height 32px",
-      "notFound": ".notfound min-height 60vh, grid align-content center; section-head margin-bottom 0",
-      "start": "Start page: section head, two track cards (3+3 of 6), a section link; each track a 760px column with a left-aligned head, steps 28 to 40px apart, and a hairline-topped next-links block.",
-      "shell": "Demo shell inside the 640px frame: 14px 20px body, 168px scrolling screen at 0.8125rem/1.6 mono, input row, then suggestion chips 8px apart; 12px 14px body and 176px screen at 0.75rem under 734px."
+      "nav": "48px sticky; rgba(0, 0, 0, 0.72) with saturate(180%) blur(20px); links inline-flex min-height 32px",
+      "notFound": "min-height 60vh, grid align-content center; section-head margin-bottom 0",
+      "start": "section head, two track cards (3+3 of 6), a section link; each track a 760px column on an alternate band with a left-aligned head, steps 28 to 40px apart, and a hairline-topped next-links block"
     },
     "browser": {
-      "selection": "background var(--accent); color #fff",
-      "focusVisible": "outline 3px solid var(--focus); outline-offset 3px; border-radius 4px; on .band-dark outline-color rgba(255, 255, 255, 0.7)",
+      "selection": "background var(--accent) #00dad0; color var(--on-accent) #000",
+      "focusVisible": "outline 3px solid rgba(0, 218, 208, 0.6); outline-offset 3px; border-radius 4px; same on every band",
       "caretColor": "var(--accent)",
       "accentColor": "var(--accent)",
-      "colorScheme": "light",
-      "themeColor": "#ffffff",
-      "icons": "rel=icon and rel=apple-touch-icon both /byo-icon.png",
-      "scrollbarColor": "var(--hairline) transparent on .prose pre, .prose table and .rail; scrollbar-width thin",
+      "colorScheme": "dark (no light mode, no prefers-color-scheme switch)",
+      "themeColor": "#000000",
+      "icons": "rel=icon, rel=apple-touch-icon, the 28px nav logo and og:image all /byo-package-icon.png, the BYO CLI mark (cyan and white on black)",
+      "scrollbarColor": "var(--hairline) transparent on .prose pre, .prose table, .rail and .cmd-code; scrollbar-width thin",
       "pressTargets": ".link min-height 24px; .nav-links a inline-flex min-height 32px; .footer a inline-block padding-block 5px margin-block -5px"
     }
   },
@@ -525,196 +510,169 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Navy pill, 44px, white label at 500. Lightens on hover, scales to 0.98 on press, navy halo on focus. Install in the hero, Home on the not-found page.",
-      "html": "<a class=\"ds-btn\" href=\"#install\">Install</a>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 980px; background: var(--accent, #203b58); color: #fff; font: 500 1.0625rem/1 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; text-decoration: none; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-btn:hover { background: var(--accent-hover, #2b4d72); } .ds-btn:active { transform: scale(0.98); } .ds-btn:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; }"
+      "description": "Cyan pill, 44px, black label at 500. Lightens on hover, scales to 0.98 on press, cyan halo on focus. Install in the hero, Home on the not-found page, and Copy in the command panel; the only button style.",
+      "html": "<div class=\"ds-stage\"><a class=\"ds-btn\" href=\"#install\">Install</a></div>",
+      "css": ".ds-stage { padding: 24px; background: #000; color: var(--fg, #f5f5f7); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 980px; background: var(--accent, #00dad0); color: var(--on-accent, #000); font: 500 1.0625rem/1 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; text-decoration: none; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-btn:hover { background: var(--accent-hover, #4ae5dd); } .ds-btn:active { transform: scale(0.98); } .ds-btn:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; }"
     },
     {
       "name": "Small Button",
       "kind": "button",
       "refersTo": "button-small",
-      "description": "The same navy pill at 30px with a 13px label; the Install pill in the nav.",
-      "html": "<a class=\"ds-btn-small\" href=\"#install\">Install</a>",
-      "css": ".ds-btn-small { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 12px; border: 0; border-radius: 980px; background: var(--accent, #203b58); color: #fff; font: 500 0.8125rem/1 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; text-decoration: none; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-btn-small:hover { background: var(--accent-hover, #2b4d72); } .ds-btn-small:active { transform: scale(0.98); } .ds-btn-small:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; }"
-    },
-    {
-      "name": "Light Button",
-      "kind": "button",
-      "refersTo": "button-light",
-      "description": "White pill with ink text for the black band; the Copy button, whose label is a polite live region. Greys on hover; the focus halo turns white at 70% on black.",
-      "html": "<div class=\"ds-dark-stage\"><button class=\"ds-btn-light\" type=\"button\"><span aria-live=\"polite\">Copy</span></button></div>",
-      "css": ".ds-dark-stage { display: inline-block; padding: 24px; background: #000; border-radius: 14px; } .ds-btn-light { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 980px; background: #fff; color: var(--fg, #1d1d1f); font: 500 1.0625rem/1 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-btn-light:hover { background: #e8e8ed; } .ds-btn-light:active { transform: scale(0.98); } .ds-btn-light:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.7); outline-offset: 3px; border-radius: 4px; }"
+      "description": "The same cyan pill at 30px with a 13px label; the Install pill in the nav.",
+      "html": "<div class=\"ds-stage\"><a class=\"ds-btn-small\" href=\"#install\">Install</a></div>",
+      "css": ".ds-stage { padding: 24px; background: #000; color: var(--fg, #f5f5f7); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-btn-small { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; padding: 0 12px; border: 0; border-radius: 980px; background: var(--accent, #00dad0); color: var(--on-accent, #000); font: 500 0.8125rem/1 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; text-decoration: none; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-btn-small:hover { background: var(--accent-hover, #4ae5dd); } .ds-btn-small:active { transform: scale(0.98); } .ds-btn-small:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; }"
     },
     {
       "name": "Text Link",
       "kind": "custom",
       "refersTo": "link-text",
-      "description": "Navy body-size link closed by the 8x13 chevron, the only icon on the site, at least 24px tall to press. Hover underlines and nudges the chevron 2px. Every band's one pointer into the docs.",
-      "html": "<a class=\"ds-link\" href=\"#\">Read the getting started guide <svg viewBox=\"0 0 8 13\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M1.5 1.5 6.5 6.5 1.5 11.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></a>",
-      "css": ".ds-link { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: var(--accent, #203b58); font: 400 1.0625rem/1.47 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; text-decoration: none; } .ds-link svg { width: 8px; height: 13px; flex: none; transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-link:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; } .ds-link:hover svg { transform: translateX(2px); } .ds-link:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; }"
-    },
-    {
-      "name": "Actions Row",
-      "kind": "custom",
-      "refersTo": "button-primary",
-      "description": "A primary pill and one text link, centred in a wrapping row at 16px by 28px gaps; follows the hero subhead and the not-found headline.",
-      "html": "<div class=\"ds-actions\"><a class=\"ds-actions-btn\" href=\"#\">Install</a><a class=\"ds-actions-link\" href=\"#\">Read the getting started guide <svg viewBox=\"0 0 8 13\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M1.5 1.5 6.5 6.5 1.5 11.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></a></div>",
-      "css": ".ds-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px 28px; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-actions-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 980px; background: var(--accent, #203b58); color: #fff; font-size: 1.0625rem; font-weight: 500; line-height: 1; letter-spacing: -0.012em; text-decoration: none; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-actions-btn:hover { background: var(--accent-hover, #2b4d72); } .ds-actions-btn:active { transform: scale(0.98); } .ds-actions-link { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: var(--accent, #203b58); font-size: 1.0625rem; letter-spacing: -0.012em; text-decoration: none; } .ds-actions-link svg { width: 8px; height: 13px; flex: none; transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-actions-link:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; } .ds-actions-link:hover svg { transform: translateX(2px); } .ds-actions a:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; }"
+      "description": "Cyan body-size link closed by the 8x13 chevron, at least 24px tall. Hover underlines and nudges the chevron 2px. Every band's one pointer into the docs.",
+      "html": "<div class=\"ds-stage\"><a class=\"ds-link\" href=\"#\">Pick a path and start <svg viewBox=\"0 0 8 13\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M1.5 1.5 6.5 6.5 1.5 11.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></a></div>",
+      "css": ".ds-stage { padding: 24px; background: #000; color: var(--fg, #f5f5f7); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-link { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: var(--accent, #00dad0); font: 400 1.0625rem/1.47 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; text-decoration: none; } .ds-link svg { width: 8px; height: 13px; flex: none; transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-link:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; } .ds-link:hover svg { transform: translateX(2px); } .ds-link:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; }"
     },
     {
       "name": "Frosted Nav",
       "kind": "nav",
       "refersTo": "nav-frosted",
-      "description": "Sticky 48px bar, white at 72% over saturate(180%) blur(20px), soft hairline below; brand left on one line, three quiet 32px-tall links and the small Install pill right.",
+      "description": "Sticky 48px bar, black at 72% over saturate(180%) blur(20px), soft white hairline below; the 28px BYO CLI mark and name left, three quiet 32px-tall links and the small cyan Install pill right.",
       "html": "<header class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\"><span class=\"ds-nav-mark\" aria-hidden=\"true\"></span>BYO CLI</a><nav><ul class=\"ds-nav-links\"><li><a href=\"#\">Docs</a></li><li class=\"ds-nav-hide-mobile\"><a href=\"#\">Build a plugin</a></li><li><a href=\"#\">GitHub</a></li><li><a class=\"ds-nav-pill\" href=\"#\">Install</a></li></ul></nav></header>",
-      "css": ".ds-nav { position: sticky; top: 0; z-index: 50; height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 22px; background: rgba(255, 255, 255, 0.72); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(0, 0, 0, 0.08); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-nav-brand { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--fg, #1d1d1f); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; text-decoration: none; } .ds-nav-mark { width: 28px; height: 28px; border-radius: 7px; background: var(--accent, #203b58); } .ds-nav-links { display: flex; align-items: center; gap: 28px; margin: 0; padding: 0; list-style: none; } .ds-nav-links a:not(.ds-nav-pill) { display: inline-flex; align-items: center; min-height: 32px; color: var(--fg, #1d1d1f); font-size: 0.875rem; letter-spacing: -0.012em; opacity: 0.82; text-decoration: none; transition: opacity 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-nav-links a:not(.ds-nav-pill):hover { opacity: 1; } .ds-nav-pill { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 980px; background: var(--accent, #203b58); color: #fff; font-size: 0.8125rem; font-weight: 500; letter-spacing: -0.012em; text-decoration: none; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-nav-pill:hover { background: var(--accent-hover, #2b4d72); } .ds-nav a:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; } @media (max-width: 734px) { .ds-nav-links { gap: 18px; } .ds-nav-hide-mobile { display: none; } } @media (max-width: 374px) { .ds-nav { gap: 12px; } .ds-nav-links { gap: 14px; } }"
+      "css": ".ds-nav { position: sticky; top: 0; z-index: 50; height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 22px; background: rgba(0, 0, 0, 0.72); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.1)); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-nav-brand { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--fg, #f5f5f7); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; text-decoration: none; } .ds-nav-mark { width: 28px; height: 28px; border-radius: 6px; background: #000; border: 2px solid var(--accent, #00dad0); box-sizing: border-box; } .ds-nav-links { display: flex; align-items: center; gap: 28px; margin: 0; padding: 0; list-style: none; } .ds-nav-links a:not(.ds-nav-pill) { display: inline-flex; align-items: center; min-height: 32px; color: var(--fg, #f5f5f7); font-size: 0.875rem; letter-spacing: -0.012em; opacity: 0.82; text-decoration: none; transition: opacity 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-nav-links a:not(.ds-nav-pill):hover { opacity: 1; } .ds-nav-pill { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 980px; background: var(--accent, #00dad0); color: var(--on-accent, #000); font-size: 0.8125rem; font-weight: 500; letter-spacing: -0.012em; text-decoration: none; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-nav-pill:hover { background: var(--accent-hover, #4ae5dd); } .ds-nav a:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; } @media (max-width: 734px) { .ds-nav-links { gap: 18px; } .ds-nav-hide-mobile { display: none; } } @media (max-width: 374px) { .ds-nav { gap: 12px; } .ds-nav-links { gap: 14px; } }"
     },
     {
       "name": "Flow Figure",
       "kind": "card",
       "refersTo": "flow-frame",
-      "description": "The signature component and the hero's product shot: a hairline pill, a 1px hairline down to a 560px dark window-shaped frame with traffic lights, a stem and bar, and three hairline pills. The one dark object, the one shadow and the one authored motion on the page; under 375px the branches wrap and the bar is hidden. The frame is a typeable demo of the interactive shell: real banner, byo> prompt, three suggested commands, output in the CLI’s own colours.",
-      "html": "<figure class=\"ds-flow\" aria-label=\"Your software becomes a CLI built with BYO, used by developers, automation and AI agents\"><div class=\"ds-flow-node ds-flow-pill\" style=\"--i:0\">Your software</div><div class=\"ds-flow-node ds-flow-cli\" style=\"--i:1\"><div class=\"ds-flow-bar\" aria-hidden=\"true\"><span class=\"ds-light\" style=\"background:#ff5f57\"></span><span class=\"ds-light\" style=\"background:#febc2e\"></span><span class=\"ds-light\" style=\"background:#28c840\"></span></div><div class=\"ds-flow-body\"><p class=\"ds-flow-title\">Your CLI</p><p class=\"ds-flow-sub\">Built with the BYO SDK</p></div></div><ul class=\"ds-flow-out\" role=\"list\" style=\"--i:2\"><li class=\"ds-flow-node ds-flow-pill\" style=\"--i:3\">Developers</li><li class=\"ds-flow-node ds-flow-pill\" style=\"--i:4\">Automation</li><li class=\"ds-flow-node ds-flow-pill\" style=\"--i:5\">AI agents</li></ul></figure>",
-      "css": ".ds-flow { display: grid; justify-items: center; margin: 0; padding: 24px 0; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--fg, #1d1d1f); } .ds-flow-node { position: relative; } .ds-flow-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border: 1px solid var(--hairline, #d2d2d7); border-radius: 980px; background: #fff; font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.012em; } .ds-flow-cli { width: min(100%, 560px); margin-top: 28px; background: var(--bg-dark-panel, #1d1d1f); color: var(--fg-on-dark, #f5f5f7); border-radius: 14px; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.2); } .ds-flow-cli::before, .ds-flow-out::before, .ds-flow-out li::before { content: ''; position: absolute; left: 50%; top: -28px; width: 1px; height: 28px; background: var(--hairline, #d2d2d7); } .ds-flow-bar { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; background: var(--window-bar, #2c2c2e); border-radius: 14px 14px 0 0; } .ds-light { width: 12px; height: 12px; border-radius: 50%; } .ds-flow-body { display: grid; gap: 6px; padding: 28px 32px 32px; text-align: center; } .ds-flow-title { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.022em; } .ds-flow-sub { margin: 0; font-size: 1rem; color: var(--fg-on-dark-secondary, #a1a1a6); } .ds-flow-out { --flow-gap: 12px; position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--flow-gap); width: min(100%, 640px); margin: 48px 0 0; padding: 0; list-style: none; } .ds-flow-out::before { top: -48px; height: 20px; } .ds-flow-out::after { content: ''; position: absolute; top: -28px; left: calc((100% - 2 * var(--flow-gap)) / 6); right: calc((100% - 2 * var(--flow-gap)) / 6); height: 1px; background: var(--hairline, #d2d2d7); } .ds-flow-out li { justify-self: center; } .ds-flow-node, .ds-flow-out { opacity: 0; animation: ds-appear 0.45s cubic-bezier(0.25, 0.1, 0.25, 1) forwards; animation-delay: calc(var(--i, 0) * 0.15s + 0.15s); } @keyframes ds-appear { to { opacity: 1; } } @media (max-width: 734px) { .ds-flow-pill { min-height: 38px; padding: 0 12px; font-size: 0.875rem; } .ds-flow-body { padding: 24px 20px 28px; } .ds-flow-out { --flow-gap: 8px; } } @media (max-width: 374px) { .ds-flow-out { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .ds-flow-out::after, .ds-flow-out li::before { display: none; } } @media (prefers-reduced-motion: reduce) { .ds-flow-node, .ds-flow-out { animation: none; opacity: 1; } }"
+      "description": "The signature component and the hero product shot: a hairline pill, a hairline down to a 640px PowerShell window (Windows 11 title bar, Campbell console blue, 1px light edge, no shadow) that replays the interactive shell, then a stem, a bar and three hairline pills. The one lit object and the one authored motion on the page.",
+      "html": "<figure class=\"ds-flow\" aria-label=\"Your software becomes a CLI built with BYO, used by developers, automation and AI agents\"><div class=\"ds-flow-node ds-flow-pill\" style=\"--i:0\">Your software</div><div class=\"ds-flow-node ds-flow-cli\" style=\"--i:1\"><div class=\"ds-win-bar\" aria-hidden=\"true\"><span class=\"ds-win-title\">Your CLI</span><span class=\"ds-win-btn\">&#8211;</span><span class=\"ds-win-btn\">&#9633;</span><span class=\"ds-win-btn\">&#215;</span></div><div class=\"ds-screen\" aria-hidden=\"true\"><div><span class=\"ds-ps-fg\">PS C:\\Users\\dev&gt; </span><span class=\"ds-ps-yellow\">byo</span></div><div class=\"ds-ps-cyan\">BYO interactive shell</div><div><span class=\"ds-ps-green\">byo</span><span class=\"ds-ps-grey\">&gt; </span><span class=\"ds-ps-cyan\">bookmarks</span> <span class=\"ds-ps-yellow\">list</span><span class=\"ds-caret\">&#160;</span></div></div></div><ul class=\"ds-flow-out\" role=\"list\" style=\"--i:2\"><li class=\"ds-flow-node ds-flow-pill\" style=\"--i:3\">Developers</li><li class=\"ds-flow-node ds-flow-pill\" style=\"--i:4\">Automation</li><li class=\"ds-flow-node ds-flow-pill\" style=\"--i:5\">AI agents</li></ul></figure>",
+      "css": ".ds-flow { display: grid; justify-items: center; margin: 0; padding: 24px; background: #000; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--fg, #f5f5f7); } .ds-flow-node { position: relative; } .ds-flow-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border: 1px solid var(--hairline, #3a3a3c); border-radius: 980px; background: #000; font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.012em; } .ds-flow-cli { width: min(100%, 640px); margin-top: 28px; background: #012456; color: #cccccc; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; } .ds-flow-cli::before, .ds-flow-out::before, .ds-flow-out li::before { content: ''; position: absolute; left: 50%; top: -28px; width: 1px; height: 28px; background: var(--hairline, #3a3a3c); } .ds-win-bar { display: flex; align-items: center; height: 32px; padding-left: 12px; background: #202020; border-radius: 7px 7px 0 0; color: #fff; font-size: 0.75rem; letter-spacing: 0; } .ds-win-title { flex: 1; } .ds-win-btn { display: grid; place-items: center; width: 46px; } .ds-screen { height: 120px; padding: 6px 12px 8px; font: 0.875rem/1.4 Consolas, 'Cascadia Mono', 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0; text-align: left; white-space: pre-wrap; } .ds-ps-fg { color: #cccccc; } .ds-ps-yellow { color: #f9f1a5; } .ds-ps-cyan { color: #61d6d6; } .ds-ps-green { color: #16c60c; } .ds-ps-grey { color: #808080; } .ds-caret { display: inline-block; min-width: 1ch; box-shadow: inset 0 -2px 0 currentColor; animation: ds-caret 1.06s steps(1, end) infinite; } @keyframes ds-caret { 50% { box-shadow: none; } } .ds-flow-out { --flow-gap: 12px; position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--flow-gap); width: min(100%, 640px); margin: 48px 0 0; padding: 0; list-style: none; } .ds-flow-out::before { top: -48px; height: 20px; } .ds-flow-out::after { content: ''; position: absolute; top: -28px; left: calc((100% - 2 * var(--flow-gap)) / 6); right: calc((100% - 2 * var(--flow-gap)) / 6); height: 1px; background: var(--hairline, #3a3a3c); } .ds-flow-out li { justify-self: center; } .ds-flow-node, .ds-flow-out { opacity: 0; animation: ds-appear 0.45s cubic-bezier(0.25, 0.1, 0.25, 1) forwards; animation-delay: calc(var(--i, 0) * 0.15s + 0.15s); } @keyframes ds-appear { to { opacity: 1; } } @media (max-width: 734px) { .ds-flow-pill { min-height: 38px; padding: 0 12px; font-size: 0.875rem; } .ds-screen { font-size: 0.75rem; } .ds-flow-out { --flow-gap: 8px; } } @media (max-width: 374px) { .ds-flow-out { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .ds-flow-out::after, .ds-flow-out li::before { display: none; } } @media (prefers-reduced-motion: reduce) { .ds-flow-node, .ds-flow-out { animation: none; opacity: 1; } .ds-caret { animation: none; } }"
     },
     {
       "name": "Bento Tile",
       "kind": "card",
-      "refersTo": "tile-grey",
-      "description": "Flat white tile on the grey band (band-grey on a white band), 28px radius, no border, no shadow, no hover. Sentence-case title, grey paragraph, then one text link pushed to the tile floor.",
-      "html": "<article class=\"ds-tile\"><h3>Never lose a command again.</h3><p>Save the exact commands that worked, and run them instantly whenever you need them.</p><div class=\"ds-tile-links\"><a class=\"ds-tile-link\" href=\"#\">Saved commands <svg viewBox=\"0 0 8 13\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M1.5 1.5 6.5 6.5 1.5 11.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></a></div></article>",
-      "css": ".ds-tile { display: flex; flex-direction: column; gap: 12px; padding: clamp(28px, 3vw, 40px); background: var(--bg-alt, #f5f5f7); border-radius: 28px; min-width: 0; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--fg, #1d1d1f); } .ds-tile h3 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.17; letter-spacing: -0.022em; } .ds-tile p { margin: 0; font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; color: var(--fg-secondary, #6e6e73); } .ds-tile-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: auto; padding-top: 8px; } .ds-tile-link { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: var(--accent, #203b58); font-size: 1.0625rem; text-decoration: none; } .ds-tile-link svg { width: 8px; height: 13px; flex: none; transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-tile-link:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; } .ds-tile-link:hover svg { transform: translateX(2px); } .ds-tile-link:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; } @media (max-width: 734px) { .ds-tile { border-radius: 20px; } }"
+      "refersTo": "tile",
+      "description": "One raised tile on any band, 28px radius, no border, no shadow, no hover. Sentence-case title, grey paragraph, then one cyan text link on the tile floor. The five \"Your workflows.\" tiles.",
+      "html": "<div class=\"ds-stage\"><article class=\"ds-tile\"><h3>Never lose a command again.</h3><p>Save the exact commands that worked and run them by name. No more digging through notes, Slack or shell history.</p><div class=\"ds-tile-links\"><a class=\"ds-tile-link\" href=\"#\">Saved commands <svg viewBox=\"0 0 8 13\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M1.5 1.5 6.5 6.5 1.5 11.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></a></div></article></div>",
+      "css": ".ds-stage { padding: 24px; background: #000; color: var(--fg, #f5f5f7); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-tile { display: flex; flex-direction: column; gap: 12px; max-width: 480px; padding: clamp(28px, 3vw, 40px); background: var(--bg-raised, #1d1d1f); border-radius: 28px; min-width: 0; color: var(--fg, #f5f5f7); } .ds-tile h3 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.17; letter-spacing: -0.022em; } .ds-tile p { margin: 0; font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; color: var(--fg-secondary, #a1a1a6); } .ds-tile-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: auto; padding-top: 8px; } .ds-tile-link { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; color: var(--accent, #00dad0); font: 400 1.0625rem/1.47 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; text-decoration: none; } .ds-tile-link svg { width: 8px; height: 13px; flex: none; transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-tile-link:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; } .ds-tile-link:hover svg { transform: translateX(2px); } .ds-tile-link:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; } @media (max-width: 734px) { .ds-tile { border-radius: 20px; } }"
     },
     {
       "name": "Term List",
       "kind": "custom",
       "refersTo": "tile",
-      "description": "Bold terms with one grey line each and no boxes; a 3-column grid at 40px by 48px gaps, two columns under 1068px, one under 734px. Carries what AI agents do for you and what agents need from a CLI.",
-      "html": "<ul class=\"ds-terms\"><li><strong>Discoverable</strong><p>Agents can understand commands and capabilities.</p></li><li><strong>Composable</strong><p>Commands can be combined into workflows.</p></li><li><strong>Automatable</strong><p>CLIs work naturally with scripts, CI/CD and automation.</p></li></ul>",
-      "css": ".ds-terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 48px; margin: 0; padding: 0; list-style: none; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-terms li { display: grid; gap: 8px; align-content: start; } .ds-terms strong { font-size: 1.5rem; font-weight: 600; line-height: 1.17; letter-spacing: -0.022em; color: var(--fg, #1d1d1f); } .ds-terms p { margin: 0; font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; color: var(--fg-secondary, #6e6e73); } @media (max-width: 1068px) { .ds-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 734px) { .ds-terms { grid-template-columns: minmax(0, 1fr); } }"
+      "description": "Bold terms with one grey line each and no boxes; 3 columns at 40px by 48px gaps, two under 1068px, one under 734px. Carries \"Your tools.\" and what agents need from a CLI.",
+      "html": "<div class=\"ds-stage-alt\"><ul class=\"ds-terms\"><li><strong>Your shell</strong><p>Each saved command runs in the shell you choose for it.</p></li><li><strong>Your AI coding tool</strong><p>Agents run on the AI coding tool you already have, with the sign-in you already have.</p></li><li><strong>Your machine</strong><p>Commands, settings and secrets stay in your home folder, secrets encrypted at rest.</p></li></ul></div>",
+      "css": ".ds-stage-alt { padding: 32px 24px; background: var(--bg-alt, #121214); border-block: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.1)); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 48px; margin: 0; padding: 0; list-style: none; } .ds-terms li { display: grid; gap: 8px; align-content: start; } .ds-terms strong { font-size: 1.5rem; font-weight: 600; line-height: 1.17; letter-spacing: -0.022em; color: var(--fg, #f5f5f7); } .ds-terms p { margin: 0; font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; color: var(--fg-secondary, #a1a1a6); } @media (max-width: 1068px) { .ds-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 734px) { .ds-terms { grid-template-columns: minmax(0, 1fr); } }"
     },
     {
       "name": "Pill List",
       "kind": "chip",
       "refersTo": "pill-list-item",
-      "description": "Plain words as 1px hairline pills in ink-secondary, centred in a wrapping row at max 780px; no fill, no state, no icon. Carries the problems the SDK takes care of.",
-      "html": "<ul class=\"ds-pills\"><li>Authentication</li><li>Configuration</li><li>Secrets</li><li>Command parsing</li><li>Validation</li></ul>",
-      "css": ".ds-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 780px; margin: 0 auto; padding: 0; list-style: none; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-pills li { padding: 8px 16px; border: 1px solid var(--hairline, #d2d2d7); border-radius: 980px; font-size: 0.9375rem; line-height: 1.47; letter-spacing: -0.006em; color: var(--fg-secondary, #6e6e73); }"
-    },
-    {
-      "name": "Note",
-      "kind": "custom",
-      "refersTo": "tile",
-      "description": "The argument that follows a term list: one short paragraph in the Statement type at max 58ch, centred, its lead sentence in ink at 600.",
-      "html": "<p class=\"ds-note\"><strong>Cheaper in tokens, too.</strong> Agents discover a CLI on demand and filter its output before it reaches the model.</p>",
-      "css": ".ds-note { max-width: 58ch; margin: 0 auto; text-align: center; font: 400 clamp(1.1875rem, 1rem + 0.6vw, 1.5rem)/1.35 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.014em; color: var(--fg-secondary, #6e6e73); } .ds-note strong { color: var(--fg, #1d1d1f); font-weight: 600; }"
-    },
-    {
-      "name": "Closing Line",
-      "kind": "custom",
-      "refersTo": "tile",
-      "description": "One centred sentence at subhead size and 600 weight that ends a band after a list.",
-      "html": "<p class=\"ds-closing\">The CLI isn't going away. It's evolving.</p>",
-      "css": ".ds-closing { margin: 0; text-align: center; font: 600 clamp(1.3125rem, 1.1rem + 0.7vw, 1.75rem)/1.47 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.014em; color: var(--fg, #1d1d1f); }"
+      "description": "Plain words as 1px hairline pills in ink-secondary, centred in a wrapping row at max 780px; no fill, no state, no icon. What the SDK handles, under \"Your CLI.\".",
+      "html": "<div class=\"ds-stage-alt\"><ul class=\"ds-pills\"><li>Authentication</li><li>Configuration</li><li>Secrets</li><li>Command parsing</li><li>Validation</li><li>Logging</li></ul></div>",
+      "css": ".ds-stage-alt { padding: 32px 24px; background: var(--bg-alt, #121214); border-block: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.1)); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 780px; margin: 0 auto; padding: 0; list-style: none; } .ds-pills li { padding: 8px 16px; border: 1px solid var(--hairline, #3a3a3c); border-radius: 980px; font-size: 0.9375rem; line-height: 1.47; letter-spacing: -0.006em; color: var(--fg-secondary, #a1a1a6); }"
     },
     {
       "name": "Statement",
       "kind": "custom",
       "refersTo": "tile",
-      "description": "A band of type alone: centred headline at max 18ch, one paragraph at max 46ch in ink-secondary, one tagline at 1.0625rem 500; 24px apart.",
-      "html": "<div class=\"ds-statement\"><h2>One platform. The whole spectrum.</h2><p>Every process sits somewhere between fully known and entirely new. Run the known exactly as written, hand the rest to an agent that reasons through it, and keep your commands, settings and secrets on your own machine.</p><p class=\"ds-tagline\">Precision where it matters. Intelligence where it counts.</p></div>",
-      "css": ".ds-statement { display: grid; gap: 24px; justify-items: center; text-align: center; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--fg, #1d1d1f); } .ds-statement h2 { margin: 0; max-width: 18ch; font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.028em; text-wrap: balance; } .ds-statement p { margin: 0; max-width: 46ch; font-size: clamp(1.1875rem, 1rem + 0.6vw, 1.5rem); line-height: 1.35; letter-spacing: -0.014em; color: var(--fg-secondary, #6e6e73); } .ds-statement .ds-tagline { font-size: 1.0625rem; font-weight: 500; color: var(--fg, #1d1d1f); }"
+      "description": "A band of type alone on an alternate band: centred headline at max 18ch set one sentence to a line, one paragraph at max 46ch in ink-secondary, one tagline at 1.0625rem 500; 24px apart.",
+      "html": "<div class=\"ds-statement\"><h2>Automate the known.<br>Master the unknown.</h2><p>Every process sits somewhere between fully known and entirely new. Run the known exactly as written, hand the rest to an agent that reasons through it, and keep your commands, settings and secrets on your own machine.</p><p class=\"ds-tagline\">Precision where it matters. Intelligence where it counts.</p></div>",
+      "css": ".ds-statement { display: grid; gap: 24px; justify-items: center; text-align: center; padding: 48px 24px; background: var(--bg-alt, #121214); border-block: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.1)); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--fg, #f5f5f7); } .ds-statement h2 { margin: 0; max-width: 18ch; font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.028em; text-wrap: balance; } .ds-statement p { margin: 0; max-width: 46ch; font-size: clamp(1.1875rem, 1rem + 0.6vw, 1.5rem); line-height: 1.35; letter-spacing: -0.014em; color: var(--fg-secondary, #a1a1a6); } .ds-statement .ds-tagline { font-size: 1.0625rem; font-weight: 500; color: var(--fg, #f5f5f7); text-wrap: balance; }"
     },
     {
       "name": "Command Chip",
       "kind": "chip",
       "refersTo": "command-chip",
-      "description": "One real line in a quiet grey field at 12px radius, Geist Mono 0.875rem. Shipped once, as the grammar line under the Documentation headline on the docs index; never on the landing page. On a grey band the chip turns white; the code variant keeps lines whole and scrolls sideways.",
-      "html": "<pre class=\"ds-cmd\"><code>byo &lt;group&gt; &lt;action&gt; [options]</code></pre>",
-      "css": ".ds-cmd { display: block; width: fit-content; margin: 0; padding: 14px 18px; background: var(--bg-chip, #f0f0f3); color: var(--fg, #1d1d1f); border-radius: 12px; font-family: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-variant-ligatures: none; font-size: 0.875rem; line-height: 1.6; text-align: left; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: 0; }"
+      "description": "One real line in a raised field at 12px radius, Geist Mono 0.875rem, prompt in ink-secondary. The grammar line on the docs index and every command on the start page; never on the landing page.",
+      "html": "<div class=\"ds-stage\"><pre class=\"ds-cmd\"><code>byo &lt;group&gt; &lt;action&gt; [options]</code></pre></div>",
+      "css": ".ds-stage { padding: 24px; background: #000; color: var(--fg, #f5f5f7); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-cmd { display: block; width: fit-content; margin: 0; padding: 14px 18px; background: var(--bg-raised, #1d1d1f); color: var(--fg, #f5f5f7); border-radius: 12px; font: 400 0.875rem/1.6 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-variant-ligatures: none; text-align: left; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: 0; }"
     },
     {
       "name": "Install Control",
       "kind": "input",
       "refersTo": "segmented-control",
-      "description": "On the black band: a dark pill tablist with a light selected tab, a roving tabindex and arrow keys, over a dark command panel with a green prompt and the light Copy button whose label is a live region. Focus halos are white at 70% here. The only command on the landing page.",
-      "html": "<div class=\"ds-install\"><div class=\"ds-seg\" role=\"tablist\" aria-label=\"Operating system\"><button class=\"ds-seg-tab\" role=\"tab\" type=\"button\" aria-selected=\"true\" tabindex=\"0\">macOS / Linux</button><button class=\"ds-seg-tab\" role=\"tab\" type=\"button\" aria-selected=\"false\" tabindex=\"-1\">Windows</button></div><div class=\"ds-cmdpanel\" role=\"tabpanel\"><pre><code><span class=\"ds-panel-prompt\">$ </span>curl -fsSL https://github.com/softwareworkercom/byo/releases/latest/download/install.sh | bash</code></pre><button class=\"ds-copy\" type=\"button\"><span aria-live=\"polite\">Copy</span></button></div></div>",
-      "css": ".ds-install { display: grid; gap: 20px; justify-items: center; padding: 32px 24px; background: #000; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-seg { display: inline-flex; padding: 3px; border-radius: 980px; background: var(--bg-dark-panel, #1d1d1f); border: 1px solid var(--hairline-dark, #424245); } .ds-seg-tab { border: 0; background: transparent; color: var(--fg-on-dark-secondary, #a1a1a6); font-family: inherit; font-size: 0.875rem; font-weight: 500; line-height: 1; letter-spacing: -0.006em; padding: 9px 16px; border-radius: 980px; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-seg-tab:hover { color: var(--fg-on-dark, #f5f5f7); } .ds-seg-tab[aria-selected='true'] { background: var(--fg-on-dark, #f5f5f7); color: var(--fg, #1d1d1f); } .ds-seg-tab:focus-visible, .ds-copy:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.7); outline-offset: 3px; border-radius: 4px; } .ds-cmdpanel { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 8px 8px 22px; background: var(--bg-dark-panel, #1d1d1f); border: 1px solid var(--hairline-dark, #424245); border-radius: 14px; } .ds-cmdpanel pre { margin: 0; min-width: 0; font-family: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-variant-ligatures: none; font-size: 0.875rem; line-height: 1.6; color: var(--fg-on-dark, #f5f5f7); text-align: left; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: 0; } .ds-panel-prompt { color: var(--green, #87bc54); user-select: none; } .ds-copy { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 980px; background: #fff; color: var(--fg, #1d1d1f); font-family: inherit; font-size: 1.0625rem; font-weight: 500; line-height: 1; letter-spacing: -0.012em; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-copy:hover { background: #e8e8ed; } .ds-copy:active { transform: scale(0.98); } @media (max-width: 734px) { .ds-cmdpanel { grid-template-columns: minmax(0, 1fr); padding: 16px; } }"
+      "description": "On the raised get-started band: a black-field pill tablist with a light selected tab, a roving tabindex and arrow keys, over a black-field command panel with a grey prompt and the cyan Copy button whose label is a live region.",
+      "html": "<div class=\"ds-install\"><div class=\"ds-seg\" role=\"tablist\" aria-label=\"Operating system\"><button class=\"ds-seg-tab\" role=\"tab\" type=\"button\" aria-selected=\"false\" tabindex=\"-1\">macOS / Linux</button><button class=\"ds-seg-tab\" role=\"tab\" type=\"button\" aria-selected=\"true\" tabindex=\"0\">Windows</button></div><div class=\"ds-cmdpanel\" role=\"tabpanel\"><pre><code><span class=\"ds-panel-prompt\">PS&gt; </span>iwr -useb https://github.com/softwareworkercom/byo/releases/latest/download/install.ps1 | iex</code></pre><button class=\"ds-copy\" type=\"button\"><span aria-live=\"polite\">Copy</span></button></div></div>",
+      "css": ".ds-install { display: grid; gap: 20px; justify-items: center; padding: 32px 24px; background: var(--bg-dark, #1d1d1f); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-seg { display: inline-flex; padding: 3px; border-radius: 980px; background: var(--bg-dark-panel, #000); border: 1px solid var(--hairline-dark, #424245); } .ds-seg-tab { border: 0; background: transparent; color: var(--fg-on-dark-secondary, #a1a1a6); font: 500 0.875rem/1 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.006em; padding: 9px 16px; border-radius: 980px; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-seg-tab[aria-selected='true'] { background: var(--fg-on-dark, #f5f5f7); color: var(--bg, #000); } .ds-seg-tab:focus-visible, .ds-copy:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; } .ds-cmdpanel { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 8px 8px 22px; background: var(--bg-dark-panel, #000); border: 1px solid var(--hairline-dark, #424245); border-radius: 14px; } .ds-cmdpanel pre { margin: 0; min-width: 0; font: 400 0.875rem/1.6 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-variant-ligatures: none; color: var(--fg-on-dark, #f5f5f7); text-align: left; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: 0; } .ds-panel-prompt { color: var(--fg-on-dark-secondary, #a1a1a6); user-select: none; } .ds-copy { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 980px; background: var(--accent, #00dad0); color: var(--on-accent, #000); font: 500 1.0625rem/1 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-copy:hover { background: var(--accent-hover, #4ae5dd); } .ds-copy:active { transform: scale(0.98); } @media (max-width: 734px) { .ds-cmdpanel { grid-template-columns: minmax(0, 1fr); padding: 16px; } }"
     },
     {
       "name": "Docs Rail",
       "kind": "nav",
       "refersTo": "rail-link",
-      "description": "Reference-manual register: an uppercase 12px group label over plain ink links in 8px-rounded blocks; hover fills band grey; the current page is navy at 600.",
-      "html": "<nav class=\"ds-rail\" aria-label=\"Documentation\"><section><h2>Start here</h2><ul><li><a href=\"#\">Getting started</a></li></ul></section><section><h2>Command groups</h2><ul><li><a href=\"#\">run</a></li><li><a href=\"#\" aria-current=\"page\">commands</a></li><li><a href=\"#\">secrets</a></li></ul></section></nav>",
-      "css": ".ds-rail { display: grid; gap: 24px; width: 240px; scrollbar-color: var(--hairline, #d2d2d7) transparent; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-rail h2 { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-secondary, #6e6e73); } .ds-rail ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .ds-rail a { display: block; padding: 5px 10px; margin-left: -10px; border-radius: 8px; color: var(--fg, #1d1d1f); font-size: 0.875rem; letter-spacing: -0.006em; opacity: 0.85; text-decoration: none; } .ds-rail a:hover { background: var(--bg-alt, #f5f5f7); opacity: 1; } .ds-rail a[aria-current='page'] { color: var(--accent, #203b58); font-weight: 600; opacity: 1; } .ds-rail a:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; }"
+      "description": "Reference-manual register: an uppercase 12px group label over plain ink links in 8px-rounded blocks; hover fills the raised tone; the current page is cyan at 600.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Documentation\"><section><h2>Start here</h2><ul><li><a href=\"#\">Getting started</a></li></ul></section><section><h2>Command groups</h2><ul><li><a href=\"#\">run</a></li><li><a href=\"#\" aria-current=\"page\">bookmarks</a></li><li><a href=\"#\">pipelines</a></li></ul></section></nav>",
+      "css": ".ds-rail { display: grid; gap: 24px; width: 240px; padding: 24px; background: #000; scrollbar-color: var(--hairline, #3a3a3c) transparent; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-rail h2 { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-secondary, #a1a1a6); } .ds-rail ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .ds-rail a { display: block; padding: 5px 10px; margin-left: -10px; border-radius: 8px; color: var(--fg, #f5f5f7); font-size: 0.875rem; letter-spacing: -0.006em; opacity: 0.85; text-decoration: none; } .ds-rail a:hover { background: var(--bg-raised, #1d1d1f); opacity: 1; } .ds-rail a[aria-current='page'] { color: var(--accent, #00dad0); font-weight: 600; opacity: 1; } .ds-rail a:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; }"
     },
     {
       "name": "Footer",
       "kind": "nav",
       "refersTo": "footer-link",
-      "description": "Hairline-soft top edge, 12px ink-secondary copy, six grey links in a wrapping row, each padded 5px above and below and pulled back with negative margins so the press target is about 28px tall without moving the row.",
-      "html": "<footer class=\"ds-footer\"><ul><li><a href=\"#\">GitHub</a></li><li><a href=\"#\">Issues</a></li><li><a href=\"#\">Discussions</a></li><li><a href=\"#\">Latest release</a></li><li><a href=\"#\">BYO.SDK on NuGet</a></li><li><a href=\"#\">MIT license</a></li></ul><p>Copyright 2026 Software Worker. BYO CLI is open source, pre-1.0 software. Everything it saves stays on your machine.</p></footer>",
-      "css": ".ds-footer { display: grid; gap: 14px; border-top: 1px solid rgba(0, 0, 0, 0.08); padding: 28px 22px 40px; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 0.75rem; line-height: 1.47; letter-spacing: -0.012em; color: var(--fg-secondary, #6e6e73); } .ds-footer ul { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; } .ds-footer a { display: inline-block; padding-block: 5px; margin-block: -5px; color: var(--hairline-dark, #424245); text-decoration: none; } .ds-footer a:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; } .ds-footer a:focus-visible { outline: 3px solid var(--focus, rgba(32, 59, 88, 0.6)); outline-offset: 3px; border-radius: 4px; } .ds-footer p { margin: 0; }"
+      "description": "Soft white hairline top edge, 12px ink-secondary copy, seven ink-quiet links in a wrapping row, each padded 5px above and below and pulled back with negative margins so the press target is about 28px tall.",
+      "html": "<footer class=\"ds-footer\"><ul><li><a href=\"#\">GitHub</a></li><li><a href=\"#\">Issues</a></li><li><a href=\"#\">Discussions</a></li><li><a href=\"#\">Latest release</a></li><li><a href=\"#\">Packages on NuGet</a></li><li><a href=\"#\">BYO.SDK on NuGet</a></li><li><a href=\"#\">MIT license</a></li></ul><p>Copyright 2026 Software Worker. BYO CLI is open source, pre-1.0 software. Everything it saves stays on your machine.</p></footer>",
+      "css": ".ds-footer { display: grid; gap: 14px; background: #000; border-top: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.1)); padding: 28px 22px 40px; font: 400 0.75rem/1.47 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; color: var(--fg-secondary, #a1a1a6); } .ds-footer ul { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; } .ds-footer a { display: inline-block; padding-block: 5px; margin-block: -5px; color: var(--fg-quiet, #d2d2d7); text-decoration: none; } .ds-footer a:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; } .ds-footer a:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; } .ds-footer p { margin: 0; }"
     },
     {
       "name": "Track Card",
       "kind": "card",
       "refersTo": "track-card",
-      "description": "A grey tile that is a link: title, one grey line and a text link on the tile floor; hover darkens the grey one step.",
-      "html": "<a class=\"ds-track-card\" href=\"#\"><p class=\"ds-track-title\">Automate a workflow.</p><p>About 15 minutes. You finish with two real API calls saved by name and run as one command.</p><span class=\"ds-track-link\">Take this path <svg width=\"8\" height=\"13\" viewBox=\"0 0 8 13\" fill=\"none\" aria-hidden=\"true\"><path d=\"M1.5 1.5 6.5 6.5 1.5 11.5\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></span></a>",
-      "css": ".ds-track-card { display: flex; flex-direction: column; gap: 10px; max-width: 480px; padding: 40px; background: #f5f5f7; border-radius: 28px; color: #1d1d1f; text-decoration: none; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-track-card:hover { background: #ececf0; } .ds-track-card:focus-visible { outline: 3px solid rgba(32, 59, 88, 0.6); outline-offset: 3px; } .ds-track-card p { margin: 0; color: #6e6e73; } .ds-track-card .ds-track-title { color: #1d1d1f; font-size: 1.5rem; font-weight: 600; line-height: 1.17; letter-spacing: -0.022em; } .ds-track-card .ds-track-link { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 8px; color: #203b58; } .ds-track-card .ds-track-link svg { width: 8px; height: 13px; transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-track-card:hover .ds-track-link svg { transform: translateX(2px); }"
+      "description": "A raised tile that is a link: title, one grey line and a cyan text link on the tile floor; inline code on the field tone; hover steps one tone up.",
+      "html": "<div class=\"ds-stage\"><a class=\"ds-track-card\" href=\"#\"><p class=\"ds-track-title\">Build a plugin for agents.</p><p>About 20 minutes. You finish with your own command inside <code>byo</code>, and an AI agent running it.</p><span class=\"ds-track-link\">Take this path <svg viewBox=\"0 0 8 13\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M1.5 1.5 6.5 6.5 1.5 11.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg></span></a></div>",
+      "css": ".ds-stage { padding: 24px; background: #000; color: var(--fg, #f5f5f7); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-track-card { display: flex; flex-direction: column; gap: 10px; max-width: 480px; padding: clamp(28px, 3vw, 40px); background: var(--bg-raised, #1d1d1f); border-radius: 28px; color: var(--fg, #f5f5f7); text-decoration: none; font: 400 1.0625rem/1.47 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: -0.012em; transition: background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-track-card:hover { background: var(--bg-raised-hover, #242427); } .ds-track-card:focus-visible { outline: 3px solid var(--focus, rgba(0, 218, 208, 0.6)); outline-offset: 3px; border-radius: 4px; } .ds-track-card p { margin: 0; color: var(--fg-secondary, #a1a1a6); } .ds-track-card .ds-track-title { color: var(--fg, #f5f5f7); font-size: 1.5rem; font-weight: 600; line-height: 1.17; letter-spacing: -0.022em; } .ds-track-card code { font: 400 0.9em 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--fg, #f5f5f7); background: var(--bg-field, #2c2c2e); padding: 0.1em 0.4em; border-radius: 6px; letter-spacing: 0; } .ds-track-link { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 8px; color: var(--accent, #00dad0); } .ds-track-link svg { width: 8px; height: 13px; transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1); } .ds-track-card:hover .ds-track-link svg { transform: translateX(2px); }"
     },
     {
       "name": "Step",
       "kind": "custom",
-      "refersTo": "step",
-      "description": "One first-run step: a hairline circle with the number, a title aligned to it, a grey line, a command chip and a check line quoting what the CLI prints.",
-      "html": "<ol class=\"ds-steps\"><li class=\"ds-step\"><div class=\"ds-step-body\"><h3>Save one setting.</h3><p>A setting is a plain value that commands reference as a token, so the base URL lives in one place.</p><pre class=\"ds-cmd\"><code><span class=\"ds-prompt\">$ </span>byo settings set --key Demo:DataGovApiBaseUrl --value https://www.data.gov.au/data/api/3/action</code></pre><p class=\"ds-check\"><strong>Check:</strong> byo settings list shows the key.</p></div></li></ol>",
-      "css": ".ds-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; color: #1d1d1f; } .ds-step { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 20px; min-width: 0; } .ds-step::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #d2d2d7; border-radius: 50%; font-size: 0.875rem; font-weight: 600; } .ds-step-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; } .ds-step h3 { display: flex; align-items: center; min-height: 32px; margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.018em; } .ds-step p { margin: 0; color: #6e6e73; font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; } .ds-cmd { margin: 0; padding: 14px 18px; background: #f0f0f3; color: #1d1d1f; border-radius: 12px; font: 400 0.875rem/1.6 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: break-word; } .ds-cmd .ds-prompt { color: #6e6e73; user-select: none; } .ds-check { font-size: 0.9375rem; } .ds-check strong { color: #1d1d1f; font-weight: 600; }"
+      "refersTo": "command-chip",
+      "description": "One first-run step: a hairline circle with the number, a title aligned to it, a grey line, a raised command chip with a grey prompt and a check line quoting what the CLI prints.",
+      "html": "<div class=\"ds-stage-alt\"><ol class=\"ds-steps\"><li class=\"ds-step\"><div class=\"ds-step-body\"><h3>Save one setting.</h3><p>A setting is a plain value that commands reference as a token, so the base URL lives in one place.</p><pre class=\"ds-cmd\"><code><span class=\"ds-prompt\">$ </span>byo configuration settings set --key Demo:DataGovApiBaseUrl --value https://www.data.gov.au/data/api/3/action</code></pre><p class=\"ds-check\"><strong>Check:</strong> the settings list shows the key.</p></div></li></ol></div>",
+      "css": ".ds-stage-alt { padding: 32px 24px; background: var(--bg-alt, #121214); border-block: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.1)); font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 3.5vw, 40px); color: var(--fg, #f5f5f7); } .ds-step { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 20px; min-width: 0; } .ds-step::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--hairline, #3a3a3c); border-radius: 50%; font-size: 0.875rem; font-weight: 600; } .ds-step-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; } .ds-step h3 { display: flex; align-items: center; min-height: 32px; margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.018em; } .ds-step p { margin: 0; color: var(--fg-secondary, #a1a1a6); font-size: 1.0625rem; line-height: 1.47; letter-spacing: -0.012em; } .ds-cmd { margin: 0; padding: 14px 18px; background: var(--bg-raised, #1d1d1f); color: var(--fg, #f5f5f7); border-radius: 12px; font: 400 0.875rem/1.6 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: 0; } .ds-prompt { color: var(--fg-secondary, #a1a1a6); user-select: none; } .ds-check { font-size: 0.9375rem; } .ds-check strong { color: var(--fg, #f5f5f7); font-weight: 600; } @media (max-width: 734px) { .ds-step { grid-template-columns: 28px minmax(0, 1fr); gap: 14px; } .ds-step::before { width: 28px; height: 28px; font-size: 0.8125rem; } }"
     }
   ],
   "narrative": {
     "northStar": "The Showroom",
-    "overview": "byocli.com is a product page for a command-line tool, built the way a hardware product page is built. The ground is white, broken into bands of white and pale grey with one black band at the end for getting started. Each band holds one idea: a large sentence-case headline that ends in a full stop, a one-line grey subhead, and then the idea itself carried by words set in a grid, a row of pills, flat tiles or a single paragraph of large type. The landing page is marketing only: it shows no commands, code, transcripts or file lists, and every section ends in one link into the documentation that holds the detail. The product shot is the hero's flow figure: your software, a dark window-shaped frame that stands for the CLI, and the three audiences it serves. That frame is the one dark object on the light page and the one thing lit like a product on a showroom floor, with a single soft shadow under it and nothing else casting one.\n\nThe treatment is quiet and exact. Inter carries everything a person reads; Geist Mono carries the three places a person would type, the install one-liner, the grammar line on the docs index and the documentation's code, with syntax colouring switched off so a command is one colour. The brand navy is the only colour that acts: buttons, links, the current docs page, the selection highlight, the focus halo. The brand green survives only in the logo and as the prompt of the install command, where it reads as the terminal's own colour rather than as a brand accent. Surfaces are pills, 28px tiles and a 14px window frame; there are no gradients in type or fills, no eyebrows above headlines, no card rows with icons and no metaphor world.\n\nDensity is generous between ideas and tight inside a component. Sections pad 72 to 128px, a section head sits centred at 760px, and the bento's five white tiles on the grey band vary in width (3+3, then 2+2+2 of 6 columns) so a row reads as a composed spread rather than a grid of equals. The documentation takes a reference-manual register: a plain-text left rail with the current page in navy, a white reading column, light grey code blocks with dark text, hairline tables. The not-found page borrows the landing page's section head and actions row and nothing else. The direction is the category standard executed at the highest grade; the earlier pegboard metaphor world was rejected and nothing of it carries over.",
+    "overview": "byocli.com is a product page for a command-line tool, built the way a hardware product page is built, in a darkened showroom. The site is always dark: the ground is black, broken into bands of black and a near-black alternate, with one raised dark-grey band at the end for getting started. Each band holds one idea: a large sentence-case headline that ends in a full stop, a short grey subhead, and then the idea itself carried by words set in a grid, a row of pills, raised tiles or a single paragraph of large type. The landing page is marketing only: apart from the install one-liner and the hero's shell replay it shows no commands, code, transcripts or file lists, and every band ends in one link into the documentation that holds the detail. The product shot is the hero's flow figure: your software, a PowerShell window on Windows that stands for the CLI, and the three audiences it serves. That window is the one lit object in the room, its blue console screen edged in light; nothing casts a shadow.\n\nThe treatment is quiet and exact. Inter carries everything a person reads; Geist Mono carries the places a person would type, the install one-liner, the grammar line on the docs index, the start page's commands and the documentation's code, with syntax colouring switched off so a command is one colour; the one exception is the shell replay, set in the terminal's own face and colours. The logo's cyan is the only colour that acts: buttons, links, the current docs page, the selection highlight, the caret, the focus halo, with black text wherever it fills. Surfaces are pills, 28px raised tiles and an 8px window frame; there are no gradients in type or fills, no glow, no eyebrows above headlines, no card rows with icons and no metaphor world.\n\nDensity is generous between ideas and tight inside a component. Sections pad 72 to 128px, a section head sits centred at 760px, and the bento's five raised tiles vary in width (3+3, then 2+2+2 of 6 columns) so a row reads as a composed spread rather than a grid of equals. The landing page runs hero, \"Your tools.\", \"Your workflows.\", \"Your CLI.\", \"AI is only as reliable as its tools.\", the statement \"Automate the known. Master the unknown.\", then \"Get started in seconds.\". The documentation takes a reference-manual register on the same black: a plain-text left rail with the current page in cyan, a reading column, raised dark code blocks with light text, hairline tables.",
     "keyCharacteristics": [
-      "White ground with alternating pale grey bands and one black install band; each band carries exactly one headline and one idea, and ends in one link into the docs.",
-      "The product is shown once, as the hero's flow figure: hairline pills and a dark window-shaped frame joined by 1px hairlines; the frame is the only dark object and the only shadow on the page.",
-      "Inter Variable for reading in sentence case with tight negative tracking; Geist Mono for the install command, the docs grammar line and documentation code, in one colour.",
-      "One accent, the brand navy, on anything that acts; the brand green only in the logo and as the install prompt.",
-      "Pill buttons, 28px flat tiles, a 14px window frame, a frosted 48px nav; borders are 1px hairlines and appear only where tone cannot separate.",
-      "Every press target is at least 24px tall, every focus is a 3px halo at 3px offset, and the install switch is a real tablist with arrow keys.",
-      "One authored motion, the flow figure appearing top to bottom in about 1.3s; everything else is a 0.2s hover; reduced motion shows the finished figure at once."
+      "Always dark: black ground, near-black alternate bands edged by soft white hairlines, and one raised dark-grey get-started band; each band carries exactly one headline and one idea, and ends in one link into the docs.",
+      "The product is shown once, as the hero's flow figure: hairline pills and a lit PowerShell window joined by 1px hairlines; the window is the only lit object, and nothing on the site casts a shadow.",
+      "Inter Variable for reading in sentence case with tight negative tracking; Geist Mono for every command, in one colour.",
+      "One accent, the logo's cyan, with black text on it, on anything that acts and nothing else.",
+      "Pill buttons, 28px raised tiles, an 8px window frame, a frosted black 48px nav; borders are 1px hairlines and appear only where tone cannot separate.",
+      "Every press target is at least 24px tall, every focus is a 3px cyan halo at 3px offset, and the install switch is a real tablist with arrow keys.",
+      "One authored motion, the flow figure appearing top to bottom in about 1.3s, plus the replay inside it; everything else is a 0.2s hover; reduced motion shows both finished at once."
     ],
     "rules": [
       {
         "name": "The One Accent Rule",
-        "body": "The brand navy is the only colour that acts. If an element can be pressed, followed, selected or focused, it is navy; nothing decorative is navy. The brand green appears in the logo and as the install prompt and nowhere else.",
+        "body": "The logo's cyan is the only colour that acts. If an element can be pressed, followed, selected or focused, it is cyan (with black text when filled); nothing decorative is cyan. The console's own cyan inside the window is the terminal's colour, not the accent.",
         "section": "colors"
       },
       {
         "name": "The Band Rhythm Rule",
-        "body": "The page is white and `band-grey` in alternation, with exactly one black band, reserved for getting started. New sections join the alternation; they do not introduce a third ground colour or a tinted band.",
+        "body": "The page is black and `band-alt` in alternation, each alternate band edged top and bottom by a soft white hairline, with exactly one raised band, reserved for getting started. New sections join the alternation; they do not introduce another ground tone, a tinted band or a light band.",
+        "section": "colors"
+      },
+      {
+        "name": "The Always Dark Rule",
+        "body": "There is no light mode and no switch by system setting. `color-scheme` is dark, `theme-color` is black, and no surface is set on a light ground; the brightest fills on the site are the cyan buttons and the selected segmented tab.",
         "section": "colors"
       },
       {
         "name": "The Chrome Is Not Status Rule",
-        "body": "The traffic lights, the window bar and the prompt colour belong to the window frame and the install command. They are never borrowed to signal success, warning or error elsewhere on the site.",
+        "body": "The caption buttons, the title bar and the console colours belong to the hero's window. They are never borrowed to signal success, warning or error elsewhere on the site.",
         "section": "colors"
       },
       {
         "name": "The Sentence Case Rule",
-        "body": "Every landing-page headline is a sentence: sentence case, ending in a full stop, at 600. The only uppercase on the site is the 12px group label over a list of links; it never introduces a headline.",
+        "body": "Every landing-page headline is a sentence: sentence case, ending in a full stop, at 600. The only uppercase on the site is the 12px group label over a list of docs links; it never introduces a headline.",
         "section": "typography"
       },
       {
         "name": "The Mono Is the Product Rule",
-        "body": "Anything the visitor would type, the install one-liner, the grammar line and every command, path, flag and `{{Token}}` in the docs, is Geist Mono with ligatures off and no tracking, at one size. Syntax highlighting is disabled in the Markdown pipeline; a command is one colour, with only the prompt stepping away from it.",
+        "body": "Anything the visitor would type, the install one-liner, the grammar line and every command, path, flag and `{{Token}}` in the docs, is Geist Mono with ligatures off and no tracking, at one size. Syntax highlighting is disabled in the Markdown pipeline; a command is one colour, with only the grey prompt stepping away from it.",
         "section": "typography"
       },
       {
         "name": "The Words Not Commands Rule",
-        "body": "The landing page is marketing: it carries no command, code, transcript or file list except the install one-liner. A benefit is a sentence-case title and one grey line, and the command that proves it lives on the docs page the section links to.",
+        "body": "The landing page is marketing: it carries no command, code, transcript or file list except the install one-liner and the hero's shell replay, which plays one scripted session of the CLI's own commands and output. A benefit is a sentence-case title and one grey line, and the command that proves it lives on the docs page the band links to.",
         "section": "typography"
       },
       {
@@ -724,43 +682,45 @@
       },
       {
         "name": "The One Pointer Rule",
-        "body": "Every landing-page band points into the documentation exactly once: a section link under the content, or one link per tile and a section link under the bento. The hero's pointer is the getting started guide beside the Install button.",
+        "body": "Every landing-page band points into the documentation once: a section link under the content, or one link per tile and a section link under the bento. The hero's pointer is the Start page beside the Install button; the install band's pointers are the two first-run paths on that page, beside the request to open an issue.",
         "section": "layout"
       },
       {
-        "name": "The One Shadow Rule",
-        "body": "A cast shadow belongs under the one dark object on the page, the window frame that stands for the CLI, and nowhere else. Buttons, tiles, pills, panels and the nav are flat; they separate by tone, by a hairline or by frost.",
+        "name": "The No Cast Shadow Rule",
+        "body": "Nothing on the site casts a shadow, the hero's window included. Buttons, tiles, pills, panels and the nav are flat; they separate by tone, by a hairline, by frost, or, for the window alone, by a light edge.",
         "section": "elevation"
       },
       {
         "name": "The Flat Tile Rule",
-        "body": "A tile is grey on white or white on grey, no border, no shadow, no hover lift. If a tile needs more presence, give it more columns, not more depth.",
+        "body": "A tile is one raised tone on any band, no border, no shadow, no lift. If a tile needs more presence, give it more columns, not more depth. A track card, the one tile that is a link, answers hover by stepping to `raised-hover` and nothing else.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do alternate white and `band-grey` bands and keep exactly one black band, for getting started (The Band Rhythm Rule).",
+      "Do keep the site dark everywhere: black ground, `band-alt` bands edged top and bottom by `hairline-soft`, and exactly one raised band, for getting started (The Band Rhythm Rule, The Always Dark Rule).",
       "Do open every band with a centred section head: one sentence-case headline with a full stop, one subhead in `ink-secondary` at max 48ch (The One Idea Per Screen Rule).",
-      "Do keep the landing page to words: a benefit is a title and a grey line, and its command lives on the docs page the section links to (The Words Not Commands Rule).",
+      "Do keep the landing page to words: a benefit is a title and a grey line, and its command lives on the docs page the band links to (The Words Not Commands Rule).",
       "Do end every landing-page band with one text link into the documentation, closed by the chevron (The One Pointer Rule).",
-      "Do set the install one-liner, the grammar line and every command in the docs in Geist Mono at 0.875rem with ligatures off, one colour, the install prompt in green (The Mono Is the Product Rule).",
-      "Do use the brand navy for anything that acts and nothing else; the brand green stays in the logo and the install prompt (The One Accent Rule).",
-      "Do keep tiles flat, grey on white or white on grey, at 28px with no border and no shadow, with the link row on the tile floor, and vary their column span to compose a row (The Flat Tile Rule).",
-      "Do reserve the cast shadow for the flow figure's window frame, the one dark object on the page (The One Shadow Rule).",
-      "Do give every focusable element the 3px `navy-halo` outline at 3px offset, switching to `halo-on-dark` on the black band, give tab controls a roving tabindex with arrow-key movement, and show the finished flow figure at once under `prefers-reduced-motion`.",
+      "Do set the install one-liner, the grammar line and every command in the docs in Geist Mono at 0.875rem with ligatures off, one colour, the prompt in `ink-secondary` (The Mono Is the Product Rule).",
+      "Do use the logo's cyan, with black text on fills, for anything that acts and nothing else; every button, the Copy button included, is the same cyan pill (The One Accent Rule).",
+      "Do set every tile, chip and docs code block on the one `raised` tone, at 28px (tiles) or 12px (chips and code) with no border and no shadow, and vary tile column spans to compose a row (The Flat Tile Rule).",
+      "Do set the hero window apart with its console blue and a 1px light edge, not a shadow (The No Cast Shadow Rule).",
+      "Do give every focusable element the 3px `cyan-halo` outline at 3px offset, give tab controls a roving tabindex with arrow-key movement, and show the finished flow figure and the whole replay at once under `prefers-reduced-motion`.",
       "Do make every press target at least 24px tall, as the text link, the 32px nav links and the padded footer links are, without moving the text around it.",
-      "Do build a new page from the parts that exist, as the not-found page does with a section head and an actions row; the shared nav and footer come with the layout."
+      "Do use the \"BYO CLI\" mark as the only logo: favicon, touch icon, 28px nav mark and social image.",
+      "Do build a new page from the parts that exist, as the not-found page does with a section head and an actions row."
     ],
     "donts": [
-      "Don't add a third ground colour, a tinted band, or a gradient in any fill or type.",
-      "Don't put a command, code block, transcript, file list or chip on the landing page; the install one-liner is the only command it carries.",
+      "Don't add a light mode, a light band, another ground tone, a tinted band, or a gradient in any fill or type.",
+      "Don't cast a shadow, add a glow, or give any surface a hard offset shadow; on black, depth is tone, hairline, frost or the window's light edge.",
+      "Don't put a command, code block, transcript, file list or chip on the landing page beyond the install one-liner and the shell replay.",
       "Don't put an eyebrow, kicker or uppercase label above a headline; the only uppercase is the group label over a list of docs links.",
-      "Don't add icons where words do the job; the 8x13 chevron closing a text link is the only icon, and it is decorative.",
-      "Don't use the brand green, the traffic lights or the window bar as a button, link, heading or status colour (The Chrome Is Not Status Rule).",
-      "Don't render fenced code with syntax colours or put a dark code block in the docs; docs code is dark text on `band-grey`.",
-      "Don't add a hover lift, border or shadow to a tile, pill or panel; buttons darken and press, links underline, and that is the whole hover vocabulary.",
-      "Don't add a second entrance animation or any scroll-driven effect; the flow figure appearing top to bottom is the only authored motion, and it never delays reading or copying.",
-      "Don't use a dark hero or a neon accent; the ground is white and the hero's only dark object is the window frame.",
+      "Don't add icons where words do the job; outside the window's own chrome, the 8x13 chevron closing a text link is the only icon.",
+      "Don't use cyan on anything that cannot be pressed, followed, selected or focused, or bring back the retired navy and green.",
+      "Don't use the console colours, the caption buttons or the title bar as a button, link, heading or status colour (The Chrome Is Not Status Rule).",
+      "Don't render fenced code with syntax colours; docs code is `ink` on `raised`.",
+      "Don't add a hover lift, border or shadow to a tile, pill or panel; buttons lighten and press, links underline, track cards step one tone, and that is the whole hover vocabulary.",
+      "Don't add a second entrance animation or any scroll-driven effect; the flow figure appearing top to bottom is the only authored motion outside the replay, and it never delays reading or copying.",
       "Don't let the flow figure's connectors overflow a narrow column; under 375px the branch pills wrap and the bar and drops are hidden rather than squeezed."
     ]
   }
