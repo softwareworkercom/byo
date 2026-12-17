@@ -6,11 +6,11 @@
 		<PackageId>BYO.Integrations</PackageId>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-		<PackageIcon>Icons/byo-icon.png</PackageIcon>
+		<PackageIcon>Icons/byo-package-icon.png</PackageIcon>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<None Include="../../docs/Images/byo-icon.png" Pack="true" PackagePath="Icons/" />
+		<None Include="../../docs/Images/byo-package-icon.png" Pack="true" PackagePath="Icons/" />
 	</ItemGroup>
 
 	<ItemGroup>

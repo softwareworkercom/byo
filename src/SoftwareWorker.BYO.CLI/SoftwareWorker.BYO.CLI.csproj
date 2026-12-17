@@ -11,7 +11,7 @@
 		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
 		<!-- The command users will run -->
 		<ToolCommandName>byo</ToolCommandName>
-		<PackageIcon>Icons/byo-icon.png</PackageIcon>
+		<PackageIcon>Icons/byo-package-icon.png</PackageIcon>
 
 		<!-- NuGet Package Metadata -->
 		<Title>BYO CLI</Title>
@@ -87,7 +87,7 @@
 		</ItemGroup>
 
 		<ItemGroup>
-			<None Include="../../docs/Images/byo-icon.png" Pack="true" PackagePath="Icons/" />
+			<None Include="../../docs/Images/byo-package-icon.png" Pack="true" PackagePath="Icons/" />
 		</ItemGroup>
 
 	</Project>
