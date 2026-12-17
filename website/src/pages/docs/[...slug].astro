@@ -17,7 +17,7 @@ const description = summaryFromBody(entry.body, `${title}: BYO CLI documentation
 const position = docOrder.indexOf(entry.id);
 const previous = position > 0 ? docOrder[position - 1] : undefined;
 const next = position >= 0 && position < docOrder.length - 1 ? docOrder[position + 1] : undefined;
-const source = `https://github.com/softwareworkercom/byo/blob/main/docs/${entry.id}.md`;
+const source = `https://github.com/byocli/byo/blob/main/docs/${entry.id}.md`;
 ---
 
 <Site title={`${title}. BYO CLI documentation.`} description={description}>

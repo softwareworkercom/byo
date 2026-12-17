@@ -45,6 +45,38 @@ namespace SoftwareWorker.BYO.CLI.Service
         }
 
         /// <summary>
+        /// Returns the NuGet.org accounts the plugin list is restricted to: the owners in the
+        /// <see cref="SystemConstants.SYSTEM_PluginNuGetOrgOwners"/> setting. There is no default owner, so
+        /// the list is empty when the setting is missing or names nobody, and nothing is filtered out.
+        /// </summary>
+        public static IReadOnlyList<string> GetNuGetOrgOwners()
+        {
+            return (SettingsService.GetArray(SystemConstants.SYSTEM_PluginNuGetOrgOwners, showErrorIfNotFound: false) ?? [])
+                .Select(owner => owner.Trim())
+                .Where(owner => owner.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Says whether a package found in a source is shown by "plugins list". Anyone can publish a
+        /// BYO.Plugin.* package on NuGet.org, so when <paramref name="nuGetOrgOwners"/> names owners, only
+        /// their packages are shown from there; with no owners, all of them are. Other sources were
+        /// configured by the user and are always shown in full.
+        /// </summary>
+        public static bool IsListed(IPluginPackageSource source, PluginPackageInfo package, IReadOnlyList<string> nuGetOrgOwners)
+        {
+            return !IsNuGetOrg(source) ||
+                nuGetOrgOwners.Count == 0 ||
+                package.Owners.Any(owner => nuGetOrgOwners.Contains(owner, StringComparer.OrdinalIgnoreCase));
+        }
+
+        public static bool IsNuGetOrg(IPluginPackageSource source)
+        {
+            return IsSameLocation(source, NuGetOrgServiceIndex);
+        }
+
+        /// <summary>
         /// Reads the sources configured in settings, attaching the credentials stored in secrets for named ones.
         /// </summary>
         internal static List<IPluginPackageSource> GetConfiguredSources()

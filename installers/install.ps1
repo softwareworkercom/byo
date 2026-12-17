@@ -9,11 +9,11 @@
     directory to the current user's PATH.
 
 .EXAMPLE
-    iwr -useb https://github.com/softwareworkercom/byo/releases/latest/download/install.ps1 | iex
+    iwr -useb https://github.com/byocli/byo/releases/latest/download/install.ps1 | iex
 
 .EXAMPLE
     $env:BYO_VERSION = '1.2.3'
-    iwr -useb https://github.com/softwareworkercom/byo/releases/download/v1.2.3/install.ps1 | iex
+    iwr -useb https://github.com/byocli/byo/releases/download/v1.2.3/install.ps1 | iex
 #>
 [CmdletBinding()]
 param(
@@ -24,7 +24,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'
 
-$Repo    = 'softwareworkercom/byo'
+$Repo    = 'byocli/byo'
 $BinName = 'byo.exe'
 
 function Write-Log  ([string]$Message) { Write-Host "==> $Message" }

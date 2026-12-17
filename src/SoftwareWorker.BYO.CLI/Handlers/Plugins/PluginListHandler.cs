@@ -14,7 +14,6 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
     internal sealed class PluginListHandler : BaseCommandHandler
     {
         private const string PackageIdPrefix = "BYO.Plugin.";
-        private const string NuGetOrgOwner = "softwareworkercom";
 
         public override async Task ExecuteAsync()
         {
@@ -60,6 +59,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
         private static async Task<List<ExtensionPackage>> GetPluginsAsync(IReadOnlyList<IPluginPackageSource> sources)
         {
             var found = new List<(IPluginPackageSource Source, PluginPackageInfo Package)>();
+            var nuGetOrgOwners = PluginSourceService.GetNuGetOrgOwners();
 
             foreach (var source in sources)
             {
@@ -72,7 +72,7 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
                 }
 
                 found.AddRange(result.Packages
-                    .Where(package => !IsNuGetOrg(source) || IsOwnedBySoftwareWorker(package.Owners))
+                    .Where(package => PluginSourceService.IsListed(source, package, nuGetOrgOwners))
                     .Select(package => (source, package)));
             }
 
@@ -84,20 +84,6 @@ namespace SoftwareWorker.BYO.CLI.Handlers.Plugins
                 .OrderBy(plugin => plugin.Id, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(plugin => plugin.Source, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-        }
-
-        /// <summary>
-        /// Anyone can publish a BYO.Plugin.* package on NuGet.org, so only packages owned by SoftwareWorker
-        /// are listed from there. Other sources were configured by the user and are listed in full.
-        /// </summary>
-        private static bool IsNuGetOrg(IPluginPackageSource source)
-        {
-            return source.Location.TrimEnd('/').Equals(PluginSourceService.NuGetOrgServiceIndex, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool IsOwnedBySoftwareWorker(IReadOnlyList<string> owners)
-        {
-            return owners.Any(owner => owner.Equals(NuGetOrgOwner, StringComparison.OrdinalIgnoreCase));
         }
 
         private sealed record ExtensionPackage(string Id, string Version, string Description, string Source, DateTimeOffset? Published);

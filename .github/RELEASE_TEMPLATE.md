@@ -7,13 +7,13 @@ Self-contained binaries are attached below for Windows, macOS (Apple Silicon), a
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://github.com/softwareworkercom/byo/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/byocli/byo/releases/latest/download/install.sh | bash
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-iwr -useb https://github.com/softwareworkercom/byo/releases/latest/download/install.ps1 | iex
+iwr -useb https://github.com/byocli/byo/releases/latest/download/install.ps1 | iex
 ```
 
 > The installers detect your OS/architecture, download the matching binary, verify its SHA256 checksum, and add it to your PATH.
@@ -44,4 +44,4 @@ byo --version
 | macOS | x64 (Intel), arm64 (Apple Silicon) |
 | Linux | x64, arm64 |
 
-See [docs/release-and-distribution.md](https://github.com/softwareworkercom/byo/blob/main/docs/release-and-distribution.md) for upgrade, rollback, and version pinning details.
+See [docs/release-and-distribution.md](https://github.com/byocli/byo/blob/main/docs/release-and-distribution.md) for upgrade, rollback, and version pinning details.

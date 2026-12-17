@@ -20,7 +20,7 @@
 		<Company>Software Worker</Company>
        <PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageProjectUrl>https://www.byocli.com</PackageProjectUrl>
-		<RepositoryUrl>https://github.com/softwareworkercom/byo</RepositoryUrl>
+		<RepositoryUrl>https://github.com/byocli/byo</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 		<PackageTags>cli;automation;ai-agents;productivity;software-worker;developer;devex;devops</PackageTags>
 	</PropertyGroup>

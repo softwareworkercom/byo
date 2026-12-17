@@ -308,7 +308,7 @@ byo plugins install --package BYO.Plugin.Weather
 
 A feed other than NuGet.org is configured once as a [package source](plugins.md#package-sources), with its credentials kept in secrets. Installs then search that feed and NuGet.org in order, and dependencies are fetched from the same sources.
 
-Installed plugins live under `~/byo/plugins` (`packages` for the downloaded package, `bin` for the extracted assemblies). `byo plugins list` shows `BYO.Plugin.*` packages owned by `softwareworkercom` on NuGet.org and every `BYO.Plugin.*` package in your configured sources. A package you publish to NuGet.org under another owner does not appear in that list, but it installs by id all the same.
+Installed plugins live under `~/byo/plugins` (`packages` for the downloaded package, `bin` for the extracted assemblies). `byo plugins list` shows the `BYO.Plugin.*` packages on NuGet.org and in your configured sources. A user who has restricted the list with the [`System:Plugins:NuGetOrgOwners`](plugins.md#nugetorg-owners) setting sees a package you publish to NuGet.org only once your account is in it, but it installs by id all the same.
 
 See the [plugins command group](plugins.md) for the full install and uninstall reference.
 

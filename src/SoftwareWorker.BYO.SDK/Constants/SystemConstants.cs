@@ -62,6 +62,13 @@ namespace SoftwareWorker.BYO.SDK.Constants
         public const string SYSTEM_PluginSourcesUseNuGetOrg = "System:Plugins:UseNuGetOrg";
 
         /// <summary>
+        /// The NuGet.org accounts "plugins list" is restricted to: one owner, or a JSON array of owners. There is
+        /// no default: when it is not set, every BYO.Plugin.* package on NuGet.org is listed. It does not restrict
+        /// what "plugins install" installs.
+        /// </summary>
+        public const string SYSTEM_PluginNuGetOrgOwners = "System:Plugins:NuGetOrgOwners";
+
+        /// <summary>
         /// Prefix of the secrets holding a named plugin source's credentials:
         /// "System:Plugins:Sources:&lt;name&gt;:Username" and "System:Plugins:Sources:&lt;name&gt;:Password".
         /// </summary>

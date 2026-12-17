@@ -7,6 +7,7 @@ Manage BYO CLI plugins distributed as NuGet packages. Plugins can come from NuGe
 - [Package sources](#package-sources)
   - [Configuring sources](#configuring-sources)
   - [Private feeds](#private-feeds)
+  - [NuGet.org owners](#nugetorg-owners)
   - [Search order](#search-order)
 - [plugins list](#plugins-list)
   - [Syntax](#syntax)
@@ -58,6 +59,18 @@ byo configuration secrets set --key System:Plugins:Sources:corp:Password --value
 
 Azure Artifacts accepts any user name together with the token; GitHub Packages needs your GitHub user name.
 
+### NuGet.org owners
+
+`plugins list` shows every `BYO.Plugin.*` package on NuGet.org. Anyone can publish a package under that name, so to restrict the list to accounts you trust, name them in the `System:Plugins:NuGetOrgOwners` setting, as one owner or a JSON array:
+
+```bash
+byo configuration settings set --key System:Plugins:NuGetOrgOwners --value '["byocli", "acme"]'
+```
+
+No owner is set by default. Delete the setting to list every package again.
+
+The owners only decide what `plugins list` shows from NuGet.org. Other sources are listed in full, and `plugins install` installs any package you name, whoever owns it.
+
 ### Search order
 
 Commands look through the sources in this order and use the first one that has the package:
@@ -80,7 +93,7 @@ byo plugins list
 ### Behavior
 
 - Searches every source for packages whose id starts with `BYO.Plugin.`
-- On NuGet.org, keeps only packages owned by `softwareworkercom`; other sources are listed in full
+- From NuGet.org, lists every such package, or only those owned by the accounts in the [`System:Plugins:NuGetOrgOwners`](#nugetorg-owners) setting when it is set; other sources are always listed in full
 - Displays package id, latest version, the date that version was published, the source it was found in, and description
 - For a NuGet feed the date is the feed's publish date for that version, in your local time zone; for a folder of `.nupkg` files it is when the file was last written. It shows `-` when the source does not say, such as for an unlisted package
 

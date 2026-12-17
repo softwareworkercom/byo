@@ -66,7 +66,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 - `--schedule` to repeat a command on a schedule and `--async` to run it in the background, available on executable commands.
 - Interactive selection: omitting `--name` on `byo run` lets the user pick from the bookmark hierarchy.
 - AI agents: `byo agents set`, `list` and `delete` manage agents (including Hub-and-Spoke agent packages installed with `--path`) in the same bookmark hierarchy, `byo agents mcp add` adds the MCP servers they use, `byo agents model list` lists the models a harness offers, and `byo run agent --harness <id> --model <id> --task "..."` asks one to do a task over ACP with an installed AI coding tool such as Claude Code, Copilot or Codex, or on a local model inside BYO itself with the built-in `local` tool (`byo agents model download` fetches a model); the harness and model are required on every run, and other run options come from `System:Agents:` settings. Plugins can ship agents registered in code with `IAgentProvider`. Verified against `byo --help` on 2026-12-05.
-- Plugin discovery, install, and uninstall from NuGet.org (filtered to `BYO.Plugin.*` packages owned by `softwareworkercom`), from any other NuGet V3 feed such as Azure Artifacts or GitHub Packages, and from local `.nupkg` folders. Sources are configured in settings with credentials kept in secrets. Dependencies are fetched from the same sources.
+- Plugin discovery, install, and uninstall from NuGet.org (the list shows every `BYO.Plugin.*` package; the `System:Plugins:NuGetOrgOwners` setting, added 2026-12-17 with no default owner by the user's ruling, restricts it to chosen owners), from any other NuGet V3 feed such as Azure Artifacts or GitHub Packages, and from local `.nupkg` folders. Sources are configured in settings with credentials kept in secrets. Dependencies are fetched from the same sources.
 - `alias set` and `alias delete` to manage a custom name for the CLI, chosen by the user and deployed as a shell alias to the profiles of the shells installed on the machine.
 - `BYO.SDK` for plugin authors, including `ExportService` for writing `DataTable` results to a timestamped JSON export. `BYO.Integrations` ships API connectors (Jira, Confluence, GitHub, Azure DevOps, Google Calendar, Microsoft Graph, Stripe, Telegram, Toggl, Auth0, Bitwarden, HashiCorp Vault, Raindrop, AgentMail, Turso) for SDK consumers.
 
@@ -86,7 +86,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 ## Brand Commitments
 
 - **Name:** BYO CLI. The binary and the command are `byo` (lowercase).
-- **Company:** Software Worker (`softwareworkercom` on GitHub and NuGet). Author: Leandro Monaco.
+- **Company:** Software Worker (`byocli` on GitHub and NuGet). Author: Leandro Monaco.
 - **Domain:** `www.byocli.com`. No live site exists yet, so nothing visual carries over.
 - **Existing assets:** [docs/Images/byo-package-icon.png](docs/Images/byo-package-icon.png), the "BYO CLI" logo (cyan and white on black, set by the user on 2026-12-17), is the only committed brand mark. It replaced the navy and green `byo-logo.png` and `byo-icon.png`. The site uses a copy of it as the favicon, the nav bar logo and the social preview image; it is the NuGet icon of all three projects and, as `icon.png` in each plugin repository, of every plugin package.
 - **Voice, as written today:** direct, second-person, benefit-first, and short. "Your tools. Your workflows. Your CLI." "Never lose a command again." "Secrets stay local." Developer-to-developer, not marketing-to-buyer. The visual direction and the landing page scope are pinned below.
@@ -97,7 +97,7 @@ The CLI is free, MIT-licensed, and open source. There is no paid tier, no pricin
 
 **Real and citable**
 
-- Live GitHub repository activity at `github.com/softwareworkercom/byo` — stars, issues, and discussions. The README already surfaces these as shields. Counts must be read live or linked, never hardcoded as a claim.
+- Live GitHub repository activity at `github.com/byocli/byo` — stars, issues, and discussions. The README already surfaces these as shields. Counts must be read live or linked, never hardcoded as a claim.
 - The repository itself: MIT license, CI/publish/release workflows, 15 shipped SDK integrations, plugin submodules for Jira, Confluence, Google Calendar, MS Teams, SoftwareWorker, and a tester plugin.
 - The documentation in [docs/](docs/), including a complete [getting-started walkthrough](docs/getting-started.md) against the public data.gov.au CKAN API — a real, runnable example, not an invented one.
 

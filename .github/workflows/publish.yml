@@ -7,8 +7,8 @@ name: Publish NuGet packages
 # - Run the workflow manually from main with "release" checked to publish the stable version in version.json,
 #   such as 0.50.0. A version that is already on nuget.org is skipped.
 #
-# Setup (once): a nuget.org Trusted Publishing policy owned by softwareworkercom for repository owner
-# "softwareworkercom", repository "byo", workflow file "publish.yml" and environment "production", and a
+# Setup (once): a nuget.org Trusted Publishing policy owned by byocli for repository owner
+# "byocli", repository "byo", workflow file "publish.yml" and environment "production", and a
 # NUGET_USER repository variable holding the profile name of the nuget.org account that created the policy.
 # The publish job's environment below must match the policy's exactly, or the token exchange fails (HTTP 401).
 # See docs/release-and-distribution.md, "Publishing the NuGet packages".
@@ -97,7 +97,7 @@ jobs:
           dotnet-version: 10.0.x
 
       # NuGet/login must name the nuget.org account that created the Trusted Publishing policy, not the policy's
-      # owner: the packages belong to the softwareworkercom organization, so this is a member's own profile name.
+      # owner: the packages belong to the byocli organization, so this is a member's own profile name.
       - name: Check the nuget.org account
         env:
           NUGET_USER: ${{ vars.NUGET_USER }}

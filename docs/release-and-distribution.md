@@ -12,9 +12,9 @@ contributors.
 >
 > ```bash
 > # macOS / Linux
-> curl -fsSL https://github.com/softwareworkercom/byo/releases/latest/download/install.sh | bash
+> curl -fsSL https://github.com/byocli/byo/releases/latest/download/install.sh | bash
 > # Windows (PowerShell)
-> iwr -useb https://github.com/softwareworkercom/byo/releases/latest/download/install.ps1 | iex
+> iwr -useb https://github.com/byocli/byo/releases/latest/download/install.ps1 | iex
 > ```
 >
 > The `BYO.SDK` and `BYO.Integrations` packages that plugin authors reference are
@@ -28,7 +28,7 @@ contributors.
 | Channel | Status | Where | Purpose |
 |---|---|---|---|
 | `dotnet tool install -g byo` | **Not currently published** | nuget.org | The CLI project is not packable; use a GitHub Release binary instead. |
-| Self-contained binaries (GitHub Releases) | **Active** | github.com/softwareworkercom/byo/releases | For users without the .NET SDK/runtime. Published by the manually dispatched `release.yml` workflow. |
+| Self-contained binaries (GitHub Releases) | **Active** | github.com/byocli/byo/releases | For users without the .NET SDK/runtime. Published by the manually dispatched `release.yml` workflow. |
 | `BYO.SDK` and `BYO.Integrations` packages | **Active** | nuget.org | The libraries plugin authors build against. Published by `publish.yml` with Trusted Publishing: a prerelease on every push to `main`, a stable version on a manual run. |
 | winget / Homebrew | Future | — | Considered once download volume justifies the maintenance overhead. |
 
@@ -218,14 +218,14 @@ version: bump `version.json` in all three `src/` projects first (see
 **One-time setup**
 
 1. On nuget.org, sign in with your own account (a member of the
-   `softwareworkercom` organization, which owns `BYO.SDK` and
+   `byocli` organization, which owns `BYO.SDK` and
    `BYO.Integrations`), open your user menu → **Trusted Publishing**, and add a
    policy (values are case-insensitive):
 
    | Field | Value |
    |---|---|
-   | Package owner | `softwareworkercom` |
-   | Repository Owner | `softwareworkercom` |
+   | Package owner | `byocli` |
+   | Repository Owner | `byocli` |
    | Repository | `byo` |
    | Workflow File | `publish.yml` (the file name only) |
    | Environment | `production` (must match the `environment:` of the publish job) |
@@ -233,7 +233,7 @@ version: bump `version.json` in all three `src/` projects first (see
 2. In the GitHub repository, add a `NUGET_USER` variable under **Settings →
    Secrets and variables → Actions → Variables**, holding the profile name of
    the nuget.org account that created the policy: the name shown in nuget.org's
-   user menu, not an email address and not `softwareworkercom`. It is not
+   user menu, not an email address and not `byocli`. It is not
    sensitive, so it is a variable rather than a secret. From a terminal:
    `gh variable set NUGET_USER --body <profile name>`.
 3. Open **Settings → Environments → production** (the first run creates it)
@@ -243,7 +243,7 @@ version: bump `version.json` in all three `src/` projects first (see
    repository secret and revoke that key on nuget.org; the workflow no longer
    reads it.
 
-If the policy's creator leaves the `softwareworkercom` organization, nuget.org
+If the policy's creator leaves the `byocli` organization, nuget.org
 deactivates the policy: create a new one as another member and change
 `NUGET_USER` to that member's profile name.
 
@@ -254,7 +254,7 @@ deactivates the policy: create a new one as another member and change
 ### macOS / Linux
 
 ```bash
-curl -fsSL https://github.com/softwareworkercom/byo/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/byocli/byo/releases/latest/download/install.sh | bash
 ```
 
 Environment overrides:
@@ -278,7 +278,7 @@ The installer:
 ### Windows (PowerShell)
 
 ```powershell
-iwr -useb https://github.com/softwareworkercom/byo/releases/latest/download/install.ps1 | iex
+iwr -useb https://github.com/byocli/byo/releases/latest/download/install.ps1 | iex
 ```
 
 Environment overrides (set before piping):
@@ -355,7 +355,7 @@ operational overhead.
 ### Rollback (user-side)
 
 ```bash
-BYO_VERSION=1.0.0 curl -fsSL https://github.com/softwareworkercom/byo/releases/download/v1.0.0/install.sh | bash
+BYO_VERSION=1.0.0 curl -fsSL https://github.com/byocli/byo/releases/download/v1.0.0/install.sh | bash
 ```
 
 ### Rollback (maintainer-side)
@@ -432,7 +432,7 @@ becomes a measured bottleneck.
 | Slow first launch | Single-file extraction | Set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to a fast local disk. |
 | Trim warning broke a feature | Reflection over a trimmed assembly | Keep `TrimMode=partial`. If it persists, add `[DynamicDependency]` or a `TrimmerRootAssembly`. |
 | Release workflow failed on `osx-x64` | macOS-13 runner deprecation | Update the matrix `os:` for `osx-x64`, or drop the RID in favor of Apple Silicon + Rosetta. |
-| **NuGet login** fails in `publish.yml` with *Token exchange failed (HTTP 401) … No matching trust policy owned by user* | No nuget.org Trusted Publishing policy created by the `NUGET_USER` account matches the run | Set `NUGET_USER` to the profile name of the account that created the policy, not the `softwareworkercom` organization. Then check the policy's repository owner, repository, workflow file (`publish.yml`, no path) and environment (`production`, the same as the publish job's `environment:`). |
+| **NuGet login** fails in `publish.yml` with *Token exchange failed (HTTP 401) … No matching trust policy owned by user* | No nuget.org Trusted Publishing policy created by the `NUGET_USER` account matches the run | Set `NUGET_USER` to the profile name of the account that created the policy, not the `byocli` organization. Then check the policy's repository owner, repository, workflow file (`publish.yml`, no path) and environment (`production`, the same as the publish job's `environment:`). |
 | **Check the nuget.org account** fails in `publish.yml` | The `NUGET_USER` repository variable is not set | Add it as described in [Publishing the NuGet packages](#publishing-the-nuget-packages). |
 | `publish.yml` succeeds but nuget.org shows no new stable version | The version was already published, so `--skip-duplicate` skipped it | Bump `version.json` in all three `src/` projects and run the workflow again with **release** checked. |
 | A test passes on Windows but fails on macOS, expecting `/var/...` and getting `/private/var/...` | The macOS temp folder sits behind a symlink (`/var` → `/private/var`), and a child process reports its working directory with the link resolved | Put the folders a test starts processes in under `TemporaryStorageScope.Root`, which has its links resolved, not under `Path.GetTempPath()`. |

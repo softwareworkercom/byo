@@ -3,7 +3,7 @@
 # byo CLI installer (macOS / Linux)
 #
 # Usage:
-#   curl -fsSL https://github.com/softwareworkercom/byo/releases/latest/download/install.sh | bash
+#   curl -fsSL https://github.com/byocli/byo/releases/latest/download/install.sh | bash
 #
 # Environment variables:
 #   BYO_VERSION       Specific version to install (e.g. "1.2.3"). Defaults to latest.
@@ -13,7 +13,7 @@
 #
 set -euo pipefail
 
-REPO="softwareworkercom/byo"
+REPO="byocli/byo"
 BIN_NAME="byo"
 INSTALL_DIR="${BYO_INSTALL_DIR:-${HOME}/.local/bin}"
 REQUESTED_VERSION="${BYO_VERSION:-latest}"

@@ -103,6 +103,66 @@ public class PluginSourceTests
 
     #endregion
 
+    #region NuGet.org owners
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{ "System:Plugins:NuGetOrgOwners": "" }""")]
+    [InlineData("""{ "System:Plugins:NuGetOrgOwners": [] }""")]
+    [InlineData("""{ "System:Plugins:NuGetOrgOwners": [" "] }""")]
+    public void GetNuGetOrgOwners_ShouldNameNobody_WhenTheSettingIsMissingOrEmpty(string settingsJson)
+    {
+        using var settings = new TemporarySettings(settingsJson);
+
+        Assert.Empty(PluginSourceService.GetNuGetOrgOwners());
+    }
+
+    [Fact]
+    public void GetNuGetOrgOwners_ShouldReadOneOwnerSavedAsPlainText()
+    {
+        using var settings = new TemporarySettings("""{ "System:Plugins:NuGetOrgOwners": " acme " }""");
+
+        Assert.Equal(["acme"], PluginSourceService.GetNuGetOrgOwners());
+    }
+
+    [Fact]
+    public void GetNuGetOrgOwners_ShouldReadSeveralOwners_TrimmedAndWithoutRepeats()
+    {
+        using var settings = new TemporarySettings("""{ "System:Plugins:NuGetOrgOwners": ["byocli", " acme ", "ACME"] }""");
+
+        Assert.Equal(["byocli", "acme"], PluginSourceService.GetNuGetOrgOwners());
+    }
+
+    [Fact]
+    public void IsListed_ShouldKeepEverythingOnNuGetOrg_WhenNoOwnersAreGiven()
+    {
+        var nuGetOrg = PluginSourceService.CreateSource("https://api.nuget.org/v3/index.json");
+        var thirdParty = new PluginPackageInfo("BYO.Plugin.Acme", "1.0.0", string.Empty, ["Acme"]);
+        var withoutOwners = new PluginPackageInfo("BYO.Plugin.Local", "1.0.0", string.Empty, []);
+
+        Assert.True(PluginSourceService.IsListed(nuGetOrg, thirdParty, []));
+        Assert.True(PluginSourceService.IsListed(nuGetOrg, withoutOwners, []));
+    }
+
+    [Fact]
+    public void IsListed_ShouldKeepOnlyTheGivenOwnersOnNuGetOrg_AndEverythingFromOtherSources()
+    {
+        var nuGetOrg = PluginSourceService.CreateSource("https://api.nuget.org/v3/index.json/");
+        var configured = PluginSourceService.CreateSource(ServiceIndexUrl, "corp");
+        var official = new PluginPackageInfo("BYO.Plugin.Tools", "1.0.0", string.Empty, ["byocli", "byocli"]);
+        var thirdParty = new PluginPackageInfo("BYO.Plugin.Acme", "1.0.0", string.Empty, ["Acme"]);
+        var withoutOwners = new PluginPackageInfo("BYO.Plugin.Local", "1.0.0", string.Empty, []);
+
+        Assert.True(PluginSourceService.IsListed(nuGetOrg, official, ["byocli"]));
+        Assert.False(PluginSourceService.IsListed(nuGetOrg, thirdParty, ["byocli"]));
+        Assert.True(PluginSourceService.IsListed(nuGetOrg, thirdParty, ["byocli", "acme"]));
+        Assert.False(PluginSourceService.IsListed(nuGetOrg, official, ["acme"]));
+        Assert.False(PluginSourceService.IsListed(nuGetOrg, withoutOwners, ["byocli"]));
+        Assert.True(PluginSourceService.IsListed(configured, withoutOwners, ["byocli"]));
+    }
+
+    #endregion
+
     #region NuGet V3 feeds
 
     [Fact]
@@ -164,8 +224,8 @@ public class PluginSourceTests
 
         Assert.True(result.Succeeded);
         Assert.Equal(["BYO.Plugin.Jira", "BYO.Plugin.Weather"], result.Packages.Select(package => package.Id).OrderBy(id => id));
-        Assert.Equal(["softwareworkercom", "other"], result.Packages.Single(package => package.Id == "BYO.Plugin.Jira").Owners);
-        Assert.Equal(["softwareworkercom"], result.Packages.Single(package => package.Id == "BYO.Plugin.Weather").Owners);
+        Assert.Equal(["byocli", "other"], result.Packages.Single(package => package.Id == "BYO.Plugin.Jira").Owners);
+        Assert.Equal(["byocli"], result.Packages.Single(package => package.Id == "BYO.Plugin.Weather").Owners);
     }
 
     [Fact]
@@ -327,8 +387,8 @@ public class PluginSourceTests
             {
               "totalHits": 3,
               "data": [
-                { "id": "BYO.Plugin.Weather", "version": "1.0.1", "description": "Weather", "authors": "Someone", "owners": ["softwareworkercom"] },
-                { "id": "BYO.Plugin.Jira", "version": "2.0.0", "owners": "softwareworkercom, other" },
+                { "id": "BYO.Plugin.Weather", "version": "1.0.1", "description": "Weather", "authors": "Someone", "owners": ["byocli"] },
+                { "id": "BYO.Plugin.Jira", "version": "2.0.0", "owners": "byocli, other" },
                 { "id": "Unrelated.Package", "version": "2.0.0" }
               ]
             }

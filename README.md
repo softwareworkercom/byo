@@ -8,11 +8,11 @@ We are currently looking for testers on **Linux** and **macOS**. If you can help
 
 Save the commands you trust, chain them into pipelines, hand the rest to the AI tool you already use, and call the whole thing by your own name.
 
-[![CI](https://github.com/softwareworkercom/byo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/softwareworkercom/byo/actions/workflows/ci.yml)
+[![CI](https://github.com/byocli/byo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/byocli/byo/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-blueviolet)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Issues](https://img.shields.io/github/issues/softwareworkercom/byo)](https://github.com/softwareworkercom/byo/issues)
-[![Stars](https://img.shields.io/github/stars/softwareworkercom/byo?style=social)](https://github.com/softwareworkercom/byo/stargazers)
+[![Issues](https://img.shields.io/github/issues/byocli/byo)](https://github.com/byocli/byo/issues)
+[![Stars](https://img.shields.io/github/stars/byocli/byo?style=social)](https://github.com/byocli/byo/stargazers)
 
 ⭐ **Give us a star to support the project**
 
@@ -95,13 +95,13 @@ Run a single command to install. Works across all major platforms.
 **macOS / Linux**
 
 ```bash
-curl -fsSL https://github.com/softwareworkercom/byo/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/byocli/byo/releases/latest/download/install.sh | bash
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-iwr -useb https://github.com/softwareworkercom/byo/releases/latest/download/install.ps1 | iex
+iwr -useb https://github.com/byocli/byo/releases/latest/download/install.ps1 | iex
 ```
 
 > The installers detect your OS/architecture, download the matching binary, verify its SHA256 checksum, and add it to your PATH.
@@ -163,8 +163,8 @@ For a complete walkthrough with a practical example check out the [Getting Start
 
 ## Community
 
-- 🐞 Report bugs and request features in [Issues](https://github.com/softwareworkercom/byo/issues)
-- 💬 Share ideas in [Discussions](https://github.com/softwareworkercom/byo/discussions)
+- 🐞 Report bugs and request features in [Issues](https://github.com/byocli/byo/issues)
+- 💬 Share ideas in [Discussions](https://github.com/byocli/byo/discussions)
 
 ## License
 
